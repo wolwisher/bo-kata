@@ -138,7 +138,9 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 			showBanner("Kata gaya!", Color3.fromRGB(255, 90, 80))
 			shakeUntil = os.clock() + FX.ShakeTime * 0.5
 			playCutSound(nil)
-			showFeed("Your kite is loose! Chase it, or relaunch in " .. Config.Respawn.AfterCut .. "s")
+			if player:GetAttribute("DuelWith") == nil then
+				showFeed("Your kite is loose! Chase it, or relaunch in " .. Config.Respawn.AfterCut .. "s")
+			end
 		else
 			playCutSound(position)
 			showFeed(nameOf(winnerId) .. " cut " .. nameOf(loserId) .. "'s kite! Bo kata!")

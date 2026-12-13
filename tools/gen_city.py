@@ -94,7 +94,28 @@ for b in buildings:
         if "_dir" in k:
             k["properties"]["CFrame"] = cframe_x_along(k["properties"]["CFrame"]["CFrame"]["position"], k.pop("_dir"))
 
-half_w = COLS * pitch / 2 + 60
+# E7-2 duel ring east of the city: two towers facing each other, each with a duel launch pad
+# (tag LaunchZone, attribute DuelPad = 1 or 2). DuelService puts the two duellers on them.
+RING_X = COLS * pitch / 2 + STREET / 2 + 70
+RING_GAP, TOWER_H, TOWER_W = 56, 40, 16
+duel_children = [
+    part("RingFloor", (0.4, 96, 96), (RING_X, 0.3, 0), [1, 0.5, 0.2], "Neon", cls="Part",
+         extra={"Shape": "Cylinder", "CFrame": {"CFrame": {"position": v3(RING_X, 0.3, 0),
+                "orientation": [[0, -1, 0], [1, 0, 0], [0, 0, 1]]}}}),
+    part("RingInner", (0.5, 90, 90), (RING_X, 0.35, 0), [0.25, 0.2, 0.3], "Slate", cls="Part",
+         extra={"Shape": "Cylinder", "CFrame": {"CFrame": {"position": v3(RING_X, 0.35, 0),
+                "orientation": [[0, -1, 0], [1, 0, 0], [0, 0, 1]]}}}),
+]
+for n, z in ((1, -RING_GAP / 2), (2, RING_GAP / 2)):
+    duel_children.append(part(f"Tower{n}", (TOWER_W, TOWER_H, TOWER_W), (RING_X, TOWER_H / 2, z), [0.35, 0.25, 0.45], "Brick"))
+    duel_children.append(part(f"DuelPad{n}", (10, 0.4, 10), (RING_X, TOWER_H + 0.2, z), [1, 0.55, 0.2], "Neon",
+                              tags=["LaunchZone"], attrs={"DuelPad": n}))
+for k in ("RingFloor", "RingInner"):
+    for c in duel_children:
+        if c["name"] == k:
+            c["properties"].pop("Position")
+
+half_w = RING_X + 70
 half_d = ROWS * pitch / 2 + 60
 city = {
     "className": "Folder",
@@ -105,6 +126,7 @@ city = {
             "Anchored": True, "Size": v3(8, 1, 8), "Position": v3(0, 0.5, 0), "Neutral": True, "Duration": 0,
             "Color": [0.2, 0.6, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth"}},
         {"name": "Rooftops", "className": "Folder", "children": buildings},
+        {"name": "DuelRing", "className": "Folder", "children": duel_children},
         # E8-3 weekly board at the south edge, its back face toward the city (LeaderboardService adds the SurfaceGui).
         part("CutsBoard", (36, 24, 1), (0, 16, -(ROWS * pitch / 2 + STREET / 2 + 24)), [0.12, 0.12, 0.18]),
         part("CutsBoardPostL", (1.5, 4, 1.5), (-15, 2, -(ROWS * pitch / 2 + STREET / 2 + 24)), [0.3, 0.3, 0.32], "Metal"),

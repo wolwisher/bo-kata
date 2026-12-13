@@ -167,6 +167,13 @@ local function release(player: Player)
 	end
 end
 
+-- Put the player's character back on their own roof (used after a duel).
+function RooftopService.SendHome(player: Player)
+	if player.Character then
+		task.spawn(moveToRoof, player, player.Character)
+	end
+end
+
 -- VIP Rooftop pass: move to the tallest free roof if it is taller than the current one.
 function RooftopService.UpgradeToVIP(player: Player)
 	local roofs = roofsById()

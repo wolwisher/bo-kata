@@ -17,6 +17,7 @@
         "ShopRequest": {
           "$className": "RemoteFunction"
         },
+        "DuelRequest": { "$className": "RemoteEvent" },
         "TutorialEvent": {
           "$className": "RemoteEvent"
         }
@@ -72,6 +73,12 @@
       },
       "Capsule": {
         "$path": "src/gui/Capsule.model.json"
+      },
+      "Duel": {
+        "$path": "src/gui/Duel.model.json"
+      },
+      "DuelHud": {
+        "$path": "src/gui/DuelHud.model.json"
       }
     }
   }

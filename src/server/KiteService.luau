@@ -102,9 +102,16 @@ end
 -- On a launch pad, and (when Config.Rooftop.LaunchFromOwnRoofOnly) the pad of the player's own rooftop.
 local function isInLaunchZone(player: Player, position: Vector3): boolean
 	local ownRoof = player:GetAttribute("RooftopId")
+	local duelPad = player:GetAttribute("DuelPad") -- E7-2: in a duel, only your duel pad
 	for _, zone in CollectionService:GetTagged(LA.ZoneTag) do
 		local zoneRoof = zone:GetAttribute("RooftopId")
-		local allowed = not Config.Rooftop.LaunchFromOwnRoofOnly or ownRoof == nil or zoneRoof == ownRoof
+		local zoneDuel = zone:GetAttribute("DuelPad")
+		local allowed
+		if duelPad ~= nil or zoneDuel ~= nil then
+			allowed = duelPad == zoneDuel
+		else
+			allowed = not Config.Rooftop.LaunchFromOwnRoofOnly or ownRoof == nil or zoneRoof == ownRoof
+		end
 		if allowed and zone:IsA("BasePart") and zone:IsDescendantOf(workspace) then
 			local rel = zone.CFrame:PointToObjectSpace(position)
 			local half = zone.Size / 2
@@ -721,7 +728,22 @@ end
 
 -- E2-3: cut a player's string. The kite drifts loose, glowing, with a marker for everyone.
 -- Returns the loose kite's position, or nil if the player had no kite.
-function KiteService.Cut(player: Player): Vector3?
+-- Bring the player's kite down (no loss, normal cooldown).
+function KiteService.Land(player: Player)
+	removeKite(player, "Idle")
+end
+
+-- duel = true (E7-2): the kite drops out of the sky and stays the player's; no loose kite to loot.
+function KiteService.Cut(player: Player, duel: boolean?): Vector3?
+	if duel then
+		local state = kites[player]
+		if not state then
+			return nil
+		end
+		local position = state.kite.Position
+		removeKite(player, "Cut")
+		return position
+	end
 	local state = detach(player, true)
 	if not state then
 		return nil

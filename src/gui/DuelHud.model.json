@@ -1,0 +1,440 @@
+{
+ "className": "ScreenGui",
+ "properties": {
+  "Enabled": true,
+  "ResetOnSpawn": false,
+  "ZIndexBehavior": "Sibling",
+  "DisplayOrder": 6
+ },
+ "children": [
+  {
+   "name": "Invite",
+   "className": "Frame",
+   "properties": {
+    "Visible": false,
+    "AnchorPoint": {
+     "Vector2": [
+      0.5,
+      0
+     ]
+    },
+    "Position": {
+     "UDim2": [
+      [
+       0.5,
+       0
+      ],
+      [
+       0,
+       72
+      ]
+     ]
+    },
+    "Size": {
+     "UDim2": [
+      [
+       0,
+       340
+      ],
+      [
+       0,
+       120
+      ]
+     ]
+    },
+    "BackgroundColor3": [
+     0.12,
+     0.1,
+     0.18
+    ],
+    "BackgroundTransparency": 0.05
+   },
+   "children": [
+    {
+     "name": "Corner",
+     "className": "UICorner",
+     "properties": {
+      "CornerRadius": {
+       "UDim": [
+        0,
+        14
+       ]
+      }
+     }
+    },
+    {
+     "name": "Text",
+     "className": "TextLabel",
+     "properties": {
+      "Position": {
+       "UDim2": [
+        [
+         0,
+         12
+        ],
+        [
+         0,
+         8
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         1,
+         -24
+        ],
+        [
+         0,
+         44
+        ]
+       ]
+      },
+      "BackgroundTransparency": 1,
+      "Font": "GothamBold",
+      "Text": "X challenges you to a duel!",
+      "TextScaled": true,
+      "TextXAlignment": "Center",
+      "TextColor3": [
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "name": "Accept",
+     "className": "TextButton",
+     "properties": {
+      "AnchorPoint": {
+       "Vector2": [
+        1,
+        1
+       ]
+      },
+      "Position": {
+       "UDim2": [
+        [
+         0.5,
+         -8
+        ],
+        [
+         1,
+         -10
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         0,
+         150
+        ],
+        [
+         0,
+         52
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.45,
+       0.9,
+       0.45
+      ],
+      "Font": "GothamBold",
+      "Text": "ACCEPT",
+      "TextScaled": true,
+      "TextColor3": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Padding",
+       "className": "UIPadding",
+       "properties": {
+        "PaddingTop": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingBottom": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingLeft": {
+         "UDim": [
+          0,
+          6
+         ]
+        },
+        "PaddingRight": {
+         "UDim": [
+          0,
+          6
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "Decline",
+     "className": "TextButton",
+     "properties": {
+      "AnchorPoint": {
+       "Vector2": [
+        0,
+        1
+       ]
+      },
+      "Position": {
+       "UDim2": [
+        [
+         0.5,
+         8
+        ],
+        [
+         1,
+         -10
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         0,
+         150
+        ],
+        [
+         0,
+         52
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.85,
+       0.85,
+       0.9
+      ],
+      "Font": "GothamBold",
+      "Text": "NO THANKS",
+      "TextScaled": true,
+      "TextColor3": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Padding",
+       "className": "UIPadding",
+       "properties": {
+        "PaddingTop": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingBottom": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingLeft": {
+         "UDim": [
+          0,
+          6
+         ]
+        },
+        "PaddingRight": {
+         "UDim": [
+          0,
+          6
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Timer",
+   "className": "TextLabel",
+   "properties": {
+    "Position": {
+     "UDim2": [
+      [
+       0.5,
+       0
+      ],
+      [
+       0,
+       66
+      ]
+     ]
+    },
+    "Size": {
+     "UDim2": [
+      [
+       0,
+       300
+      ],
+      [
+       0,
+       34
+      ]
+     ]
+    },
+    "BackgroundTransparency": 0.3,
+    "Font": "GothamBlack",
+    "Text": "DUEL 1:30",
+    "TextScaled": true,
+    "TextXAlignment": "Center",
+    "TextColor3": [
+     1,
+     0.6,
+     0.35
+    ],
+    "AnchorPoint": {
+     "Vector2": [
+      0.5,
+      0
+     ]
+    },
+    "Visible": false,
+    "BackgroundColor3": [
+     0.1,
+     0.08,
+     0.14
+    ]
+   }
+  },
+  {
+   "name": "Forfeit",
+   "className": "TextButton",
+   "properties": {
+    "AnchorPoint": {
+     "Vector2": [
+      0.5,
+      0
+     ]
+    },
+    "Position": {
+     "UDim2": [
+      [
+       0.5,
+       0
+      ],
+      [
+       0,
+       104
+      ]
+     ]
+    },
+    "Size": {
+     "UDim2": [
+      [
+       0,
+       140
+      ],
+      [
+       0,
+       46
+      ]
+     ]
+    },
+    "BackgroundColor3": [
+     0.85,
+     0.85,
+     0.9
+    ],
+    "Font": "GothamBold",
+    "Text": "GIVE UP",
+    "TextScaled": true,
+    "TextColor3": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "Visible": false
+   },
+   "children": [
+    {
+     "name": "Corner",
+     "className": "UICorner",
+     "properties": {
+      "CornerRadius": {
+       "UDim": [
+        0,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "name": "Padding",
+     "className": "UIPadding",
+     "properties": {
+      "PaddingTop": {
+       "UDim": [
+        0.18,
+        0
+       ]
+      },
+      "PaddingBottom": {
+       "UDim": [
+        0.18,
+        0
+       ]
+      },
+      "PaddingLeft": {
+       "UDim": [
+        0,
+        6
+       ]
+      },
+      "PaddingRight": {
+       "UDim": [
+        0,
+        6
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

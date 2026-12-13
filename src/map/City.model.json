@@ -7,7 +7,7 @@
    "properties": {
     "Anchored": true,
     "Size": [
-     400.0,
+     586.0,
      1,
      344.0
     ],
@@ -5160,6 +5160,218 @@
        }
       }
      ]
+    }
+   ]
+  },
+  {
+   "name": "DuelRing",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "RingFloor",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       0.4,
+       96,
+       96
+      ],
+      "Color": [
+       1,
+       0.5,
+       0.2
+      ],
+      "Material": "Neon",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         223.0,
+         0.3,
+         0
+        ],
+        "orientation": [
+         [
+          0,
+          -1,
+          0
+         ],
+         [
+          1,
+          0,
+          0
+         ],
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "name": "RingInner",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       0.5,
+       90,
+       90
+      ],
+      "Color": [
+       0.25,
+       0.2,
+       0.3
+      ],
+      "Material": "Slate",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder",
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         223.0,
+         0.35,
+         0
+        ],
+        "orientation": [
+         [
+          0,
+          -1,
+          0
+         ],
+         [
+          1,
+          0,
+          0
+         ],
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "name": "Tower1",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       16,
+       40,
+       16
+      ],
+      "Position": [
+       223.0,
+       20.0,
+       -28.0
+      ],
+      "Color": [
+       0.35,
+       0.25,
+       0.45
+      ],
+      "Material": "Brick",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "DuelPad1",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       10,
+       0.4,
+       10
+      ],
+      "Position": [
+       223.0,
+       40.2,
+       -28.0
+      ],
+      "Color": [
+       1,
+       0.55,
+       0.2
+      ],
+      "Material": "Neon",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Tags": [
+       "LaunchZone"
+      ]
+     },
+     "attributes": {
+      "DuelPad": 1
+     }
+    },
+    {
+     "name": "Tower2",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       16,
+       40,
+       16
+      ],
+      "Position": [
+       223.0,
+       20.0,
+       28.0
+      ],
+      "Color": [
+       0.35,
+       0.25,
+       0.45
+      ],
+      "Material": "Brick",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "DuelPad2",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       10,
+       0.4,
+       10
+      ],
+      "Position": [
+       223.0,
+       40.2,
+       28.0
+      ],
+      "Color": [
+       1,
+       0.55,
+       0.2
+      ],
+      "Material": "Neon",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Tags": [
+       "LaunchZone"
+      ]
+     },
+     "attributes": {
+      "DuelPad": 2
+     }
     }
    ]
   },

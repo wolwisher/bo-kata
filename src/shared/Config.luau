@@ -303,6 +303,19 @@ Config.Teams = {
 	MaxSize = 4,
 }
 
+-- E7-2: 1v1 duels. Invite from the DUEL menu; if accepted, both players go to the duel ring and the first
+-- cut wins. Duel cuts don't take the kite, and don't count for quests or the leaderboard.
+Config.Duel = {
+	Seconds = 90,
+	InviteSeconds = 15,
+	ChallengeCooldown = 10, -- per challenger
+	WinCoins = 60,
+	WinXP = 50,
+	PadFolder = "DuelRing", -- Workspace.City.DuelRing.DuelPad1 / DuelPad2
+	SpawnHeightAbovePad = 4,
+	FallLossDepth = 10, -- studs below your pad = you fell off and lose
+}
+
 Config.Shop = {
 	RequestCooldown = 0.25, -- seconds between requests per player
 }

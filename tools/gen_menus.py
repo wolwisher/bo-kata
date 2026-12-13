@@ -79,8 +79,32 @@ capsule = node("Capsule", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False,
     ])])
 capsule.pop("name")
 
+# Duel (E7-2): a list of players to challenge (rows cloned from Template).
+duel_row = node("Template", "Frame", {"Visible": False, "Size": U2(1, -12, 0, 60),
+    "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+    label("ItemName", U2(0, 14, 0, 6), U2(0.6, -14, 0, 28), "Player"),
+    label("Detail", U2(0, 14, 0, 34), U2(0.6, -14, 0, 20), "Lv 1", "GothamMedium", color=(0.8, 0.85, 0.95)),
+    button("Action", U2(1, -8, 0.5, 0), U2(0, 150, 0, 48), "CHALLENGE", (1, 0.55, 0.35), anchor=(1, 0.5))])
+duel = node("Duel", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [panel("1v1 Duel", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), duel_row])])
+duel.pop("name")
+
+# Duel invite popup and duel timer: always-enabled ScreenGui, children shown by the client.
+invite = node("Invite", "Frame", {"Visible": False, "AnchorPoint": V2(0.5, 0), "Position": U2(0.5, 0, 0, 72),
+    "Size": U2(0, 340, 0, 120), "BackgroundColor3": [0.12, 0.1, 0.18], "BackgroundTransparency": 0.05}, [corner(14),
+    label("Text", U2(0, 12, 0, 8), U2(1, -24, 0, 44), "X challenges you to a duel!", "GothamBold", "Center"),
+    button("Accept", U2(0.5, -8, 1, -10), U2(0, 150, 0, 52), "ACCEPT", (0.45, 0.9, 0.45), anchor=(1, 1)),
+    button("Decline", U2(0.5, 8, 1, -10), U2(0, 150, 0, 52), "NO THANKS", (0.85, 0.85, 0.9), anchor=(0, 1))])
+timer = label("Timer", U2(0.5, 0, 0, 66), U2(0, 300, 0, 34), "DUEL 1:30", "GothamBlack", "Center", (1, 0.6, 0.35),
+    {"AnchorPoint": V2(0.5, 0), "Visible": False, "BackgroundTransparency": 0.3, "BackgroundColor3": [0.1, 0.08, 0.14]})
+forfeit = button("Forfeit", U2(0.5, 0, 0, 104), U2(0, 140, 0, 46), "GIVE UP", (0.85, 0.85, 0.9), anchor=(0.5, 0))
+forfeit["properties"]["Visible"] = False
+duel_hud = node("DuelHud", "ScreenGui", {"Enabled": True, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 6},
+    [invite, timer, forfeit])
+duel_hud.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
-for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule)):
+for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop, KiteBook and Capsule layouts")
+print("wrote Shop, KiteBook, Capsule, Duel and DuelHud layouts")

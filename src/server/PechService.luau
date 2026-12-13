@@ -17,6 +17,7 @@ local PechRules = require(script.Parent:WaitForChild("PechRules"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
 local TeamService = require(script.Parent:WaitForChild("TeamService"))
+local DuelService = require(script.Parent:WaitForChild("DuelService"))
 
 local P = Config.Pech
 
@@ -86,11 +87,16 @@ local function endFight(fight: Fight, winner: Player?, loser: Player?)
 	setFightAttributes(fight.b, nil, nil)
 
 	if winner and loser then
-		local position = KiteService.Cut(loser)
+		local inDuel = DuelService.Opponent(winner) == loser
+		local position = KiteService.Cut(loser, inDuel)
 		if position then
 			kiteEvents:FireAllClients("Cut", winner.UserId, loser.UserId, position)
-			DataService.Record(winner, "Cut")
-			LeaderboardService.AddCut(winner)
+			if inDuel then
+				DuelService.OnCut(winner, loser)
+			else
+				DataService.Record(winner, "Cut")
+				LeaderboardService.AddCut(winner)
+			end
 		end
 	else
 		kiteEvents:FireAllClients("PechEnd", fight.a.UserId, fight.b.UserId)
@@ -106,8 +112,13 @@ local function checkCrossings()
 		if not fightOf[la.player] then
 			for j = i + 1, #lines do
 				local lb = lines[j]
-				-- E7-1: teammates' strings pass through each other.
-				if not fightOf[lb.player] and not fightOf[la.player] and not TeamService.SameTeam(la.player, lb.player) then
+				-- E7-1: teammates' strings pass through each other (unless they are duelling each other).
+				-- E7-2: duellers only fight their opponent.
+				local duel = DuelService.Opponent(la.player)
+				local allowed = if duel or DuelService.Opponent(lb.player)
+					then duel == lb.player
+					else not TeamService.SameTeam(la.player, lb.player)
+				if allowed and not fightOf[lb.player] and not fightOf[la.player] then
 					local cooldown = pairCooldown[pairKey(la.player, lb.player)]
 					if not cooldown or now >= cooldown then
 						local distance, pointA, pointB = Geometry.ClosestPointsSegments(la.hand, la.kite, lb.hand, lb.kite)

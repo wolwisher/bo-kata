@@ -2023,6 +2023,81 @@
      }
     }
    ]
+  },
+  {
+   "name": "DuelButton",
+   "className": "TextButton",
+   "properties": {
+    "Position": {
+     "UDim2": [
+      [
+       0,
+       140
+      ],
+      [
+       0,
+       112
+      ]
+     ]
+    },
+    "Size": {
+     "UDim2": [
+      [
+       0,
+       120
+      ],
+      [
+       0,
+       48
+      ]
+     ]
+    },
+    "BackgroundColor3": [
+     1,
+     0.55,
+     0.35
+    ],
+    "Font": "GothamBold",
+    "Text": "DUEL",
+    "TextScaled": true,
+    "TextColor3": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "children": [
+    {
+     "name": "Corner",
+     "className": "UICorner",
+     "properties": {
+      "CornerRadius": {
+       "UDim": [
+        0,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "name": "Padding",
+     "className": "UIPadding",
+     "properties": {
+      "PaddingTop": {
+       "UDim": [
+        0.2,
+        0
+       ]
+      },
+      "PaddingBottom": {
+       "UDim": [
+        0.2,
+        0
+       ]
+      }
+     }
+    }
+   ]
   }
  ]
 }
