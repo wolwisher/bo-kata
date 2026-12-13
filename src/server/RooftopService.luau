@@ -62,7 +62,15 @@ local function setSign(roof: BasePart, player: Player?)
 	end
 	local label = (sign :: Instance):FindFirstChild("Label")
 	if label and label:IsA("TextLabel") then
-		label.Text = player.DisplayName .. "'s rooftop" .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
+		local text = player.DisplayName .. "'s rooftop" .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
+		local title = player:GetAttribute("Title") -- E14-3: achievement title on a second line
+		local hasTitle = typeof(title) == "string" and title ~= ""
+		if hasTitle then
+			text ..= "\n« " .. (title :: string) .. " »"
+		end
+		label.Text = text
+		label.TextColor3 = Color3.new(1, 1, 1);
+		(sign :: BillboardGui).Size = UDim2.fromOffset(200, if hasTitle then 58 else 40)
 	end
 end
 
@@ -196,13 +204,15 @@ end
 
 function RooftopService.Start()
 	local function onPlayerAdded(player: Player)
-		-- E10-4: the sign shows Festival Pass holders.
-		player:GetAttributeChangedSignal("Pass_Festival"):Connect(function()
-			local roof = RooftopService.GetRoof(player)
-			if roof then
-				setSign(roof, player)
-			end
-		end)
+		-- E10-4: the sign shows Festival Pass holders; E14-3: and the title the player wears.
+		for _, attribute in { "Pass_Festival", "Title" } do
+			player:GetAttributeChangedSignal(attribute):Connect(function()
+				local roof = RooftopService.GetRoof(player)
+				if roof then
+					setSign(roof, player)
+				end
+			end)
+		end
 		assign(player)
 		player.CharacterAdded:Connect(function(character)
 			task.defer(moveToRoof, player, character)

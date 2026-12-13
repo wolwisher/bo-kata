@@ -170,7 +170,9 @@ award_row = node("Template", "Frame", {"Visible": False, "Size": U2(1, -12, 0, 6
          "BackgroundColor3": [0.3, 0.32, 0.4]}, [corner(3),
          node("Fill", "Frame", {"Size": U2(0, 0, 1, 0), "BorderSizePixel": 0, "BackgroundColor3": [1, 0.8, 0.25]}, [corner(3)])]),
     label("Reward", U2(1, -8, 0.5, 0), U2(0.36, -16, 0, 26), "+50", align="Right", color=(1, 0.85, 0.4),
-          extra={"AnchorPoint": V2(1, 0.5)})])
+          extra={"AnchorPoint": V2(1, 0.5)}),
+    # E14-3: shown instead of Reward once unlocked
+    button("Wear", U2(1, -8, 0.5, 0), U2(0, 100, 0, 44), "WEAR", (1, 0.77, 0), anchor=(1, 0.5))])
 awards = node("Awards", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
     [panel("Achievements", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), award_row])])
 awards.pop("name")

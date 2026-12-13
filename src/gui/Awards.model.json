@@ -596,6 +596,99 @@
          ]
         }
        }
+      },
+      {
+       "name": "Wear",
+       "className": "TextButton",
+       "properties": {
+        "AnchorPoint": {
+         "Vector2": [
+          1,
+          0.5
+         ]
+        },
+        "Position": {
+         "UDim2": [
+          [
+           1,
+           -8
+          ],
+          [
+           0.5,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           0,
+           100
+          ],
+          [
+           0,
+           44
+          ]
+         ]
+        },
+        "BackgroundColor3": [
+         1,
+         0.77,
+         0
+        ],
+        "Font": "GothamBold",
+        "Text": "WEAR",
+        "TextScaled": true,
+        "TextColor3": [
+         0.1,
+         0.1,
+         0.1
+        ]
+       },
+       "children": [
+        {
+         "name": "Corner",
+         "className": "UICorner",
+         "properties": {
+          "CornerRadius": {
+           "UDim": [
+            0,
+            10
+           ]
+          }
+         }
+        },
+        {
+         "name": "Padding",
+         "className": "UIPadding",
+         "properties": {
+          "PaddingTop": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingBottom": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingLeft": {
+           "UDim": [
+            0,
+            6
+           ]
+          },
+          "PaddingRight": {
+           "UDim": [
+            0,
+            6
+           ]
+          }
+         }
+        }
+       ]
       }
      ]
     }

@@ -20,6 +20,7 @@
         "DuelRequest": { "$className": "RemoteEvent" },
         "DecorRequest": { "$className": "RemoteFunction" },
         "SettingsRequest": { "$className": "RemoteEvent" },
+        "TitleRequest": { "$className": "RemoteEvent" },
         "TutorialEvent": {
           "$className": "RemoteEvent"
         }

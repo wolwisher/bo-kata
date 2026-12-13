@@ -21,6 +21,7 @@ local template = panel:WaitForChild("Template") :: Frame
 local message = panel:WaitForChild("Message") :: TextLabel
 local close = panel:WaitForChild("Close") :: TextButton
 local openButton = hud:WaitForChild("AwardsButton") :: TextButton
+local titleRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TitleRequest") :: RemoteEvent
 
 local function decode(name: string): { [string]: any }
 	local raw = player:GetAttribute(name)
@@ -39,6 +40,11 @@ for i, id in A.Order do
 	row.Visible = true
 	row.Parent = list
 	rows[id] = row
+	-- E14-3: wear this achievement as a title on your rooftop sign (tap again to take it off)
+	local wear = row:WaitForChild("Wear") :: TextButton
+	wear.Activated:Connect(function()
+		titleRemote:FireServer(if player:GetAttribute("TitleId") == id then "" else id)
+	end)
 end
 
 local function refresh()
@@ -79,11 +85,19 @@ local function refresh()
 				then "✓"
 				else ("+" .. def.Coins .. (if def.Capsules > 0 then " +🎁" else ""))
 			reward.TextColor3 = if got then Color3.fromRGB(115, 230, 140) else Color3.fromRGB(255, 215, 100)
+			reward.Visible = not got
+			local wear = row:WaitForChild("Wear") :: TextButton
+			local worn = player:GetAttribute("TitleId") == id
+			wear.Visible = got
+			wear.Text = if worn then "WORN ✓" else "WEAR"
+			wear.BackgroundColor3 = if worn then Color3.fromRGB(115, 230, 140) else Color3.fromRGB(255, 196, 0)
 			row.BackgroundTransparency = if got then 0 else 0.15
 			row.BackgroundColor3 = if got then Color3.fromRGB(40, 70, 55) else Color3.fromRGB(41, 46, 66)
 		end
 	end
+	local title = player:GetAttribute("Title")
 	message.Text = string.format("%d of %d unlocked", done, #A.Order)
+		.. (if typeof(title) == "string" and title ~= "" then "  ·  Title: " .. title else "  ·  Unlock one to wear its title")
 end
 
 openButton.Activated:Connect(function()
@@ -93,6 +107,6 @@ end)
 close.Activated:Connect(function()
 	gui.Enabled = false
 end)
-for _, name in { "Stats", "Achievements", "LoginStreak" } do
+for _, name in { "Stats", "Achievements", "LoginStreak", "TitleId" } do
 	player:GetAttributeChangedSignal(name):Connect(refresh)
 end

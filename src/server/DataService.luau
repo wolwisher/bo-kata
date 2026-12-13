@@ -40,6 +40,7 @@ export type Data = {
 	Settings: { [string]: boolean }, -- E11-3
 	Login: { Day: number, Streak: number }, -- E14-1 daily streak
 	Achievements: { [string]: boolean }, -- E14-2 claimed ids
+	Title: string, -- E14-3 achievement id worn as a title, or ""
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -70,6 +71,7 @@ local TEMPLATE: Data = {
 	Settings = {},
 	Login = { Day = -1, Streak = 0 },
 	Achievements = {},
+	Title = "",
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -121,6 +123,9 @@ local function publish(player: Player)
 	player:SetAttribute("LoginStreak", data.Login.Streak)
 	player:SetAttribute("Stats", HttpService:JSONEncode(data.Stats)) -- E14-2 progress bars
 	player:SetAttribute("Achievements", HttpService:JSONEncode(data.Achievements))
+	player:SetAttribute("TitleId", data.Title)
+	local titleDef = Config.Achievements.List[data.Title]
+	player:SetAttribute("Title", if titleDef then titleDef.Name else "")
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questById[q.Id]
@@ -183,6 +188,10 @@ local function sanitize(data: Data)
 		if not Config.Achievements.List[id] or v ~= true then
 			data.Achievements[id] = nil
 		end
+	end
+	-- E14-3: a title must be a claimed achievement
+	if typeof(data.Title) ~= "string" or data.Achievements[data.Title] ~= true then
+		data.Title = ""
 	end
 	-- E11-3: only known settings, only true/false
 	if typeof(data.Settings) ~= "table" then
@@ -696,6 +705,16 @@ function DataService.Start()
 		local data = dataOf(player)
 		if data and typeof(key) == "string" and Config.Settings.Defaults[key] ~= nil and typeof(value) == "boolean" then
 			data.Settings[key] = value
+			publish(player)
+		end
+	end)
+
+	-- E14-3 titles: (achievement id) to wear it on your rooftop sign, "" to take it off
+	local titleRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TitleRequest") :: RemoteEvent
+	titleRemote.OnServerEvent:Connect(function(player: Player, id: any)
+		local data = dataOf(player)
+		if data and typeof(id) == "string" and (id == "" or data.Achievements[id] == true) then
+			data.Title = id
 			publish(player)
 		end
 	end)
