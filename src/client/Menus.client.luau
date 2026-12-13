@@ -332,6 +332,12 @@ local function open(gui: ScreenGui)
 	shopGui.Enabled = gui == shopGui and not shopGui.Enabled
 	bookGui.Enabled = gui == bookGui and not bookGui.Enabled
 	capsuleGui.Enabled = gui == capsuleGui and not capsuleGui.Enabled
+	for _, name in { "Duel", "Decor" } do -- other menus (Duel.client, Decor.client) close too
+		local other = playerGui:FindFirstChild(name)
+		if other and other:IsA("ScreenGui") then
+			other.Enabled = false
+		end
+	end
 	capsuleResult.Text = ""
 	capsuleMessage.Text = ""
 	shopMessage.Text = ""
