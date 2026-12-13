@@ -31,6 +31,7 @@ export type Data = {
 	Firsts: { [string]: boolean },
 	PurchaseIds: { string },
 	Capsules: number,
+	BasantWeek: number, -- E9-2: week of the last Basant reward
 }
 
 export type QuestState = { Id: string, Progress: number, Done: boolean }
@@ -51,6 +52,7 @@ local TEMPLATE: Data = {
 	Firsts = {},
 	PurchaseIds = {},
 	Capsules = 0,
+	BasantWeek = -1,
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -348,10 +350,16 @@ end
 -- Gameplay events: one place for coins, XP, stats, quests and first-time analytics.
 --------------------------------------------------------------------------------
 
+-- Set by EventService (E9-2) to hear about gameplay events without a circular require.
+DataService.OnRecord = nil :: ((Player, GameEvent) -> ())?
+
 function DataService.Record(player: Player, event: GameEvent)
 	local data = dataOf(player)
 	if not data then
 		return
+	end
+	if DataService.OnRecord then
+		task.spawn(DataService.OnRecord, player, event)
 	end
 	local E, Lv = Config.Economy, Config.Levels
 	if event == "Launch" then
@@ -407,6 +415,19 @@ end
 --------------------------------------------------------------------------------
 -- Capsules, E5-3
 --------------------------------------------------------------------------------
+
+-- E9-2: pay the Basant goal reward once per player per week. Returns true if it was paid.
+function DataService.GrantEventReward(player: Player, week: number, coins: number, capsules: number): boolean
+	local data = dataOf(player)
+	if not data or data.BasantWeek == week then
+		return false
+	end
+	data.BasantWeek = week
+	data.Capsules += capsules
+	DataService.AddCoins(player, coins, "Event")
+	publish(player)
+	return true
+end
 
 -- Use one capsule if the player has any. Returns true if one was used.
 function DataService.TakeCapsule(player: Player): boolean

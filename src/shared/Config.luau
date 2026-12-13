@@ -277,6 +277,26 @@ Config.Leaderboard = {
 	BoardName = "CutsBoard", -- Part inside Workspace.City
 }
 
+-- E9-2: Basant night, once a week. Night sky, glowing kites and fireworks. Every cut and loot in a server fills a
+-- shared goal bar; when it fills, everyone in that server gets the reward (once per player per week).
+Config.Basant = {
+	WeekDay = 5, -- days after Monday (5 = Saturday)
+	StartHourUtc = 15, -- 15:00 UTC = 20:30 in India, 20:00 in Pakistan
+	DurationMinutes = 60,
+	Goal = 40, -- cuts + loots by everyone in the server
+	CutPoints = 1,
+	LootPoints = 1,
+	RewardCoins = 300,
+	RewardCapsules = 1,
+	ClockTime = 20.5, -- night lighting while the event runs
+	KiteLightRange = 14,
+	KiteLightBrightness = 2,
+	FireworkEverySeconds = 2.5, -- client-only effect
+	FireworkHeight = { 70, 120 },
+	FireworkSpread = 160,
+	DebugDurationMinutes = 5, -- length when started with ServerStorage.Debug.ForceBasant
+}
+
 Config.Shop = {
 	RequestCooldown = 0.25, -- seconds between requests per player
 }

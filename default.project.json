@@ -36,6 +36,7 @@
         "ForceWindChange": {
           "$className": "BindableEvent"
         },
+        "ForceBasant": { "$className": "BindableEvent" },
         "ForceStorm": {
           "$className": "BindableEvent"
         }

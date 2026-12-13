@@ -99,6 +99,15 @@ do
 	-- 2026-12-14 is a Monday: 1797206400. The second before it is still the previous week.
 	check("week starts monday", Progression.WeekId(1797206400) == Progression.WeekId(1797206399) + 1)
 	check("week same within", Progression.WeekId(1797206400) == Progression.WeekId(1797206400 + 6 * 86400 + 86399))
+	do
+		local sat15 = 1797206400 + 5 * 86400 + 15 * 3600
+		local a1, s1 = Progression.EventWindow(sat15 - 1, 5, 15, 60)
+		local a2, s2, e2 = Progression.EventWindow(sat15 + 1800, 5, 15, 60)
+		local a3, s3 = Progression.EventWindow(sat15 + 3600, 5, 15, 60)
+		check("event not yet", not a1 and s1 == sat15)
+		check("event running", a2 and s2 == sat15 and e2 == sat15 + 3600)
+		check("event over rolls to next week", not a3 and s3 == sat15 + 7 * 86400)
+	end
 	check("week ends next monday", Progression.WeekEnds(1797206400 + 3600) == 1797206400 + 7 * 86400)
 	local a = Progression.PickDaily(8, 3, 12345, 20435)
 	local b = Progression.PickDaily(8, 3, 12345, 20435)

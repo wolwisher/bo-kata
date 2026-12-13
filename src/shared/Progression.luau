@@ -43,6 +43,18 @@ function Progression.WeekId(unixTime: number): number
 end
 
 -- Unix time when the week containing unixTime ends.
+-- Weekly event window. Returns whether it is running now, and the start and end of the current or next window.
+function Progression.EventWindow(unixTime: number, weekDay: number, startHourUtc: number, durationMinutes: number): (boolean, number, number)
+	local weekStart = Progression.WeekId(unixTime) * WEEK + FIRST_MONDAY
+	local starts = weekStart + weekDay * 86400 + startHourUtc * 3600
+	local ends = starts + durationMinutes * 60
+	if unixTime >= ends then
+		starts += WEEK
+		ends += WEEK
+	end
+	return unixTime >= starts, starts, ends
+end
+
 function Progression.WeekEnds(unixTime: number): number
 	return (Progression.WeekId(unixTime) + 1) * WEEK + FIRST_MONDAY
 end

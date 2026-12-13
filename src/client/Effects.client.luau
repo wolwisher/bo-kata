@@ -148,14 +148,20 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 			showBanner("Level " .. tostring(a) .. "!", Color3.fromRGB(120, 210, 255))
 			showFeed("Level up! Check the shop for new strings.")
 		end
+	elseif kind == "BasantGoal" then
+		showBanner("Basant goal reached!", Color3.fromRGB(255, 150, 40))
+		if typeof(a) == "number" and a > 0 then
+			showFeed("Everyone wins: +" .. a .. " coins and " .. tostring(b) .. " kite capsule")
+		else
+			showFeed("Goal reached! (You already got this week's Basant reward)")
+		end
 	elseif kind == "QuestDone" then
 		showFeed("Quest done: " .. tostring(a) .. "  +" .. tostring(b) .. " coins")
 	elseif kind == "Loot" then
 		local looterId, fromId = a, b
 		if looterId == player.UserId then
-			local owned = player:GetAttribute("KitesOwned")
 			showBanner("Kite looted!", Color3.fromRGB(120, 230, 120))
-			showFeed("It's yours! Kites owned: " .. (if typeof(owned) == "number" then tostring(owned) else "1"))
+			showFeed("It's yours! Find it in your Kite Book.")
 		elseif fromId == player.UserId then
 			showFeed(nameOf(looterId) .. " grabbed your kite!")
 		else
