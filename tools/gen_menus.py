@@ -137,9 +137,32 @@ settings = node("Settings", "ScreenGui", {"Enabled": False, "ResetOnSpawn": Fals
     [panel("Settings", settings_rows)])
 settings.pop("name")
 
+# E14-1 daily streak calendar: 7 tiles in one row; shown by src/client/Daily.client.luau when DailyPaid changes.
+def day_tile(i):
+    return node(f"Day{i}", "Frame", {"Position": U2((i - 1) / 7, 4, 0, 0), "Size": U2(1 / 7, -8, 1, 0),
+        "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+        node("Stroke", "UIStroke", {"Thickness": 3, "Color": [1, 0.8, 0.25], "Enabled": False}),
+        label("DayName", U2(0, 4, 0, 6), U2(1, -8, 0.22, 0), "Day 1", align="Center"),
+        label("Icon", U2(0, 4, 0.28, 0), U2(1, -8, 0.3, 0), "🪙", align="Center"),
+        label("Reward", U2(0, 4, 0.62, 0), U2(1, -8, 0.16, 0), "50", align="Center", color=(1, 0.85, 0.4)),
+        label("Check", U2(0, 4, 0.8, 0), U2(1, -8, 0.16, 0), "", align="Center", color=(0.45, 0.9, 0.55))])
+daily_panel = panel("Daily streak", [
+    node("Tiles", "Frame", {"Position": U2(0, 12, 0, 86), "Size": U2(1, -24, 0, 120), "BackgroundTransparency": 1},
+         [day_tile(i) for i in range(1, 8)]),
+    label("Hint", U2(0, 16, 0, 214), U2(1, -32, 0, 22), "Come back tomorrow to keep your streak!", "GothamMedium",
+          align="Center", color=(0.8, 0.85, 0.95)),
+    button("Collect", U2(0.5, 0, 0, 244), U2(0, 180, 0, 48), "Collect!", (0.45, 0.9, 0.55), anchor=(0.5, 0)),
+])
+# shorter than the menus (fits a 320 px tall phone): fixed height, width up to 640
+daily_panel["properties"]["Size"] = U2(0.94, 0, 0, 304)
+daily_panel["children"][1]["properties"]["MaxSize"] = V2(640, 304)
+daily = node("Daily", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 7},
+    [daily_panel])
+daily.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
 for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud),
-                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings)):
+                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings), ("Daily", daily)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud and Settings layouts")
+print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud, Settings and Daily layouts")

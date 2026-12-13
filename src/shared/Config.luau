@@ -431,6 +431,17 @@ Config.Settings = {
 		Effects = "Kite trails and glow",
 	} :: { [string]: string },
 }
+-- E14-1 daily login streak: coins grow each day of a 7-day week; day 7 also gives a capsule.
+-- Missing a UTC day starts the streak again at day 1. Paid on join and at 00:00 UTC for players online.
+Config.Daily = {
+	BaseCoins = 50, -- day 1
+	PerDay = 25, -- extra coins for each later day of the week (day 7 = 200)
+	WeekDays = 7,
+	CapsuleDay = 7, -- this day of each week also gives capsules
+	Capsules = 1,
+	ShowSeconds = 12, -- the calendar closes itself after this long
+}
+
 Config.Music = { Id = 0, Volume = 0.3 } -- paste a Creator Store audio id (number) for background music
 
 Config.Network = {

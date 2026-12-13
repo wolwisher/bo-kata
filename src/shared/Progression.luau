@@ -59,6 +59,45 @@ function Progression.WeekEnds(unixTime: number): number
 	return (Progression.WeekId(unixTime) + 1) * WEEK + FIRST_MONDAY
 end
 
+-- E14-1 daily login streak. Given the last paid day, the streak then, and today, returns the new streak and
+-- whether today's reward is due (false when already paid today).
+function Progression.LoginStreak(lastDay: number, streak: number, today: number): (number, boolean)
+	if lastDay == today then
+		return math.max(1, streak), false
+	elseif lastDay == today - 1 then
+		return math.max(0, streak) + 1, true
+	end
+	return 1, true
+end
+
+export type DailyRules = { BaseCoins: number, PerDay: number, WeekDays: number, CapsuleDay: number, Capsules: number }
+
+-- Coins and capsules for a streak day (the week repeats: day 8 pays like day 1).
+function Progression.DailyReward(streak: number, rules: DailyRules): (number, number)
+	local dayOfWeek = (math.max(1, streak) - 1) % rules.WeekDays + 1
+	local coins = rules.BaseCoins + rules.PerDay * (dayOfWeek - 1)
+	return coins, if dayOfWeek == rules.CapsuleDay then rules.Capsules else 0
+end
+
+export type DailyTile = { Day: number, Coins: number, Capsules: number, State: string }
+
+-- The week of the calendar that holds today: done / today / next tiles.
+function Progression.DailyCalendar(streak: number, rules: DailyRules): { DailyTile }
+	local s = math.max(1, streak)
+	local first = math.floor((s - 1) / rules.WeekDays) * rules.WeekDays + 1
+	local tiles: { DailyTile } = {}
+	for day = first, first + rules.WeekDays - 1 do
+		local coins, capsules = Progression.DailyReward(day, rules)
+		table.insert(tiles, {
+			Day = day,
+			Coins = coins,
+			Capsules = capsules,
+			State = if day < s then "done" elseif day == s then "today" else "next",
+		})
+	end
+	return tiles
+end
+
 -- Park–Miller generator: small enough to stay exact in doubles.
 local function nextSeed(seed: number): number
 	return (seed * 48271) % 2147483647

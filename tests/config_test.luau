@@ -74,6 +74,10 @@ for _, quest in Config.Quests.Pool do
 end
 
 -- E11-3 settings
+check("daily rewards are positive", Config.Daily.BaseCoins > 0 and Config.Daily.PerDay >= 0 and Config.Daily.Capsules >= 0)
+check("daily week fits the 7 calendar tiles", Config.Daily.WeekDays == 7)
+check("daily capsule day is in the week", Config.Daily.CapsuleDay >= 1 and Config.Daily.CapsuleDay <= Config.Daily.WeekDays)
+check("daily popup closes itself", Config.Daily.ShowSeconds > 0)
 check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
 for _, key in Config.Settings.Order do
 	check("setting " .. key .. " has a default", typeof(Config.Settings.Defaults[key]) == "boolean")

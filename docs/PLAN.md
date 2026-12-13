@@ -73,6 +73,7 @@ Thirteen epics, 38 stories. Build every MVP story before launch. v1.1 stories sh
 | E12-2 | Data and safety | As the developer, I want analytics events (tutorial done, first cut, first purchase) so I know where players drop off | Custom events show in Creator Hub analytics | MVP |
 | E13-1 | Launch and growth | As the developer, I want a strong icon, thumbnails and a trailer so the game gets clicks | Icon, 3 thumbnails and a 30 s trailer ready | MVP |
 | E13-2 | Launch and growth | As the developer, I want a short-video plan for TikTok, Shorts and Reels so I get players for free | 20 clips recorded before launch, 1 posted per day | MVP |
+| E14-1 | Retention | As a player, I want a daily streak reward so I come back every day | 7-day calendar; streak resets after a missed UTC day; day 7 gives a capsule | v1.1 |
 
 ## Building it in Roblox Studio
 

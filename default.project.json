@@ -91,6 +91,9 @@
       },
       "Settings": {
         "$path": "src/gui/Settings.model.json"
+      },
+      "Daily": {
+        "$path": "src/gui/Daily.model.json"
       }
     }
   }

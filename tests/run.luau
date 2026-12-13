@@ -180,5 +180,24 @@ do
 	check("decor free cells", free == 49 - 9 - 3)
 end
 
+do
+	local Progression = require("../src/shared/Progression")
+	local R = { BaseCoins = 50, PerDay = 25, WeekDays = 7, CapsuleDay = 7, Capsules = 1 }
+	local s1, due1 = Progression.LoginStreak(-1, 0, 100)
+	check("daily first login", s1 == 1 and due1)
+	local s2, due2 = Progression.LoginStreak(100, 1, 101)
+	check("daily next day", s2 == 2 and due2)
+	local s3, due3 = Progression.LoginStreak(101, 2, 101)
+	check("daily same day not paid", s3 == 2 and not due3)
+	local s4, due4 = Progression.LoginStreak(98, 5, 101)
+	check("daily missed day resets", s4 == 1 and due4)
+	local c1, k1 = Progression.DailyReward(1, R)
+	local c7, k7 = Progression.DailyReward(7, R)
+	local c8, k8 = Progression.DailyReward(8, R)
+	check("daily rewards", c1 == 50 and k1 == 0 and c7 == 200 and k7 == 1 and c8 == 50 and k8 == 0)
+	local week = Progression.DailyCalendar(9, R)
+	check("daily calendar week 2", #week == 7 and week[1].Day == 8 and week[2].State == "today" and week[1].State == "done" and week[7].State == "next" and week[7].Capsules == 1)
+end
+
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("tests failed") end

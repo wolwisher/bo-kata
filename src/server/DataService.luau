@@ -38,6 +38,7 @@ export type Data = {
 	Decor: { Placement }, -- E6-2 what is on the roof
 	FestivalDay: number, -- E10-4 UTC day of the last Festival Pass gift
 	Settings: { [string]: boolean }, -- E11-3
+	Login: { Day: number, Streak: number }, -- E14-1 daily streak
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -66,6 +67,7 @@ local TEMPLATE: Data = {
 	Decor = {},
 	FestivalDay = -1,
 	Settings = {},
+	Login = { Day = -1, Streak = 0 },
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -114,6 +116,7 @@ local function publish(player: Player)
 	player:SetAttribute("AdsLeft", DataService.AdsLeft(player))
 	player:SetAttribute("DecorOwned", HttpService:JSONEncode(data.DecorOwned))
 	player:SetAttribute("Decor", HttpService:JSONEncode(data.Decor))
+	player:SetAttribute("LoginStreak", data.Login.Streak)
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questById[q.Id]
@@ -163,6 +166,11 @@ local function sanitize(data: Data)
 		data.Coins = 0
 	end
 	data.Coins = math.floor(data.Coins)
+	-- E14-1
+	if typeof(data.Login) ~= "table" or typeof(data.Login.Day) ~= "number" or typeof(data.Login.Streak) ~= "number" then
+		data.Login = { Day = -1, Streak = 0 }
+	end
+	data.Login.Streak = math.max(0, math.floor(data.Login.Streak))
 	-- E11-3: only known settings, only true/false
 	if typeof(data.Settings) ~= "table" then
 		data.Settings = {}
@@ -250,11 +258,11 @@ function DataService.AddCoins(player: Player, amount: number, reason: string)
 		return
 	end
 	-- E9-1: Aandhi storm doubles gameplay coins.
-	if amount > 0 and reason ~= "Purchase" and ReplicatedStorage:GetAttribute("Storm") == true then
+	if amount > 0 and reason ~= "Purchase" and reason ~= "Daily" and ReplicatedStorage:GetAttribute("Storm") == true then
 		amount *= Config.Storm.RewardMultiplier
 	end
 	-- E10-1: 2x Coins pass doubles gameplay coins (not purchased coins).
-	if amount > 0 and reason ~= "Purchase" and player:GetAttribute("Pass_DoubleCoins") == true then
+	if amount > 0 and reason ~= "Purchase" and reason ~= "Daily" and player:GetAttribute("Pass_DoubleCoins") == true then
 		amount *= Config.Monetization.CoinMultiplier
 	end
 	data.Coins = math.max(0, data.Coins + math.floor(amount))
@@ -529,6 +537,21 @@ function DataService.ClaimFestivalGift(player: Player): boolean
 	return true
 end
 
+-- E14-1: pay the daily login reward if today's is due. Sets DailyPaid (the time) so the client shows the calendar.
+local function claimDaily(player: Player, data: Data)
+	local today = Progression.UtcDay(os.time())
+	local streak, due = Progression.LoginStreak(data.Login.Day, data.Login.Streak, today)
+	if not due then
+		return
+	end
+	data.Login.Day = today
+	data.Login.Streak = streak
+	local coins, capsules = Progression.DailyReward(streak, Config.Daily)
+	data.Capsules += capsules
+	DataService.AddCoins(player, coins, "Daily") -- publishes
+	player:SetAttribute("DailyPaid", os.time())
+end
+
 -- E6-2: the live decor tables (DecorService changes them, then calls DecorChanged).
 function DataService.GetDecor(player: Player): ({ [string]: number }?, { Placement }?)
 	local data = dataOf(player)
@@ -624,6 +647,7 @@ local function onPlayerAdded(player: Player)
 	refreshQuestDay(player, profile.Data :: Data)
 	publish(player)
 	player:SetAttribute("DataLoaded", true)
+	claimDaily(player, profile.Data :: Data)
 end
 
 function DataService.Start()
@@ -658,6 +682,7 @@ function DataService.Start()
 			task.wait(Config.Quests.CheckInterval)
 			for player, profile in profiles do
 				refreshQuestDay(player, profile.Data :: Data)
+				claimDaily(player, profile.Data :: Data)
 			end
 		end
 	end)
