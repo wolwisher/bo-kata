@@ -199,5 +199,19 @@ do
 	check("daily calendar week 2", #week == 7 and week[1].Day == 8 and week[2].State == "today" and week[1].State == "done" and week[7].State == "next" and week[7].Capsules == 1)
 end
 
+do
+	local Progression = require("../src/shared/Progression")
+	local list = {
+		A = { Name = "A", Text = "", Stat = "Cuts", Goal = 1, Coins = 1, Capsules = 0 },
+		B = { Name = "B", Text = "", Stat = "Cuts", Goal = 10, Coins = 1, Capsules = 0 },
+		C = { Name = "C", Text = "", Stat = "Loots", Goal = 2, Coins = 1, Capsules = 0 },
+	}
+	local order = { "A", "B", "C" }
+	local got = Progression.NewAchievements({ Cuts = 3, Loots = 2 }, order, list, { C = true })
+	check("achievements new only", #got == 1 and got[1] == "A")
+	check("achievements none", #Progression.NewAchievements({}, order, list, {}) == 0)
+	check("achievement progress", Progression.AchievementProgress({ Cuts = 5 }, list.B) == 0.5 and Progression.AchievementProgress({ Cuts = 50 }, list.B) == 1)
+end
+
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("tests failed") end

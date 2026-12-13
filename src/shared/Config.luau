@@ -442,6 +442,34 @@ Config.Daily = {
 	ShowSeconds = 12, -- the calendar closes itself after this long
 }
 
+-- E14-2 achievements: one-time rewards for lifetime milestones. Stat is a key of the saved Stats
+-- (Cuts, Loots, Launches, Pechs, FlightSeconds) or LoginStreak (the daily streak, E14-1).
+Config.Achievements = {
+	Order = {
+		"FirstCut", "SkySniper", "Ustaad",
+		"KiteCatcher", "RooftopRaider",
+		"UpAndAway", "SkyRegular",
+		"Tangled", "PechMaster",
+		"Breezy", "CloudWalker", "SkyLegend",
+		"Regular",
+	},
+	List = {
+		FirstCut = { Name = "Bo Kata!", Text = "Cut your first kite", Stat = "Cuts", Goal = 1, Coins = 50, Capsules = 0 },
+		SkySniper = { Name = "Sky Sniper", Text = "Cut 25 kites", Stat = "Cuts", Goal = 25, Coins = 250, Capsules = 0 },
+		Ustaad = { Name = "Ustaad", Text = "Cut 100 kites", Stat = "Cuts", Goal = 100, Coins = 1000, Capsules = 1 },
+		KiteCatcher = { Name = "Kite Catcher", Text = "Loot a loose kite", Stat = "Loots", Goal = 1, Coins = 50, Capsules = 0 },
+		RooftopRaider = { Name = "Rooftop Raider", Text = "Loot 25 kites", Stat = "Loots", Goal = 25, Coins = 300, Capsules = 0 },
+		UpAndAway = { Name = "Up and Away", Text = "Launch 10 times", Stat = "Launches", Goal = 10, Coins = 100, Capsules = 0 },
+		SkyRegular = { Name = "Sky Regular", Text = "Launch 100 times", Stat = "Launches", Goal = 100, Coins = 500, Capsules = 0 },
+		Tangled = { Name = "Tangled", Text = "Start 10 pech fights", Stat = "Pechs", Goal = 10, Coins = 100, Capsules = 0 },
+		PechMaster = { Name = "Pech Master", Text = "Start 100 pech fights", Stat = "Pechs", Goal = 100, Coins = 600, Capsules = 0 },
+		Breezy = { Name = "Breezy", Text = "Fly for 10 minutes", Stat = "FlightSeconds", Goal = 600, Coins = 100, Capsules = 0 },
+		CloudWalker = { Name = "Cloud Walker", Text = "Fly for 1 hour", Stat = "FlightSeconds", Goal = 3600, Coins = 500, Capsules = 0 },
+		SkyLegend = { Name = "Sky Legend", Text = "Fly for 10 hours", Stat = "FlightSeconds", Goal = 36000, Coins = 2000, Capsules = 1 },
+		Regular = { Name = "Regular", Text = "Reach a 7-day streak", Stat = "LoginStreak", Goal = 7, Coins = 300, Capsules = 0 },
+	},
+}
+
 Config.Music = { Id = 0, Volume = 0.3 } -- paste a Creator Store audio id (number) for background music
 
 Config.Network = {

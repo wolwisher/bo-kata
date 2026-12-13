@@ -87,6 +87,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E10-4** Festival Pass (monthly subscription): while active, a daily gift of 150 coins and a capsule, plus a Festival tag on your rooftop sign. Shown in the shop once `Config.Monetization.FestivalPass.SubscriptionId` is set.
 - **E11-3** Settings (⚙ on the HUD): music, sound effects, camera shake, and kite trails/glow (off helps slower phones). Saved with your data. Background music plays `Config.Music.Id` once you paste an audio id.
 - **E14-1** Daily streak: log in on following UTC days for a growing reward (50 coins on day 1, up to 200 on day 7 plus a capsule), shown on a 7-day calendar. Missing a day starts again at day 1. Daily coins aren't doubled by storms or passes. Tune it in `Config.Daily`.
+- **E14-2** Achievements (🏆 on the HUD): 13 lifetime milestones (cuts, loots, launches, pech fights, flight time, daily streak) with progress bars. Each pays coins once, the big ones a capsule too. Players who already passed a goal get it on their next join. List in `Config.Achievements`.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

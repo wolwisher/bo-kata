@@ -78,6 +78,25 @@ check("daily rewards are positive", Config.Daily.BaseCoins > 0 and Config.Daily.
 check("daily week fits the 7 calendar tiles", Config.Daily.WeekDays == 7)
 check("daily capsule day is in the week", Config.Daily.CapsuleDay >= 1 and Config.Daily.CapsuleDay <= Config.Daily.WeekDays)
 check("daily popup closes itself", Config.Daily.ShowSeconds > 0)
+do
+	local A = Config.Achievements
+	local stats = { Cuts = true, Loots = true, Launches = true, Pechs = true, FlightSeconds = true, LoginStreak = true }
+	local seen = {}
+	for _, id in A.Order do
+		local def = A.List[id]
+		check("achievement " .. id .. " is listed", def ~= nil)
+		check("achievement " .. id .. " is not repeated", not seen[id])
+		seen[id] = true
+		if def then
+			check("achievement " .. id .. " tracks a saved stat", stats[def.Stat] == true)
+			check("achievement " .. id .. " goal and reward", def.Goal > 0 and def.Coins > 0 and def.Capsules >= 0)
+			check("achievement " .. id .. " has a name and text", #def.Name > 0 and #def.Text > 0)
+		end
+	end
+	for id in A.List do
+		check("achievement " .. id .. " is in Order", seen[id] == true)
+	end
+end
 check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
 for _, key in Config.Settings.Order do
 	check("setting " .. key .. " has a default", typeof(Config.Settings.Defaults[key]) == "boolean")

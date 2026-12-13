@@ -94,6 +94,9 @@
       },
       "Daily": {
         "$path": "src/gui/Daily.model.json"
+      },
+      "Awards": {
+        "$path": "src/gui/Awards.model.json"
       }
     }
   }

@@ -74,6 +74,7 @@ Thirteen epics, 38 stories. Build every MVP story before launch. v1.1 stories sh
 | E13-1 | Launch and growth | As the developer, I want a strong icon, thumbnails and a trailer so the game gets clicks | Icon, 3 thumbnails and a 30 s trailer ready | MVP |
 | E13-2 | Launch and growth | As the developer, I want a short-video plan for TikTok, Shorts and Reels so I get players for free | 20 clips recorded before launch, 1 posted per day | MVP |
 | E14-1 | Retention | As a player, I want a daily streak reward so I come back every day | 7-day calendar; streak resets after a missed UTC day; day 7 gives a capsule | v1.1 |
+| E14-2 | Retention | As a player, I want achievements for big milestones so I have long-term goals | 13 achievements with progress; each pays once | v1.1 |
 
 ## Building it in Roblox Studio
 

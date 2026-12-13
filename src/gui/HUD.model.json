@@ -2254,6 +2254,81 @@
      }
     }
    ]
+  },
+  {
+   "name": "AwardsButton",
+   "className": "TextButton",
+   "properties": {
+    "Position": {
+     "UDim2": [
+      [
+       0,
+       68
+      ],
+      [
+       0,
+       306
+      ]
+     ]
+    },
+    "Size": {
+     "UDim2": [
+      [
+       0,
+       48
+      ],
+      [
+       0,
+       48
+      ]
+     ]
+    },
+    "BackgroundColor3": [
+     0.85,
+     0.87,
+     0.92
+    ],
+    "Font": "GothamBold",
+    "Text": "\ud83c\udfc6",
+    "TextScaled": true,
+    "TextColor3": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "children": [
+    {
+     "name": "Corner",
+     "className": "UICorner",
+     "properties": {
+      "CornerRadius": {
+       "UDim": [
+        0,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "name": "Padding",
+     "className": "UIPadding",
+     "properties": {
+      "PaddingTop": {
+       "UDim": [
+        0.2,
+        0
+       ]
+      },
+      "PaddingBottom": {
+       "UDim": [
+        0.2,
+        0
+       ]
+      }
+     }
+    }
+   ]
   }
  ]
 }

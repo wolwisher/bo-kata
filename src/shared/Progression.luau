@@ -98,6 +98,33 @@ function Progression.DailyCalendar(streak: number, rules: DailyRules): { DailyTi
 	return tiles
 end
 
+export type AchievementDef = { Name: string, Text: string, Stat: string, Goal: number, Coins: number, Capsules: number }
+
+-- E14-2: achievements reached by these stats and not yet claimed, in display order.
+function Progression.NewAchievements(
+	stats: { [string]: number },
+	order: { string },
+	list: { [string]: AchievementDef },
+	claimed: { [string]: boolean }
+): { string }
+	local out = {}
+	for _, id in order do
+		local def = list[id]
+		if def and not claimed[id] and (stats[def.Stat] or 0) >= def.Goal then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- 0..1 progress toward an achievement.
+function Progression.AchievementProgress(stats: { [string]: number }, def: AchievementDef): number
+	if def.Goal <= 0 then
+		return 1
+	end
+	return math.clamp((stats[def.Stat] or 0) / def.Goal, 0, 1)
+end
+
 -- Park–Miller generator: small enough to stay exact in doubles.
 local function nextSeed(seed: number): number
 	return (seed * 48271) % 2147483647

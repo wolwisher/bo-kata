@@ -160,9 +160,24 @@ daily = node("Daily", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZI
     [daily_panel])
 daily.pop("name")
 
+# E14-2 achievements: a scrolling list of rows, filled by src/client/Awards.client.luau.
+award_row = node("Template", "Frame", {"Visible": False, "Size": U2(1, -12, 0, 64),
+    "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+    label("Icon", U2(0, 8, 0.5, -20), U2(0, 40, 0, 40), "🏆", align="Center"),
+    label("ItemName", U2(0, 56, 0, 6), U2(0.6, -56, 0, 24), "Achievement"),
+    label("Detail", U2(0, 56, 0, 30), U2(0.6, -56, 0, 18), "Detail", "GothamMedium", color=(0.8, 0.85, 0.95)),
+    node("Bar", "Frame", {"Position": U2(0, 56, 1, -12), "Size": U2(0.6, -56, 0, 6), "BorderSizePixel": 0,
+         "BackgroundColor3": [0.3, 0.32, 0.4]}, [corner(3),
+         node("Fill", "Frame", {"Size": U2(0, 0, 1, 0), "BorderSizePixel": 0, "BackgroundColor3": [1, 0.8, 0.25]}, [corner(3)])]),
+    label("Reward", U2(1, -8, 0.5, 0), U2(0.36, -16, 0, 26), "+50", align="Right", color=(1, 0.85, 0.4),
+          extra={"AnchorPoint": V2(1, 0.5)})])
+awards = node("Awards", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [panel("Achievements", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), award_row])])
+awards.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
 for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud),
-                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings), ("Daily", daily)):
+                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings), ("Daily", daily), ("Awards", awards)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud, Settings and Daily layouts")
+print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud, Settings, Daily and Awards layouts")

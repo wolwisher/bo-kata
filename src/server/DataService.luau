@@ -39,6 +39,7 @@ export type Data = {
 	FestivalDay: number, -- E10-4 UTC day of the last Festival Pass gift
 	Settings: { [string]: boolean }, -- E11-3
 	Login: { Day: number, Streak: number }, -- E14-1 daily streak
+	Achievements: { [string]: boolean }, -- E14-2 claimed ids
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -68,6 +69,7 @@ local TEMPLATE: Data = {
 	FestivalDay = -1,
 	Settings = {},
 	Login = { Day = -1, Streak = 0 },
+	Achievements = {},
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -117,6 +119,8 @@ local function publish(player: Player)
 	player:SetAttribute("DecorOwned", HttpService:JSONEncode(data.DecorOwned))
 	player:SetAttribute("Decor", HttpService:JSONEncode(data.Decor))
 	player:SetAttribute("LoginStreak", data.Login.Streak)
+	player:SetAttribute("Stats", HttpService:JSONEncode(data.Stats)) -- E14-2 progress bars
+	player:SetAttribute("Achievements", HttpService:JSONEncode(data.Achievements))
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questById[q.Id]
@@ -171,6 +175,15 @@ local function sanitize(data: Data)
 		data.Login = { Day = -1, Streak = 0 }
 	end
 	data.Login.Streak = math.max(0, math.floor(data.Login.Streak))
+	-- E14-2: keep only known achievement ids
+	if typeof(data.Achievements) ~= "table" then
+		data.Achievements = {}
+	end
+	for id, v in data.Achievements do
+		if not Config.Achievements.List[id] or v ~= true then
+			data.Achievements[id] = nil
+		end
+	end
 	-- E11-3: only known settings, only true/false
 	if typeof(data.Settings) ~= "table" then
 		data.Settings = {}
@@ -252,17 +265,20 @@ end
 -- Changes (server only)
 --------------------------------------------------------------------------------
 
+-- Rewards that storms and the 2x Coins pass don't double.
+local NOT_DOUBLED = { Purchase = true, Daily = true, Achievement = true }
+
 function DataService.AddCoins(player: Player, amount: number, reason: string)
 	local data = dataOf(player)
 	if not data or amount == 0 then
 		return
 	end
 	-- E9-1: Aandhi storm doubles gameplay coins.
-	if amount > 0 and reason ~= "Purchase" and reason ~= "Daily" and ReplicatedStorage:GetAttribute("Storm") == true then
+	if amount > 0 and not NOT_DOUBLED[reason] and ReplicatedStorage:GetAttribute("Storm") == true then
 		amount *= Config.Storm.RewardMultiplier
 	end
 	-- E10-1: 2x Coins pass doubles gameplay coins (not purchased coins).
-	if amount > 0 and reason ~= "Purchase" and reason ~= "Daily" and player:GetAttribute("Pass_DoubleCoins") == true then
+	if amount > 0 and not NOT_DOUBLED[reason] and player:GetAttribute("Pass_DoubleCoins") == true then
 		amount *= Config.Monetization.CoinMultiplier
 	end
 	data.Coins = math.max(0, data.Coins + math.floor(amount))
@@ -382,6 +398,22 @@ local function addStat(data: Data, stat: string, amount: number)
 	data.Stats[stat] = (data.Stats[stat] or 0) + amount
 end
 
+-- E14-2: pay any achievements the player has just reached.
+local function checkAchievements(player: Player, data: Data)
+	local stats: { [string]: number } = table.clone(data.Stats)
+	stats.LoginStreak = data.Login.Streak
+	local A = Config.Achievements
+	for _, id in Progression.NewAchievements(stats, A.Order, A.List, data.Achievements) do
+		local def = A.List[id]
+		data.Achievements[id] = true
+		data.Capsules += def.Capsules
+		DataService.AddCoins(player, def.Coins, "Achievement") -- publishes
+		if kiteEvents then
+			kiteEvents:FireClient(player, "Achievement", def.Name, def.Coins)
+		end
+	end
+end
+
 --------------------------------------------------------------------------------
 -- Daily quests, E8-2
 --------------------------------------------------------------------------------
@@ -465,6 +497,7 @@ function DataService.Record(player: Player, event: GameEvent)
 		DataService.AddXP(player, Lv.FlightXP)
 		questProgress(player, data, "FlightMinutes", E.FlightRewardEverySeconds / 60)
 	end
+	checkAchievements(player, data)
 end
 
 --------------------------------------------------------------------------------
@@ -550,6 +583,7 @@ local function claimDaily(player: Player, data: Data)
 	data.Capsules += capsules
 	DataService.AddCoins(player, coins, "Daily") -- publishes
 	player:SetAttribute("DailyPaid", os.time())
+	checkAchievements(player, data)
 end
 
 -- E6-2: the live decor tables (DecorService changes them, then calls DecorChanged).
@@ -648,6 +682,7 @@ local function onPlayerAdded(player: Player)
 	publish(player)
 	player:SetAttribute("DataLoaded", true)
 	claimDaily(player, profile.Data :: Data)
+	checkAchievements(player, profile.Data :: Data) -- milestones reached before achievements existed
 end
 
 function DataService.Start()

@@ -170,6 +170,9 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		else
 			showFeed("Goal reached! (You already got this week's Basant reward)")
 		end
+	elseif kind == "Achievement" then -- E14-2
+		showBanner("🏆 " .. tostring(a), Color3.fromRGB(255, 215, 90))
+		showFeed("Achievement unlocked!  +" .. tostring(b) .. " coins")
 	elseif kind == "QuestDone" then
 		showFeed("Quest done: " .. tostring(a) .. "  +" .. tostring(b) .. " coins")
 	elseif kind == "Loot" then
