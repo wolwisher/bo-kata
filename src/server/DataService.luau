@@ -173,6 +173,10 @@ function DataService.AddCoins(player: Player, amount: number, reason: string)
 	if not data or amount == 0 then
 		return
 	end
+	-- E9-1: Aandhi storm doubles gameplay coins.
+	if amount > 0 and reason ~= "Purchase" and ReplicatedStorage:GetAttribute("Storm") == true then
+		amount *= Config.Storm.RewardMultiplier
+	end
 	-- E10-1: 2x Coins pass doubles gameplay coins (not purchased coins).
 	if amount > 0 and reason ~= "Purchase" and player:GetAttribute("Pass_DoubleCoins") == true then
 		amount *= Config.Monetization.CoinMultiplier
@@ -210,6 +214,9 @@ function DataService.AddXP(player: Player, amount: number)
 	local data = dataOf(player)
 	if not data or amount <= 0 then
 		return
+	end
+	if ReplicatedStorage:GetAttribute("Storm") == true then
+		amount *= Config.Storm.RewardMultiplier -- E9-1
 	end
 	local level, xp, gained = Progression.AddXP(data.Level, data.XP, amount, Config.Levels)
 	data.Level, data.XP = level, xp

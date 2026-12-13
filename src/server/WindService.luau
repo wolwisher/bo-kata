@@ -26,6 +26,8 @@ local nextChangeAt = 0
 
 local currentAngle = 0
 local currentSpeed = W.StartSpeed
+local stormUntil = 0
+local S = Config.Storm
 local lastReplicate = -math.huge
 local started = false
 
@@ -70,17 +72,42 @@ local function scheduleChange(now: number, newAngle: number, newSpeed: number)
 	end
 end
 
+-- E9-1: an Aandhi storm. Clients read the "Storm" attribute on ReplicatedStorage.
+local function startStorm(now: number)
+	stormUntil = now + S.Duration
+	ReplicatedStorage:SetAttribute("Storm", true)
+	ReplicatedStorage:SetAttribute("StormEnds", workspace:GetServerTimeNow() + S.Duration)
+	if Config.Debug.LogWindChanges then
+		print(string.format("[Wind] Aandhi storm for %ds!", S.Duration))
+	end
+end
+
 local function pickNewWind(now: number)
 	local maxDelta = math.rad(W.MaxDirectionChangeDeg)
 	local newAngle = (currentAngle + rng:NextNumber(-maxDelta, maxDelta)) % (2 * math.pi)
 	local newSpeed = rng:NextNumber(W.MinSpeed, W.MaxSpeed)
 	scheduleChange(now, newAngle, newSpeed)
+	if now >= stormUntil and rng:NextNumber() < S.ChancePerWindChange then
+		startStorm(now)
+	end
+end
+
+function WindService.IsStorm(): boolean
+	return os.clock() < stormUntil
+end
+
+function WindService.ForceStorm()
+	startStorm(os.clock())
 end
 
 local function step()
 	local now = os.clock()
 	if now >= nextChangeAt then
 		pickNewWind(now)
+	end
+	if stormUntil > 0 and now >= stormUntil then
+		stormUntil = 0
+		ReplicatedStorage:SetAttribute("Storm", false)
 	end
 
 	local t = smoothstep((now - transitionStart) / W.TransitionTime)
@@ -106,10 +133,13 @@ end
 
 -- Full wind velocity at a world position: base wind, gusts, and height gradient.
 function WindService.GetWindAt(position: Vector3): Vector3
-	local gust = 1 + W.GustAmplitude * math.noise(os.clock() * W.GustFrequency, noiseSeed)
+	local storm = WindService.IsStorm()
+	local gustAmplitude = W.GustAmplitude * (if storm then S.GustMultiplier else 1)
+	local gust = 1 + gustAmplitude * math.noise(os.clock() * W.GustFrequency, noiseSeed)
 	local heightAbove = math.max(0, position.Y - W.ReferenceHeight)
 	local heightMul = math.min(W.MaxHeightMultiplier, 1 + W.HeightGainPer100Studs * heightAbove / 100)
-	return WindService.GetDirection() * (currentSpeed * gust * heightMul)
+	local stormMul = if storm then S.SpeedMultiplier else 1
+	return WindService.GetDirection() * (currentSpeed * gust * heightMul * stormMul)
 end
 
 -- Start a new wind change now (used by the Studio debug event).
@@ -137,6 +167,11 @@ function WindService.Start()
 	if forceEvent and forceEvent:IsA("BindableEvent") then
 		forceEvent.Event:Connect(WindService.ForceChange)
 	end
+	local stormEvent = debugFolder and debugFolder:FindFirstChild("ForceStorm")
+	if stormEvent and stormEvent:IsA("BindableEvent") then
+		stormEvent.Event:Connect(WindService.ForceStorm)
+	end
+	ReplicatedStorage:SetAttribute("Storm", false)
 end
 
 return WindService

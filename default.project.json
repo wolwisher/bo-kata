@@ -35,6 +35,9 @@
         "$className": "Folder",
         "ForceWindChange": {
           "$className": "BindableEvent"
+        },
+        "ForceStorm": {
+          "$className": "BindableEvent"
         }
       }
     },

@@ -167,3 +167,35 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		end
 	end
 end)
+
+--------------------------------------------------------------------------------
+-- Aandhi storm (E9-1): darker, dusty sky and a banner. Looks only.
+--------------------------------------------------------------------------------
+
+local Lighting = game:GetService("Lighting")
+local stormLook = Lighting:FindFirstChild("BoKataStorm") :: ColorCorrectionEffect?
+if not stormLook then
+	local effect = Instance.new("ColorCorrectionEffect")
+	effect.Name = "BoKataStorm"
+	effect.Enabled = true
+	effect.Parent = Lighting
+	stormLook = effect
+end
+
+local function applyStorm(animate: boolean)
+	local storm = ReplicatedStorage:GetAttribute("Storm") == true
+	local goal = if storm
+		then { TintColor = Config.Storm.SkyTint:Lerp(Color3.new(1, 1, 1), 0.35), Brightness = -0.08, Contrast = 0.1 }
+		else { TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0 }
+	TweenService:Create(stormLook :: ColorCorrectionEffect, TweenInfo.new(if animate then 3 else 0), goal):Play()
+	if storm and animate then
+		showBanner("AANDHI!", Color3.fromRGB(255, 170, 60))
+		showFeed("Storm! Wild wind and DOUBLE rewards for " .. Config.Storm.Duration .. "s")
+		shakeUntil = os.clock() + FX.ShakeTime
+	end
+end
+
+ReplicatedStorage:GetAttributeChangedSignal("Storm"):Connect(function()
+	applyStorm(true)
+end)
+applyStorm(false)

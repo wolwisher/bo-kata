@@ -35,6 +35,16 @@ Config.Wind = {
 	ReplicateInterval = 0.25,
 }
 
+-- Aandhi (storm) rounds, E9-1: sometimes a wind change brings a storm with double rewards.
+Config.Storm = {
+	ChancePerWindChange = 0.15,
+	Duration = 75, -- seconds
+	SpeedMultiplier = 1.5,
+	GustMultiplier = 3,
+	RewardMultiplier = 2, -- coins and XP during the storm
+	SkyTint = Color3.fromRGB(120, 95, 70), -- clients tint the sky toward this
+}
+
 Config.Kite = {
 	-- Template in ReplicatedStorage.KiteModels. Its shape, attachments and tail come from the model.
 	-- The face must point along LookVector (thin along Z).
