@@ -39,6 +39,7 @@
           "$className": "BindableEvent"
         },
         "ForceBasant": { "$className": "BindableEvent" },
+        "RunSelfTest": { "$className": "BindableEvent" },
         "ForceStorm": {
           "$className": "BindableEvent"
         }

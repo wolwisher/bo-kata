@@ -91,6 +91,34 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 
 The server owns every kite. Clients cannot set wind, forces, line length, steering amount beyond -1..1, fight results or positions. Input is type-checked and rate-limited.
 
+## Testing in Studio
+
+1. Open `BoKata.rbxlx` in Roblox Studio (or `rojo serve` and connect the Rojo plugin).
+2. Test → Clients and Servers → 2 players → Start. Use Test → Device to try a phone screen.
+3. In the **server** window's command bar, run the self-test. It prints PASS/FAIL lines to the Output:
+
+```lua
+game.ServerStorage.Debug.RunSelfTest:Fire()
+```
+
+4. Useful debug commands (server command bar):
+
+```lua
+game.ServerStorage.Debug.ForceWindChange:Fire()
+```
+
+```lua
+game.ServerStorage.Debug.ForceStorm:Fire()
+```
+
+```lua
+game.ServerStorage.Debug.ForceBasant:Fire()
+```
+
+5. Try it by hand: E to launch, hold F (or the PULL button) to pull, Z / C to steer. Cross strings with the
+   other player to start a pech. Grab a loose kite with G. Open SHOP, BOOK, CAPSULE, DUEL and DECOR.
+   Friend teams need two real accounts that are friends, so they can't be tested with Studio's test players.
+
 ## Building and testing offline
 
 ```bash
