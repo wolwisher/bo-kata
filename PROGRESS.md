@@ -8,7 +8,7 @@
 - Not code (owner's tasks): E13-1 icon/thumbnails/trailer, E13-2 clips, publishing steps, maturity questionnaire.
 
 ## Open items
-- No GitHub remote yet: the work is committed locally only. Needs a repo to push to.
+- Pushed to GitHub: https://github.com/wolwisher/bo-kata (private), branch main.
 - No Roblox Studio MCP connection was available. Files were built as a Rojo project and `BoKata.rbxlx` instead.
 - Kites have `CanCollide = false` (they pass through buildings). Revisit when fighting and string-cutting arrive.
 
