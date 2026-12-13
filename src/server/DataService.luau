@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
+local DecorGrid = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorGrid"))
 local ProfileStore = require(script.Parent:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
 local Analytics = require(script.Parent:WaitForChild("Analytics"))
 
@@ -33,7 +34,11 @@ export type Data = {
 	Capsules: number,
 	BasantWeek: number, -- E9-2: week of the last Basant reward
 	Ads: { Day: number, Count: number }, -- E10-3 rewarded ads watched today
+	DecorOwned: { [string]: number }, -- E6-2 item id -> how many bought
+	Decor: { Placement }, -- E6-2 what is on the roof
 }
+
+export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
 
 export type QuestState = { Id: string, Progress: number, Done: boolean }
 
@@ -55,6 +60,8 @@ local TEMPLATE: Data = {
 	Capsules = 0,
 	BasantWeek = -1,
 	Ads = { Day = -1, Count = 0 },
+	DecorOwned = {},
+	Decor = {},
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -101,6 +108,8 @@ local function publish(player: Player)
 	player:SetAttribute("Capsules", data.Capsules)
 	player:SetAttribute("Cuts", data.Stats.Cuts or 0) -- E8-3 leaderstats
 	player:SetAttribute("AdsLeft", DataService.AdsLeft(player))
+	player:SetAttribute("DecorOwned", HttpService:JSONEncode(data.DecorOwned))
+	player:SetAttribute("Decor", HttpService:JSONEncode(data.Decor))
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questById[q.Id]
@@ -146,6 +155,34 @@ local function sanitize(data: Data)
 		data.Coins = 0
 	end
 	data.Coins = math.floor(data.Coins)
+	-- E6-2: keep only known items on valid, unique cells, never more placed than owned.
+	for id, count in data.DecorOwned do
+		if not Config.Decor.Items[id] or typeof(count) ~= "number" or count <= 0 then
+			data.DecorOwned[id] = nil
+		end
+	end
+	local used, placedOf, kept = {}, {}, {}
+	for _, p in data.Decor do
+		local key = if typeof(p) == "table" then DecorGrid.Key(p.X, p.Z) else ""
+		local item = if typeof(p) == "table" then p.Item else nil
+		if
+			typeof(item) == "string"
+			and Config.Decor.Items[item]
+			and DecorGrid.IsValidCell(Config.Decor, p.X, p.Z)
+			and not used[key]
+			and (placedOf[item] or 0) < (data.DecorOwned[item] or 0)
+			and #kept < Config.Decor.MaxPlaced
+		then
+			used[key] = true
+			placedOf[item] = (placedOf[item] or 0) + 1
+			p.R = if typeof(p.R) == "number" then math.floor(p.R) % 4 else 0
+			if p.Kite ~= nil and not (typeof(p.Kite) == "string" and DataService.OwnsKiteIn(data, p.Kite)) then
+				p.Kite = nil
+			end
+			table.insert(kept, p)
+		end
+	end
+	data.Decor = kept
 end
 
 --------------------------------------------------------------------------------
@@ -457,6 +494,19 @@ function DataService.GrantAdReward(player: Player)
 	end
 	data.Ads.Count += 1
 	data.Capsules += Config.Monetization.RewardedAd.Capsules
+	publish(player)
+end
+
+-- E6-2: the live decor tables (DecorService changes them, then calls DecorChanged).
+function DataService.GetDecor(player: Player): ({ [string]: number }?, { Placement }?)
+	local data = dataOf(player)
+	if not data then
+		return nil, nil
+	end
+	return data.DecorOwned, data.Decor
+end
+
+function DataService.DecorChanged(player: Player)
 	publish(player)
 end
 

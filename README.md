@@ -34,7 +34,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `StarterPlayer.StarterPlayerScripts.Client.Menus` | `src/client/Menus.client.luau` | Shop, Kite Book, coin counter |
 | `StarterGui.HUD` | `src/gui/HUD.model.json` | HUD layout (edit in Studio or in the JSON) |
 | `StarterPlayer.StarterPlayerScripts.Client.Tutorial` | `src/client/Tutorial.client.luau` | Guided first flight |
-| `StarterGui.Shop` / `KiteBook` / `Capsule` / `Duel` / `DuelHud` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
+| `StarterGui.Shop` / `KiteBook` / `Capsule` / `Duel` / `DuelHud` / `Decor` / `DecorHud` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
 | `StarterGui.Tutorial` | `src/gui/Tutorial.model.json` | Tutorial panel with Skip / Next |
 | `ServerStorage.Debug.ForceWindChange` | project file | BindableEvent to force a wind change while testing |
 | `Workspace.City` | `src/map/City.model.json` (made by `tools/gen_city.py`) | 20 rooftops with launch pads, ladders and zip lines, streets |
@@ -83,6 +83,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E7-1** Friend teams: friends in the same server team up automatically (up to 4) and get rooftops side by side. Teammates' strings pass through each other, so they can't cut each other.
 - **E7-2** 1v1 duels: tap DUEL, pick a player, and they get an invite (Accept / No thanks). Both players go to the duel ring towers east of the city, where the first cut wins within 90 s. Falling off, leaving or GIVE UP loses. Duel cuts don't take kites or count for the board.
 - **E10-3** Rewarded ads: an optional FREE (WATCH AD) button in the capsule panel gives a capsule, 3 times a day. It is granted through ProcessReceipt and hidden until `Config.Monetization.RewardedAd.ProductId` is set.
+- **E6-2** Rooftop decor: DECOR menu with 7 items (Tulsi Pot … Shamiana Canopy). PLACE, then tap a cell on your roof (green = free). ROTATE, REMOVE and KITE (Kite Stands show kites from your collection). Placements save with your data, and the pad, ladder and zip line stay clear.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

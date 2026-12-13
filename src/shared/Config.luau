@@ -319,6 +319,26 @@ Config.Duel = {
 	FallLossDepth = 10, -- studs below your pad = you fell off and lose
 }
 
+-- E6-2: decor on your rooftop. The roof is a Grid x Grid board of Cell-stud cells around its centre;
+-- cells near the launch pad, the ladder top and the zip-line post are kept clear. Placements save with your data.
+Config.Decor = {
+	Cell = 4,
+	Grid = 7, -- cells per side (cell coordinates 1..Grid)
+	PadClear = 8, -- cells whose centre is closer than this (studs, on both axes) to the roof centre are blocked
+	BlockedCells = { "2,1", "3,1", "7,7" }, -- ladder top (-Z edge, x = -6) and zip-line post (+X/+Z corner)
+	MaxPlaced = 16,
+	Items = {
+		Plant = { DisplayName = "Tulsi Pot", Price = 80, Color = Color3.fromRGB(70, 160, 70) },
+		Lantern = { DisplayName = "Lantern", Price = 120, Color = Color3.fromRGB(255, 190, 80) },
+		Flag = { DisplayName = "Rooftop Flag", Price = 200, Color = Color3.fromRGB(255, 120, 60) },
+		KiteStand = { DisplayName = "Kite Stand", Price = 250, Color = Color3.fromRGB(150, 110, 70) },
+		Charpai = { DisplayName = "Charpai", Price = 300, Color = Color3.fromRGB(190, 150, 100) },
+		Speaker = { DisplayName = "Dhol Speaker", Price = 350, Color = Color3.fromRGB(60, 60, 70) },
+		Canopy = { DisplayName = "Shamiana Canopy", Price = 500, Color = Color3.fromRGB(220, 60, 90) },
+	} :: { [string]: { DisplayName: string, Price: number, Color: Color3 } },
+	Order = { "Plant", "Lantern", "Flag", "KiteStand", "Charpai", "Speaker", "Canopy" },
+}
+
 Config.Shop = {
 	RequestCooldown = 0.25, -- seconds between requests per player
 }

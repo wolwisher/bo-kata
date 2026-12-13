@@ -157,5 +157,28 @@ end
 
 -- Button sizes (E11-2) are checked by tools/check_ui.py.
 
+do
+	local DecorGrid = require("../src/shared/DecorGrid")
+	local S = { Cell = 4, Grid = 7, PadClear = 8, BlockedCells = { "2,1", "3,1", "7,7" } }
+	local x, z = DecorGrid.Offset(S, 1, 7)
+	check("decor offset corner", x == -12 and z == 12)
+	local cx, cz = DecorGrid.CellAt(S, -11.2, 12.9)
+	check("decor cell at", cx == 1 and cz == 7)
+	check("decor off grid", DecorGrid.CellAt(S, 15, 0) == nil)
+	check("decor pad blocked", not DecorGrid.IsValidCell(S, 4, 4) and not DecorGrid.IsValidCell(S, 5, 3))
+	check("decor ring free", DecorGrid.IsValidCell(S, 2, 2) and DecorGrid.IsValidCell(S, 6, 4))
+	check("decor listed blocked", not DecorGrid.IsValidCell(S, 7, 7) and not DecorGrid.IsValidCell(S, 2, 1))
+	check("decor rejects junk", not DecorGrid.IsValidCell(S, 1.5, 2) and not DecorGrid.IsValidCell(S, "1", 2) and not DecorGrid.IsValidCell(S, 0, 3))
+	local free = 0
+	for a = 1, 7 do
+		for b = 1, 7 do
+			if DecorGrid.IsValidCell(S, a, b) then
+				free += 1
+			end
+		end
+	end
+	check("decor free cells", free == 49 - 9 - 3)
+end
+
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("tests failed") end

@@ -104,8 +104,33 @@ duel_hud = node("DuelHud", "ScreenGui", {"Enabled": True, "ResetOnSpawn": False,
     [invite, timer, forfeit])
 duel_hud.pop("name")
 
+# Decor (E6-2): rows with BUY and PLACE.
+decor_row = node("Template", "Frame", {"Visible": False, "Size": U2(1, -12, 0, 64),
+    "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+    node("Swatch", "Frame", {"Position": U2(0, 8, 0.5, -22), "Size": U2(0, 44, 0, 44),
+         "BackgroundColor3": [1, 1, 1]}, [corner(8)]),
+    label("ItemName", U2(0, 64, 0, 6), U2(0.45, -64, 0, 28), "Item"),
+    label("Detail", U2(0, 64, 0, 34), U2(0.45, -64, 0, 22), "Owned 0", "GothamMedium", color=(0.8, 0.85, 0.95)),
+    button("Action", U2(1, -132, 0.5, 0), U2(0, 112, 0, 48), "BUY", (1, 0.77, 0), anchor=(1, 0.5)),
+    button("Place", U2(1, -8, 0.5, 0), U2(0, 112, 0, 48), "PLACE", (0.55, 0.85, 1), anchor=(1, 0.5))])
+decor = node("Decor", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [panel("Rooftop Decor", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), decor_row])])
+decor.pop("name")
+
+# Decor edit bar: shown while editing the roof.
+bar = node("Bar", "Frame", {"Visible": False, "AnchorPoint": V2(0.5, 1), "Position": U2(0.5, 0, 1, -12),
+    "Size": U2(0, 470, 0, 112), "BackgroundColor3": [0.1, 0.12, 0.18], "BackgroundTransparency": 0.1}, [corner(14),
+    label("Hint", U2(0, 12, 0, 6), U2(1, -24, 0, 34), "Tap your roof to place", "GothamBold", "Center"),
+    button("Rotate", U2(0, 10, 1, -8), U2(0, 106, 0, 56), "ROTATE", (0.85, 0.85, 0.9), anchor=(0, 1)),
+    button("Remove", U2(0, 124, 1, -8), U2(0, 106, 0, 56), "REMOVE", (1, 0.55, 0.45), anchor=(0, 1)),
+    button("Show", U2(0, 238, 1, -8), U2(0, 106, 0, 56), "KITE", (0.55, 0.85, 1), anchor=(0, 1)),
+    button("Done", U2(1, -10, 1, -8), U2(0, 106, 0, 56), "DONE", (0.45, 0.9, 0.45), anchor=(1, 1))])
+decor_hud = node("DecorHud", "ScreenGui", {"Enabled": True, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 6}, [bar])
+decor_hud.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
-for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud)):
+for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud),
+                   ("Decor", decor), ("DecorHud", decor_hud)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop, KiteBook, Capsule, Duel and DuelHud layouts")
+print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor and DecorHud layouts")

@@ -145,6 +145,9 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 		return
 	end
 	if input.UserInputType == UI.PullMouseButton then
+		if player:GetAttribute("EditingDecor") == true then
+			return -- E6-2: clicks place decor while editing the roof
+		end
 		setPullSource(MOUSE, true)
 		beginDrag(MOUSE, input.Position.X)
 	elseif table.find(UI.PullKeys, input.KeyCode) then
