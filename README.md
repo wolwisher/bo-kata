@@ -153,3 +153,6 @@ python3 tools/test_config.py luau
 Saving in Studio: ProfileStore uses an in-memory mock unless you turn on *Game Settings → Security → Enable Studio Access to API Services* (needs the place published).
 
 Or run `rojo serve` and connect with the Rojo Studio plugin for live sync.
+
+## License
+MIT, see [LICENSE](LICENSE). The vendored ProfileStore library (third_party/ProfileStore, src/server/Vendor) keeps its own Apache 2.0 licence.
