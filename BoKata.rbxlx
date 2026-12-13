@@ -362,6 +362,17 @@ Config.Monetization = {
 	-- E10-3: an optional rewarded video ad gives a kite capsule, a few times a day. Roblox pays the reward
 	-- through a developer product (ProcessReceipt). Make a free/cheap product for it and put its id here.
 	RewardedAd = { ProductId = 0, DailyCap = 3, Capsules = 1 },
+	-- E10-4: monthly Festival Pass subscription. While active: a daily gift (coins + capsule, once per UTC day)
+	-- and a festival tag on your rooftop sign. Create the subscription in Creator Hub and paste its id ("EXP-...").
+	FestivalPass = {
+		SubscriptionId = "",
+		DisplayName = "Festival Pass",
+		Description = "Monthly: daily gift of 150 coins + a kite capsule",
+		PriceText = "Monthly",
+		DailyCoins = 150,
+		DailyCapsules = 1,
+		RecheckSeconds = 60, -- how often subscribers are checked for a new UTC day
+	},
 }
 
 -- Saving, E4-3 (ProfileStore). Saves on leave and every AutoSaveSeconds.
@@ -875,6 +886,7 @@ export type Data = {
 	Ads: { Day: number, Count: number }, -- E10-3 rewarded ads watched today
 	DecorOwned: { [string]: number }, -- E6-2 item id -> how many bought
 	Decor: { Placement }, -- E6-2 what is on the roof
+	FestivalDay: number, -- E10-4 UTC day of the last Festival Pass gift
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -901,6 +913,7 @@ local TEMPLATE: Data = {
 	Ads = { Day = -1, Count = 0 },
 	DecorOwned = {},
 	Decor = {},
+	FestivalDay = -1,
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -1334,6 +1347,21 @@ function DataService.GrantAdReward(player: Player)
 	data.Ads.Count += 1
 	data.Capsules += Config.Monetization.RewardedAd.Capsules
 	publish(player)
+end
+
+-- E10-4: pay the Festival Pass daily gift if it hasn't been paid today. Returns true if paid.
+function DataService.ClaimFestivalGift(player: Player): boolean
+	local data = dataOf(player)
+	local today = Progression.UtcDay(os.time())
+	if not data or data.FestivalDay == today then
+		return false
+	end
+	local F = Config.Monetization.FestivalPass
+	data.FestivalDay = today
+	data.Capsules += F.DailyCapsules
+	DataService.AddCoins(player, F.DailyCoins, "Purchase") -- a paid perk: not doubled by storms or 2x Coins
+	publish(player)
+	return true
 end
 
 -- E6-2: the live decor tables (DecorService changes them, then calls DecorChanged).
@@ -3453,10 +3481,63 @@ function MonetizationService.ShowRewardedAd(player: Player): { ok: boolean, mess
 	return { ok = false, message = "The ad didn't finish, so no capsule this time." }
 end
 
+-- E10-4 Festival Pass: check the subscription, set Pass_Festival, and pay the daily gift.
+local function checkFestival(player: Player)
+	local id = M.FestivalPass.SubscriptionId
+	if id == "" or not player.Parent then
+		return
+	end
+	local ok, status = pcall(function()
+		return MarketplaceService:GetUserSubscriptionStatusAsync(player, id)
+	end)
+	if not ok or typeof(status) ~= "table" or not player.Parent then
+		return -- keep whatever we knew; try again on the next check
+	end
+	local active = status.IsSubscribed == true
+	player:SetAttribute("Pass_Festival", active)
+	if active and DataService.IsLoaded(player) and DataService.ClaimFestivalGift(player) then
+		Analytics.Custom(player, "FestivalGift")
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		local events = remotes and remotes:FindFirstChild("KiteEvents")
+		if events and events:IsA("RemoteEvent") then
+			events:FireClient(player, "FestivalGift", M.FestivalPass.DailyCoins, M.FestivalPass.DailyCapsules)
+		end
+	end
+end
+
 function MonetizationService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		watching[player] = nil
 	end)
+	if M.FestivalPass.SubscriptionId ~= "" then
+		Players.UserSubscriptionStatusChanged:Connect(function(player: Player, subscriptionId: string)
+			if subscriptionId == M.FestivalPass.SubscriptionId then
+				checkFestival(player)
+			end
+		end)
+		local function onJoin(player: Player)
+			-- Wait for the profile so the gift can be paid.
+			local deadline = os.clock() + 30
+			while player.Parent and not DataService.IsLoaded(player) and os.clock() < deadline do
+				task.wait(0.5)
+			end
+			checkFestival(player)
+		end
+		Players.PlayerAdded:Connect(onJoin)
+		for _, player in Players:GetPlayers() do
+			task.spawn(onJoin, player)
+		end
+		task.spawn(function()
+			while true do
+				task.wait(M.FestivalPass.RecheckSeconds)
+				for _, player in Players:GetPlayers() do
+					if player:GetAttribute("Pass_Festival") == true then
+						task.spawn(checkFestival, player)
+					end
+				end
+			end
+		end)
+	end
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
 		local name = passNameById[passId]
@@ -3832,7 +3913,7 @@ local function setSign(roof: BasePart, player: Player?)
 	end
 	local label = (sign :: Instance):FindFirstChild("Label")
 	if label and label:IsA("TextLabel") then
-		label.Text = player.DisplayName .. "'s rooftop"
+		label.Text = player.DisplayName .. "'s rooftop" .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
 	end
 end
 
@@ -3966,6 +4047,13 @@ end
 
 function RooftopService.Start()
 	local function onPlayerAdded(player: Player)
+		-- E10-4: the sign shows Festival Pass holders.
+		player:GetAttributeChangedSignal("Pass_Festival"):Connect(function()
+			local roof = RooftopService.GetRoof(player)
+			if roof then
+				setSign(roof, player)
+			end
+		end)
 		assign(player)
 		player.CharacterAdded:Connect(function(character)
 			task.defer(moveToRoof, player, character)
@@ -12421,6 +12509,9 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		if #names > 0 then
 			showFeed("Teamed up with " .. table.concat(names, ", ") .. ". Friends can't cut each other!")
 		end
+	elseif kind == "FestivalGift" then
+		showBanner("Festival gift!", Color3.fromRGB(255, 150, 40))
+		showFeed("Festival Pass: +" .. tostring(a) .. " coins and " .. tostring(b) .. " kite capsule. See you tomorrow!")
 	elseif kind == "BasantGoal" then
 		showBanner("Basant goal reached!", Color3.fromRGB(255, 150, 40))
 		if typeof(a) == "number" and a > 0 then
@@ -12988,6 +13079,15 @@ local function refreshShop()
 				MarketplaceService:PromptGamePassPurchase(player, pass.Id)
 			end)
 		end
+	end
+	local festival = Config.Monetization.FestivalPass
+	if festival.SubscriptionId ~= "" then
+		order += 1
+		local active = player:GetAttribute("Pass_Festival") == true
+		addShopRow(order, Color3.fromRGB(255, 120, 40), festival.DisplayName, festival.Description,
+			if active then "ACTIVE" else festival.PriceText, not active, function()
+				MarketplaceService:PromptSubscriptionPurchase(player, festival.SubscriptionId)
+			end)
 	end
 	for _, name in Config.Monetization.ProductOrder do
 		local product = Config.Monetization.Products[name]

@@ -23,6 +23,7 @@ Create each item in Creator Hub → your game → Monetization, then paste its I
 | `Products.CoinsLarge` | Developer product | 499 |
 | `Products.InstantRelaunch` | Developer product | 25 |
 | `RewardedAd.ProductId` | Developer product used as the ad reward (E10-3) | lowest price; it is given free after a watched ad. Rewarded ads also need the game to be eligible for ads in Creator Hub (Monetization → Ads) |
+| `FestivalPass.SubscriptionId` | Subscription (E10-4), id looks like `EXP-...` | monthly price of your choice; perks: daily 150 coins + capsule |
 
 Then rebuild (`rojo build default.project.json -o BoKata.rbxlx`) or re-sync with the Rojo plugin, and publish.
 

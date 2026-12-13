@@ -36,6 +36,7 @@ export type Data = {
 	Ads: { Day: number, Count: number }, -- E10-3 rewarded ads watched today
 	DecorOwned: { [string]: number }, -- E6-2 item id -> how many bought
 	Decor: { Placement }, -- E6-2 what is on the roof
+	FestivalDay: number, -- E10-4 UTC day of the last Festival Pass gift
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -62,6 +63,7 @@ local TEMPLATE: Data = {
 	Ads = { Day = -1, Count = 0 },
 	DecorOwned = {},
 	Decor = {},
+	FestivalDay = -1,
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -495,6 +497,21 @@ function DataService.GrantAdReward(player: Player)
 	data.Ads.Count += 1
 	data.Capsules += Config.Monetization.RewardedAd.Capsules
 	publish(player)
+end
+
+-- E10-4: pay the Festival Pass daily gift if it hasn't been paid today. Returns true if paid.
+function DataService.ClaimFestivalGift(player: Player): boolean
+	local data = dataOf(player)
+	local today = Progression.UtcDay(os.time())
+	if not data or data.FestivalDay == today then
+		return false
+	end
+	local F = Config.Monetization.FestivalPass
+	data.FestivalDay = today
+	data.Capsules += F.DailyCapsules
+	DataService.AddCoins(player, F.DailyCoins, "Purchase") -- a paid perk: not doubled by storms or 2x Coins
+	publish(player)
+	return true
 end
 
 -- E6-2: the live decor tables (DecorService changes them, then calls DecorChanged).

@@ -62,7 +62,7 @@ local function setSign(roof: BasePart, player: Player?)
 	end
 	local label = (sign :: Instance):FindFirstChild("Label")
 	if label and label:IsA("TextLabel") then
-		label.Text = player.DisplayName .. "'s rooftop"
+		label.Text = player.DisplayName .. "'s rooftop" .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
 	end
 end
 
@@ -196,6 +196,13 @@ end
 
 function RooftopService.Start()
 	local function onPlayerAdded(player: Player)
+		-- E10-4: the sign shows Festival Pass holders.
+		player:GetAttributeChangedSignal("Pass_Festival"):Connect(function()
+			local roof = RooftopService.GetRoof(player)
+			if roof then
+				setSign(roof, player)
+			end
+		end)
 		assign(player)
 		player.CharacterAdded:Connect(function(character)
 			task.defer(moveToRoof, player, character)

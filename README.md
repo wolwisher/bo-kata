@@ -84,6 +84,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E7-2** 1v1 duels: tap DUEL, pick a player, and they get an invite (Accept / No thanks). Both players go to the duel ring towers east of the city, where the first cut wins within 90 s. Falling off, leaving or GIVE UP loses. Duel cuts don't take kites or count for the board.
 - **E10-3** Rewarded ads: an optional FREE (WATCH AD) button in the capsule panel gives a capsule, 3 times a day. It is granted through ProcessReceipt and hidden until `Config.Monetization.RewardedAd.ProductId` is set.
 - **E6-2** Rooftop decor: DECOR menu with 7 items (Tulsi Pot … Shamiana Canopy). PLACE, then tap a cell on your roof (green = free). ROTATE, REMOVE and KITE (Kite Stands show kites from your collection). Placements save with your data, and the pad, ladder and zip line stay clear.
+- **E10-4** Festival Pass (monthly subscription): while active, a daily gift of 150 coins and a capsule, plus a Festival tag on your rooftop sign. Shown in the shop once `Config.Monetization.FestivalPass.SubscriptionId` is set.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

@@ -260,6 +260,17 @@ Config.Monetization = {
 	-- E10-3: an optional rewarded video ad gives a kite capsule, a few times a day. Roblox pays the reward
 	-- through a developer product (ProcessReceipt). Make a free/cheap product for it and put its id here.
 	RewardedAd = { ProductId = 0, DailyCap = 3, Capsules = 1 },
+	-- E10-4: monthly Festival Pass subscription. While active: a daily gift (coins + capsule, once per UTC day)
+	-- and a festival tag on your rooftop sign. Create the subscription in Creator Hub and paste its id ("EXP-...").
+	FestivalPass = {
+		SubscriptionId = "",
+		DisplayName = "Festival Pass",
+		Description = "Monthly: daily gift of 150 coins + a kite capsule",
+		PriceText = "Monthly",
+		DailyCoins = 150,
+		DailyCapsules = 1,
+		RecheckSeconds = 60, -- how often subscribers are checked for a new UTC day
+	},
 }
 
 -- Saving, E4-3 (ProfileStore). Saves on leave and every AutoSaveSeconds.

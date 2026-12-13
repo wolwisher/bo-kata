@@ -151,6 +151,15 @@ local function refreshShop()
 			end)
 		end
 	end
+	local festival = Config.Monetization.FestivalPass
+	if festival.SubscriptionId ~= "" then
+		order += 1
+		local active = player:GetAttribute("Pass_Festival") == true
+		addShopRow(order, Color3.fromRGB(255, 120, 40), festival.DisplayName, festival.Description,
+			if active then "ACTIVE" else festival.PriceText, not active, function()
+				MarketplaceService:PromptSubscriptionPurchase(player, festival.SubscriptionId)
+			end)
+	end
 	for _, name in Config.Monetization.ProductOrder do
 		local product = Config.Monetization.Products[name]
 		if product.Id ~= 0 then

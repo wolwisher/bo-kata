@@ -160,6 +160,9 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		if #names > 0 then
 			showFeed("Teamed up with " .. table.concat(names, ", ") .. ". Friends can't cut each other!")
 		end
+	elseif kind == "FestivalGift" then
+		showBanner("Festival gift!", Color3.fromRGB(255, 150, 40))
+		showFeed("Festival Pass: +" .. tostring(a) .. " coins and " .. tostring(b) .. " kite capsule. See you tomorrow!")
 	elseif kind == "BasantGoal" then
 		showBanner("Basant goal reached!", Color3.fromRGB(255, 150, 40))
 		if typeof(a) == "number" and a > 0 then

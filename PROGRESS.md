@@ -1,9 +1,9 @@
 # Progress and project memory
 
 ## Status (2026-12-13)
-- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2, E8-1, E8-2, E11-1, E11-2, E12-1, E12-2, E10-1, E10-2 (code; needs IDs), E9-1 storm rounds, E5-3 capsules, E8-3 leaderboards, E9-2 Basant night, E7-1 friend teams, E7-2 duels, E10-3 rewarded ads (needs product id), E6-2 rooftop decor. All MVP and v1.1 stories with code are done.
+- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2, E8-1, E8-2, E11-1, E11-2, E12-1, E12-2, E10-1, E10-2 (code; needs IDs), E9-1 storm rounds, E5-3 capsules, E8-3 leaderboards, E9-2 Basant night, E7-1 friend teams, E7-2 duels, E10-3 rewarded ads (needs product id), E6-2 rooftop decor, E10-4 Festival Pass (needs subscription id). Every story in PLAN.md that is code is done.
 - Not yet verified in a live Studio play session (built, type-checked, unit-tested and simulated offline only).
-- Next up: polish and review passes; E10-4 Festival Pass (Later) once Roblox subscriptions are set up by the owner.
+- Next up: polish and review passes. Only owner tasks remain (IDs, publishing, store page, E13).
 - Owner's tasks are listed in docs/LAUNCH_CHECKLIST.md (IDs, publish, store page, maturity form).
 - Not code (owner's tasks): E13-1 icon/thumbnails/trailer, E13-2 clips, publishing steps, maturity questionnaire.
 

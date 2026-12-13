@@ -123,10 +123,63 @@ function MonetizationService.ShowRewardedAd(player: Player): { ok: boolean, mess
 	return { ok = false, message = "The ad didn't finish, so no capsule this time." }
 end
 
+-- E10-4 Festival Pass: check the subscription, set Pass_Festival, and pay the daily gift.
+local function checkFestival(player: Player)
+	local id = M.FestivalPass.SubscriptionId
+	if id == "" or not player.Parent then
+		return
+	end
+	local ok, status = pcall(function()
+		return MarketplaceService:GetUserSubscriptionStatusAsync(player, id)
+	end)
+	if not ok or typeof(status) ~= "table" or not player.Parent then
+		return -- keep whatever we knew; try again on the next check
+	end
+	local active = status.IsSubscribed == true
+	player:SetAttribute("Pass_Festival", active)
+	if active and DataService.IsLoaded(player) and DataService.ClaimFestivalGift(player) then
+		Analytics.Custom(player, "FestivalGift")
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		local events = remotes and remotes:FindFirstChild("KiteEvents")
+		if events and events:IsA("RemoteEvent") then
+			events:FireClient(player, "FestivalGift", M.FestivalPass.DailyCoins, M.FestivalPass.DailyCapsules)
+		end
+	end
+end
+
 function MonetizationService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		watching[player] = nil
 	end)
+	if M.FestivalPass.SubscriptionId ~= "" then
+		Players.UserSubscriptionStatusChanged:Connect(function(player: Player, subscriptionId: string)
+			if subscriptionId == M.FestivalPass.SubscriptionId then
+				checkFestival(player)
+			end
+		end)
+		local function onJoin(player: Player)
+			-- Wait for the profile so the gift can be paid.
+			local deadline = os.clock() + 30
+			while player.Parent and not DataService.IsLoaded(player) and os.clock() < deadline do
+				task.wait(0.5)
+			end
+			checkFestival(player)
+		end
+		Players.PlayerAdded:Connect(onJoin)
+		for _, player in Players:GetPlayers() do
+			task.spawn(onJoin, player)
+		end
+		task.spawn(function()
+			while true do
+				task.wait(M.FestivalPass.RecheckSeconds)
+				for _, player in Players:GetPlayers() do
+					if player:GetAttribute("Pass_Festival") == true then
+						task.spawn(checkFestival, player)
+					end
+				end
+			end
+		end)
+	end
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
 		local name = passNameById[passId]
