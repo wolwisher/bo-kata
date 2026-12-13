@@ -442,6 +442,14 @@ Config.Daily = {
 	ShowSeconds = 12, -- the calendar closes itself after this long
 }
 
+-- E7-3 (first step) kite gifts: give a copy of a kite you own to another player on the server.
+-- Not the starter kite. Limits stop alt accounts from funnelling kites.
+Config.Gifts = {
+	PerDay = 5, -- gifts a player can send per UTC day
+	MinLevel = 3, -- both giver and receiver
+	Cooldown = 3, -- seconds between gifts
+}
+
 -- E14-5 collection sets: own every kite of a rarity (all at the same time) for a one-time reward.
 -- Losing a kite later doesn't take the reward back.
 Config.Collections = {

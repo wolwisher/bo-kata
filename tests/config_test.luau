@@ -102,6 +102,7 @@ for _, rarity in Config.Rarities.Order do
 	local reward = Config.Collections.Rewards[rarity]
 	check("collection reward for " .. rarity, reward ~= nil and reward.Coins > 0 and reward.Capsules >= 0)
 end
+check("gift limits", Config.Gifts.PerDay >= 1 and Config.Gifts.MinLevel >= 1 and Config.Gifts.Cooldown >= 0)
 check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
 for _, key in Config.Settings.Order do
 	check("setting " .. key .. " has a default", typeof(Config.Settings.Defaults[key]) == "boolean")

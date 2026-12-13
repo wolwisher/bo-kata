@@ -186,6 +186,10 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		else
 			showFeed(string.format("Your %d cut streak is over", tonumber(streak) or 0))
 		end
+	elseif kind == "Gift" then -- E7-3: (fromUserId, kiteId)
+		local kite = Config.Kites.List[tostring(b)]
+		showBanner("🎁 Gift!", Color3.fromRGB(255, 160, 200))
+		showFeed(nameOf(a) .. " gave you " .. (if kite then kite.DisplayName else "a kite") .. "! Find it in your Kite Book.")
 	elseif kind == "SetDone" then -- E14-5
 		showBanner("📖 All " .. tostring(a) .. " kites!", Color3.fromRGB(255, 215, 90))
 		showFeed("Collection complete!  +" .. tostring(b) .. " coins")

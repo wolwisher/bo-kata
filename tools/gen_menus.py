@@ -62,8 +62,11 @@ card = node("Template", "TextButton", {"Visible": False, "Text": "", "AutoButton
          "BackgroundColor3": [0.8, 0.8, 0.8]})])
 book = node("KiteBook", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
     [panel("Kite Book", [scroller("Grid", node("Layout", "UIGridLayout", {"CellSize": U2(0, 118, 0, 132),
-        "CellPadding": U2(0, 10, 0, 10), "SortOrder": "LayoutOrder", "HorizontalAlignment": "Center"})), card])])
+        "CellPadding": U2(0, 10, 0, 10), "SortOrder": "LayoutOrder", "HorizontalAlignment": "Center"})), card,
+        # E7-3: gift mode (tap a kite, then a player)
+        button("GiftButton", U2(1, -66, 0, 8), U2(0, 110, 0, 48), "🎁 GIFT", (1, 0.6, 0.75), anchor=(1, 0))])])
 book.pop("name")
+book["children"][0]["children"][2]["properties"]["Size"] = U2(1, -200, 0, 40)  # title leaves room for GIFT
 
 # Capsule: odds list (filled by the client) and an OPEN button.
 odds_row = node("Template", "TextLabel", {"Visible": False, "Size": U2(1, 0, 0, 26), "BackgroundTransparency": 1,
@@ -177,9 +180,19 @@ awards = node("Awards", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "
     [panel("Achievements", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), award_row])])
 awards.pop("name")
 
+# E7-3 gift picker: players to send the chosen kite to (rows cloned from Template by Gift.client).
+gift_row = node("Template", "Frame", {"Visible": False, "Size": U2(1, -12, 0, 60),
+    "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+    label("ItemName", U2(0, 14, 0, 6), U2(0.6, -14, 0, 28), "Player"),
+    label("Detail", U2(0, 14, 0, 34), U2(0.6, -14, 0, 20), "Lv 1", "GothamMedium", color=(0.8, 0.85, 0.95)),
+    button("Action", U2(1, -8, 0.5, 0), U2(0, 120, 0, 48), "SEND", (1, 0.6, 0.75), anchor=(1, 0.5))])
+gift = node("Gift", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 6},
+    [panel("Gift a kite", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), gift_row])])
+gift.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
 for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud),
-                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings), ("Daily", daily), ("Awards", awards)):
+                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings), ("Daily", daily), ("Awards", awards), ("Gift", gift)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud, Settings, Daily and Awards layouts")
+print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud, Settings, Daily, Awards and Gift layouts")

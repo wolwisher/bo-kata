@@ -93,7 +93,7 @@
        "UDim2": [
         [
          1,
-         -96
+         -200
         ],
         [
          0,
@@ -522,6 +522,99 @@
          0.8,
          0.8
         ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "GiftButton",
+     "className": "TextButton",
+     "properties": {
+      "AnchorPoint": {
+       "Vector2": [
+        1,
+        0
+       ]
+      },
+      "Position": {
+       "UDim2": [
+        [
+         1,
+         -66
+        ],
+        [
+         0,
+         8
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         0,
+         110
+        ],
+        [
+         0,
+         48
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       1,
+       0.6,
+       0.75
+      ],
+      "Font": "GothamBold",
+      "Text": "\ud83c\udf81 GIFT",
+      "TextScaled": true,
+      "TextColor3": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Padding",
+       "className": "UIPadding",
+       "properties": {
+        "PaddingTop": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingBottom": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingLeft": {
+         "UDim": [
+          0,
+          6
+         ]
+        },
+        "PaddingRight": {
+         "UDim": [
+          0,
+          6
+         ]
+        }
        }
       }
      ]

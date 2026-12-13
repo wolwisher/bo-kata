@@ -229,7 +229,11 @@ local function refreshBook()
 				countLabel.Text = kite.Rarity .. " · x" .. count
 			end
 			card.Activated:Connect(function()
-				request("Equip", "Kite", id, bookMessage)
+				if player:GetAttribute("LocalGifting") == true then
+					player:SetAttribute("LocalGiftKite", id) -- E7-3: Gift.client opens the player picker
+				else
+					request("Equip", "Kite", id, bookMessage)
+				end
 			end)
 		else
 			swatch.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
@@ -359,7 +363,7 @@ local function open(gui: ScreenGui)
 	shopGui.Enabled = gui == shopGui and not shopGui.Enabled
 	bookGui.Enabled = gui == bookGui and not bookGui.Enabled
 	capsuleGui.Enabled = gui == capsuleGui and not capsuleGui.Enabled
-	for _, name in { "Duel", "Decor" } do -- other menus (Duel.client, Decor.client) close too
+	for _, name in { "Duel", "Decor", "Gift" } do -- other menus (Duel.client, Decor.client, Gift.client) close too
 		local other = playerGui:FindFirstChild(name)
 		if other and other:IsA("ScreenGui") then
 			other.Enabled = false

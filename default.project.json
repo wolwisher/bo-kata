@@ -21,6 +21,7 @@
         "DecorRequest": { "$className": "RemoteFunction" },
         "SettingsRequest": { "$className": "RemoteEvent" },
         "TitleRequest": { "$className": "RemoteEvent" },
+        "GiftRequest": { "$className": "RemoteFunction" },
         "TutorialEvent": {
           "$className": "RemoteEvent"
         }
@@ -98,6 +99,9 @@
       },
       "Awards": {
         "$path": "src/gui/Awards.model.json"
+      },
+      "Gift": {
+        "$path": "src/gui/Gift.model.json"
       }
     }
   }

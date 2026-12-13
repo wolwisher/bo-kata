@@ -42,6 +42,7 @@ export type Data = {
 	Achievements: { [string]: boolean }, -- E14-2 claimed ids
 	Title: string, -- E14-3 achievement id worn as a title, or ""
 	Sets: { [string]: boolean }, -- E14-5 rarities whose set reward was paid
+	Gifts: { Day: number, Count: number }, -- E7-3 gifts sent today
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -74,6 +75,7 @@ local TEMPLATE: Data = {
 	Achievements = {},
 	Title = "",
 	Sets = {},
+	Gifts = { Day = -1, Count = 0 },
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -120,6 +122,7 @@ local function publish(player: Player)
 	player:SetAttribute("Capsules", data.Capsules)
 	player:SetAttribute("Cuts", data.Stats.Cuts or 0) -- E8-3 leaderstats
 	player:SetAttribute("AdsLeft", DataService.AdsLeft(player))
+	player:SetAttribute("GiftsLeft", DataService.GiftsLeft(player)) -- E7-3
 	player:SetAttribute("DecorOwned", HttpService:JSONEncode(data.DecorOwned))
 	player:SetAttribute("Decor", HttpService:JSONEncode(data.Decor))
 	player:SetAttribute("LoginStreak", data.Login.Streak)
@@ -190,6 +193,10 @@ local function sanitize(data: Data)
 		if not Config.Achievements.List[id] or v ~= true then
 			data.Achievements[id] = nil
 		end
+	end
+	-- E7-3
+	if typeof(data.Gifts) ~= "table" or typeof(data.Gifts.Day) ~= "number" or typeof(data.Gifts.Count) ~= "number" then
+		data.Gifts = { Day = -1, Count = 0 }
 	end
 	-- E14-5
 	if typeof(data.Sets) ~= "table" then
@@ -598,6 +605,37 @@ function DataService.GrantEventReward(player: Player, week: number, coins: numbe
 	data.Capsules += capsules
 	DataService.AddCoins(player, coins, "Event")
 	publish(player)
+	return true
+end
+
+-- E7-3 gifts: how many the player can still send today.
+function DataService.GiftsLeft(player: Player): number
+	local data = dataOf(player)
+	if not data then
+		return 0
+	end
+	if data.Gifts.Day ~= Progression.UtcDay(os.time()) then
+		return Config.Gifts.PerDay
+	end
+	return math.max(0, Config.Gifts.PerDay - data.Gifts.Count)
+end
+
+-- Move one copy of a kite from giver to receiver. Checks ownership and today's limit; true if moved.
+function DataService.GiveKite(giver: Player, receiver: Player, kiteId: string): boolean
+	local from, to = dataOf(giver), dataOf(receiver)
+	if not from or not to or giver == receiver or kiteId == Config.Kites.Starter or not Config.Kites.List[kiteId] then
+		return false
+	end
+	if (from.KiteCounts[kiteId] or 0) <= 0 or DataService.GiftsLeft(giver) <= 0 then
+		return false
+	end
+	local today = Progression.UtcDay(os.time())
+	if from.Gifts.Day ~= today then
+		from.Gifts = { Day = today, Count = 0 }
+	end
+	from.Gifts.Count += 1
+	DataService.RemoveKite(giver, kiteId) -- publishes; unequips if it was the last copy
+	DataService.AddKite(receiver, kiteId) -- publishes; may complete a set
 	return true
 end
 
