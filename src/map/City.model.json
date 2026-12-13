@@ -254,7 +254,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -507,7 +508,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -760,7 +762,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -1013,7 +1016,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -1266,7 +1270,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -1519,7 +1524,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -1772,7 +1778,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -2025,7 +2032,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -2278,7 +2286,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -2531,7 +2540,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -2784,7 +2794,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -3037,7 +3048,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -3290,7 +3302,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -3543,7 +3556,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -3796,7 +3810,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -4049,7 +4064,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -4302,7 +4318,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -4555,7 +4572,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -4808,7 +4826,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]
@@ -5061,7 +5080,8 @@
           "MaxActivationDistance": 10,
           "RequiresLineOfSight": false,
           "HoldDuration": 0,
-          "KeyboardKeyCode": "Q"
+          "KeyboardKeyCode": "Q",
+          "GamepadKeyCode": "ButtonY"
          }
         }
        ]

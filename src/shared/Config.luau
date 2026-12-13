@@ -169,6 +169,9 @@ Config.Loot = {
 	PromptDistance = 10, -- ProximityPrompt range (studs)
 	HoldDuration = 0.2,
 	ServerDistanceSlack = 4, -- extra studs the server allows, for lag
+	-- Not E / ButtonX: those launch and land.
+	KeyboardKey = Enum.KeyCode.G,
+	GamepadKey = Enum.KeyCode.ButtonY,
 }
 
 -- Rooftops, E6-1: every player gets a free rooftop on join and launches from its pad.

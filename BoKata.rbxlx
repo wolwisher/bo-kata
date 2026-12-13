@@ -251,6 +251,9 @@ Config.Loot = {
 	PromptDistance = 10, -- ProximityPrompt range (studs)
 	HoldDuration = 0.2,
 	ServerDistanceSlack = 4, -- extra studs the server allows, for lag
+	-- Not E / ButtonX: those launch and land.
+	KeyboardKey = Enum.KeyCode.G,
+	GamepadKey = Enum.KeyCode.ButtonY,
 }
 
 -- Rooftops, E6-1: every player gets a free rooftop on join and launches from its pad.
@@ -1052,6 +1055,8 @@ local function addLootPrompt(loose: LooseKite)
 	prompt.MaxActivationDistance = Config.Loot.PromptDistance
 	prompt.HoldDuration = Config.Loot.HoldDuration
 	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Config.Loot.KeyboardKey
+	prompt.GamepadKeyCode = Config.Loot.GamepadKey
 	prompt.Parent = loose.kite
 	prompt.Triggered:Connect(function(player: Player)
 		claim(loose, player)
@@ -3308,6 +3313,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -3486,6 +3492,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -3664,6 +3671,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -3842,6 +3850,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -4020,6 +4029,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -4198,6 +4208,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -4376,6 +4387,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -4554,6 +4566,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -4732,6 +4745,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -4910,6 +4924,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -5088,6 +5103,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -5266,6 +5282,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -5444,6 +5461,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -5622,6 +5640,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -5800,6 +5819,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -5978,6 +5998,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -6156,6 +6177,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -6334,6 +6356,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -6512,6 +6535,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>
@@ -6690,6 +6714,7 @@ end)
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
+                <token name="GamepadKeyCode">1001</token>
                 <float name="HoldDuration">0</float>
                 <token name="KeyboardKeyCode">113</token>
                 <float name="MaxActivationDistance">10</float>

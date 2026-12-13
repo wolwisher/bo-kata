@@ -66,7 +66,8 @@ for j in range(ROWS):
                          children=[{"name": "Prompt", "className": "ProximityPrompt",
                                     "properties": {"ActionText": "Zip down", "ObjectText": "Zip line",
                                                    "MaxActivationDistance": 10, "RequiresLineOfSight": False,
-                                                   "HoldDuration": 0, "KeyboardKeyCode": "Q"}}]))
+                                                   "HoldDuration": 0, "KeyboardKeyCode": "Q",
+                                                   "GamepadKeyCode": "ButtonY"}}]))
         kids.append({"name": "ZipCable", "className": "Part", "properties": {
             "Anchored": True, "CanCollide": False, "CanQuery": False, "CanTouch": False,
             "Shape": "Cylinder", "Size": v3(length, 0.25, 0.25), "Color": [0.2, 0.2, 0.2], "Material": "Metal",

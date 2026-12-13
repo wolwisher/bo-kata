@@ -34,7 +34,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | Launch / land | LAUNCH button | E | X |
 | Pull (khech), release to let out (dheel) | hold PULL | hold left mouse or F | hold R2 |
 | Steer | drag sideways on PULL | Z / C, or drag with left mouse held | L1 / R1 |
-| Grab a loose kite / ride a zip line | tap the prompt | E / Q | prompt button |
+| Grab a loose kite / ride a zip line | tap the prompt | G / Q | Y |
 
 ## Stories done
 

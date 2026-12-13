@@ -621,6 +621,8 @@ local function addLootPrompt(loose: LooseKite)
 	prompt.MaxActivationDistance = Config.Loot.PromptDistance
 	prompt.HoldDuration = Config.Loot.HoldDuration
 	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Config.Loot.KeyboardKey
+	prompt.GamepadKeyCode = Config.Loot.GamepadKey
 	prompt.Parent = loose.kite
 	prompt.Triggered:Connect(function(player: Player)
 		claim(loose, player)
