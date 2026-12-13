@@ -80,6 +80,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E5-3** Kite capsules: one per completed daily quest. The odds are shown before opening (Common 60%, Rare 25%, Epic 10%, Legendary 4%, Mythic 1%) and the server makes the roll.
 - **E8-3** Leaderboards: the player list shows Cuts and Level. The weekly global board of most cuts (OrderedDataStore, resets Monday 00:00 UTC) stands at the south edge of the city.
 - **E9-2** Basant night: every Saturday 15:00–16:00 UTC. Night sky, glowing kites and fireworks. Cuts and loots fill a server-wide goal bar, and when it fills everyone in the server gets 300 coins and a capsule (once per week). The HUD shows a countdown to the next one. Test it with `game.ServerStorage.Debug.ForceBasant:Fire()`.
+- **E7-1** Friend teams: friends in the same server team up automatically (up to 4) and get rooftops side by side. Teammates' strings pass through each other, so they can't cut each other.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

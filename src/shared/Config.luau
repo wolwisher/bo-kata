@@ -297,6 +297,12 @@ Config.Basant = {
 	DebugDurationMinutes = 5, -- length when started with ServerStorage.Debug.ForceBasant
 }
 
+-- E7-1: friends in the same server team up automatically and can't cut each other.
+Config.Teams = {
+	Enabled = true,
+	MaxSize = 4,
+}
+
 Config.Shop = {
 	RequestCooldown = 0.25, -- seconds between requests per player
 }

@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local TeamService = require(script.Parent:WaitForChild("TeamService"))
 local R = Config.Rooftop
 
 local RooftopService = {}
@@ -97,14 +98,56 @@ local function idsByHeight(roofs: { [number]: BasePart }, tallestFirst: boolean)
 	return ids
 end
 
-local function assign(player: Player)
-	local roofs = roofsById()
+local function take(player: Player, roofs: { [number]: BasePart }, id: number)
+	owners[id] = player
+	player:SetAttribute("RooftopId", id)
+	roofs[id]:SetAttribute("OwnerUserId", player.UserId)
+	setSign(roofs[id], player)
+end
+
+local function flatDistance(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+-- E7-1: a free roof next to a friend's, or nil if no friend has a roof.
+local function roofNearFriends(roofs: { [number]: BasePart }, friends: { Player }): number?
+	local friendRoofs = {}
+	for id, owner in owners do
+		if table.find(friends, owner) and roofs[id] then
+			table.insert(friendRoofs, roofs[id].Position)
+		end
+	end
+	if #friendRoofs == 0 then
+		return nil
+	end
+	local best, bestDistance = nil, math.huge
 	for _, id in idsByHeight(roofs, false) do
 		if not owners[id] then
-			owners[id] = player
-			player:SetAttribute("RooftopId", id)
-			roofs[id]:SetAttribute("OwnerUserId", player.UserId)
-			setSign(roofs[id], player)
+			for _, position in friendRoofs do
+				local d = flatDistance(roofs[id].Position, position)
+				if d < bestDistance then
+					best, bestDistance = id, d
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function assign(player: Player)
+	local friends = TeamService.Join(player) -- yields briefly while Roblox answers friend checks
+	if not player.Parent then
+		return
+	end
+	local roofs = roofsById()
+	local near = roofNearFriends(roofs, friends)
+	if near then
+		take(player, roofs, near)
+		return
+	end
+	for _, id in idsByHeight(roofs, false) do
+		if not owners[id] then
+			take(player, roofs, id)
 			return
 		end
 	end
@@ -135,10 +178,7 @@ function RooftopService.UpgradeToVIP(player: Player)
 				return
 			end
 			release(player)
-			owners[id] = player
-			player:SetAttribute("RooftopId", id)
-			roofs[id]:SetAttribute("OwnerUserId", player.UserId)
-			setSign(roofs[id], player)
+			take(player, roofs, id)
 			if player.Character then
 				task.spawn(moveToRoof, player, player.Character)
 			end

@@ -16,6 +16,7 @@ local KiteService = require(script.Parent:WaitForChild("KiteService"))
 local PechRules = require(script.Parent:WaitForChild("PechRules"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
+local TeamService = require(script.Parent:WaitForChild("TeamService"))
 
 local P = Config.Pech
 
@@ -105,7 +106,8 @@ local function checkCrossings()
 		if not fightOf[la.player] then
 			for j = i + 1, #lines do
 				local lb = lines[j]
-				if not fightOf[lb.player] and not fightOf[la.player] then
+				-- E7-1: teammates' strings pass through each other.
+				if not fightOf[lb.player] and not fightOf[la.player] and not TeamService.SameTeam(la.player, lb.player) then
 					local cooldown = pairCooldown[pairKey(la.player, lb.player)]
 					if not cooldown or now >= cooldown then
 						local distance, pointA, pointB = Geometry.ClosestPointsSegments(la.hand, la.kite, lb.hand, lb.kite)

@@ -3,6 +3,7 @@
 
 local Server = script.Parent
 local DataService = require(Server:WaitForChild("DataService"))
+local TeamService = require(Server:WaitForChild("TeamService"))
 local RooftopService = require(Server:WaitForChild("RooftopService"))
 local WindService = require(Server:WaitForChild("WindService"))
 local KiteService = require(Server:WaitForChild("KiteService"))
@@ -14,6 +15,7 @@ local LeaderboardService = require(Server:WaitForChild("LeaderboardService"))
 local EventService = require(Server:WaitForChild("EventService"))
 
 DataService.Start()
+TeamService.Start()
 RooftopService.Start()
 WindService.Start()
 KiteService.Start()
