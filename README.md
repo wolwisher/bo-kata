@@ -76,7 +76,9 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E12-2** Analytics: onboarding funnel (tutorial steps), custom events (TutorialDone, TutorialSkipped, FirstCut, FirstLoot, FirstPurchase, LevelUp), coin economy sources/sinks.
 - **E10-1** Game passes checked on join and when bought: 2x Coins (gameplay coins), VIP Rooftop (tallest free roof, gold string). Extra Kite Slots waits for a slot system.
 - **E10-2** Developer products granted only in `ProcessReceipt`, once per purchase id, and confirmed only after the save: coin packs and Instant Relaunch + Storm Dor for one round.
+- **E9-1** Aandhi storm rounds: a 15% chance at each wind change. Stronger wind and gusts, a darker sky and double coins and XP for 75 s.
 - **E5-3** Kite capsules: one per completed daily quest. The odds are shown before opening (Common 60%, Rare 25%, Epic 10%, Legendary 4%, Mythic 1%) and the server makes the roll.
+- **E8-3** Leaderboards: the player list shows Cuts and Level. The weekly global board of most cuts (OrderedDataStore, resets Monday 00:00 UTC) stands at the south edge of the city.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

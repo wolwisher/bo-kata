@@ -15,6 +15,7 @@ local Geometry = require(Shared:WaitForChild("Geometry"))
 local KiteService = require(script.Parent:WaitForChild("KiteService"))
 local PechRules = require(script.Parent:WaitForChild("PechRules"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService"))
 
 local P = Config.Pech
 
@@ -88,6 +89,7 @@ local function endFight(fight: Fight, winner: Player?, loser: Player?)
 		if position then
 			kiteEvents:FireAllClients("Cut", winner.UserId, loser.UserId, position)
 			DataService.Record(winner, "Cut")
+			LeaderboardService.AddCut(winner)
 		end
 	else
 		kiteEvents:FireAllClients("PechEnd", fight.a.UserId, fight.b.UserId)

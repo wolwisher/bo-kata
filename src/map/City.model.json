@@ -5162,6 +5162,81 @@
      ]
     }
    ]
+  },
+  {
+   "name": "CutsBoard",
+   "className": "Part",
+   "properties": {
+    "Anchored": true,
+    "Size": [
+     36,
+     24,
+     1
+    ],
+    "Position": [
+     0,
+     16,
+     -149.0
+    ],
+    "Color": [
+     0.12,
+     0.12,
+     0.18
+    ],
+    "Material": "SmoothPlastic",
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CutsBoardPostL",
+   "className": "Part",
+   "properties": {
+    "Anchored": true,
+    "Size": [
+     1.5,
+     4,
+     1.5
+    ],
+    "Position": [
+     -15,
+     2,
+     -149.0
+    ],
+    "Color": [
+     0.3,
+     0.3,
+     0.32
+    ],
+    "Material": "Metal",
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CutsBoardPostR",
+   "className": "Part",
+   "properties": {
+    "Anchored": true,
+    "Size": [
+     1.5,
+     4,
+     1.5
+    ],
+    "Position": [
+     15,
+     2,
+     -149.0
+    ],
+    "Color": [
+     0.3,
+     0.3,
+     0.32
+    ],
+    "Material": "Metal",
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
   }
  ]
 }

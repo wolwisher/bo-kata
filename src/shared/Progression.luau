@@ -35,6 +35,18 @@ function Progression.UtcDay(unixTime: number): number
 	return math.floor(unixTime / 86400)
 end
 
+-- Weeks start Monday 00:00 UTC. 1970-01-05 (345600 s) was the first Monday after the epoch.
+local WEEK, FIRST_MONDAY = 7 * 86400, 4 * 86400
+
+function Progression.WeekId(unixTime: number): number
+	return math.floor((unixTime - FIRST_MONDAY) / WEEK)
+end
+
+-- Unix time when the week containing unixTime ends.
+function Progression.WeekEnds(unixTime: number): number
+	return (Progression.WeekId(unixTime) + 1) * WEEK + FIRST_MONDAY
+end
+
 -- Park–Miller generator: small enough to stay exact in doubles.
 local function nextSeed(seed: number): number
 	return (seed * 48271) % 2147483647

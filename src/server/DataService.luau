@@ -82,6 +82,7 @@ local function publish(player: Player)
 	player:SetAttribute("XPToNext", Progression.XPToNext(data.Level, Config.Levels))
 	player:SetAttribute("TutorialDone", data.TutorialDone)
 	player:SetAttribute("Capsules", data.Capsules)
+	player:SetAttribute("Cuts", data.Stats.Cuts or 0) -- E8-3 leaderstats
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questById[q.Id]

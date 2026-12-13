@@ -105,6 +105,10 @@ city = {
             "Anchored": True, "Size": v3(8, 1, 8), "Position": v3(0, 0.5, 0), "Neutral": True, "Duration": 0,
             "Color": [0.2, 0.6, 1], "Material": "SmoothPlastic", "TopSurface": "Smooth"}},
         {"name": "Rooftops", "className": "Folder", "children": buildings},
+        # E8-3 weekly board at the south edge, its back face toward the city (LeaderboardService adds the SurfaceGui).
+        part("CutsBoard", (36, 24, 1), (0, 16, -(ROWS * pitch / 2 + STREET / 2 + 24)), [0.12, 0.12, 0.18]),
+        part("CutsBoardPostL", (1.5, 4, 1.5), (-15, 2, -(ROWS * pitch / 2 + STREET / 2 + 24)), [0.3, 0.3, 0.32], "Metal"),
+        part("CutsBoardPostR", (1.5, 4, 1.5), (15, 2, -(ROWS * pitch / 2 + STREET / 2 + 24)), [0.3, 0.3, 0.32], "Metal"),
     ],
 }
 out = os.path.join(os.path.dirname(__file__), "..", "src", "map", "City.model.json")

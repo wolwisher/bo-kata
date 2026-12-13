@@ -267,6 +267,16 @@ Config.Data = {
 }
 
 -- Shop requests, E4-2.
+-- E8-3: the player list shows Cuts and Level (server board). A weekly global board of most cuts
+-- stands at the south edge of the city. Weeks start Monday 00:00 UTC.
+Config.Leaderboard = {
+	StoreName = "BoKataWeeklyCuts_v1", -- one OrderedDataStore per week: StoreName .. "_W" .. week number
+	FlushSeconds = 60, -- cuts are added to the global store in batches this often
+	RefreshSeconds = 120, -- how often the board re-reads the top rows
+	Rows = 10,
+	BoardName = "CutsBoard", -- Part inside Workspace.City
+}
+
 Config.Shop = {
 	RequestCooldown = 0.25, -- seconds between requests per player
 }

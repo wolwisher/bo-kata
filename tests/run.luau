@@ -96,6 +96,10 @@ do
 	check("negative xp ignored", level == 5 and xp == 10)
 
 	check("utc day boundary", Progression.UtcDay(86399) == 0 and Progression.UtcDay(86400) == 1)
+	-- 2026-12-14 is a Monday: 1797206400. The second before it is still the previous week.
+	check("week starts monday", Progression.WeekId(1797206400) == Progression.WeekId(1797206399) + 1)
+	check("week same within", Progression.WeekId(1797206400) == Progression.WeekId(1797206400 + 6 * 86400 + 86399))
+	check("week ends next monday", Progression.WeekEnds(1797206400 + 3600) == 1797206400 + 7 * 86400)
 	local a = Progression.PickDaily(8, 3, 12345, 20435)
 	local b = Progression.PickDaily(8, 3, 12345, 20435)
 	check("daily pick is stable", a[1] == b[1] and a[2] == b[2] and a[3] == b[3])
