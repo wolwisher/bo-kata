@@ -98,6 +98,27 @@ function Progression.DailyCalendar(streak: number, rules: DailyRules): { DailyTi
 	return tiles
 end
 
+-- E14-5: per rarity, how many of its kites are owned and how many there are.
+function Progression.SetProgress(
+	owns: (string) -> boolean,
+	kiteOrder: { string },
+	rarityOf: (string) -> string?
+): { [string]: { Have: number, Total: number } }
+	local out: { [string]: { Have: number, Total: number } } = {}
+	for _, id in kiteOrder do
+		local rarity = rarityOf(id)
+		if rarity then
+			local entry = out[rarity] or { Have = 0, Total = 0 }
+			entry.Total += 1
+			if owns(id) then
+				entry.Have += 1
+			end
+			out[rarity] = entry
+		end
+	end
+	return out
+end
+
 -- E14-4: bonus coins for the Nth cut in a row.
 function Progression.CutStreakBonus(streak: number, rules: { From: number, PerCut: number, MaxBonus: number }): number
 	if streak < rules.From then

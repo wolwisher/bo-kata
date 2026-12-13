@@ -1,7 +1,7 @@
 # Progress and project memory
 
 ## Status (2026-12-13)
-- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2, E8-1, E8-2, E11-1, E11-2, E12-1, E12-2, E10-1, E10-2 (code; needs IDs), E9-1 storm rounds, E5-3 capsules, E8-3 leaderboards, E9-2 Basant night, E7-1 friend teams, E7-2 duels, E10-3 rewarded ads (needs product id), E6-2 rooftop decor, E10-4 Festival Pass (needs subscription id), E11-3 settings (music, sound effects, camera shake, kite effects; saved), E14-1 daily streak calendar, E14-2 achievements, E14-3 titles on rooftop signs, E14-4 cut streaks. Every story in PLAN.md that is code is done.
+- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2, E8-1, E8-2, E11-1, E11-2, E12-1, E12-2, E10-1, E10-2 (code; needs IDs), E9-1 storm rounds, E5-3 capsules, E8-3 leaderboards, E9-2 Basant night, E7-1 friend teams, E7-2 duels, E10-3 rewarded ads (needs product id), E6-2 rooftop decor, E10-4 Festival Pass (needs subscription id), E11-3 settings (music, sound effects, camera shake, kite effects; saved), E14-1 daily streak calendar, E14-2 achievements, E14-3 titles on rooftop signs, E14-4 cut streaks, E14-5 collection sets. Every story in PLAN.md that is code is done.
 - Not yet verified in a live Studio play session (built, type-checked, unit-tested and simulated offline only).
 - Next up: polish and review passes. Only owner tasks remain (IDs, publishing, store page, E13).
 - Owner's tasks are listed in docs/LAUNCH_CHECKLIST.md (IDs, publish, store page, maturity form).
@@ -66,8 +66,8 @@
 ## Tooling used offline
 - Rojo 7.4.4 (`rojo build`, `rojo sourcemap`)
 - luau-lsp 1.70.1 `analyze` with Roblox `globalTypes.d.luau`: clean
-- `luau tests/run.luau`: 58 unit tests (Geometry, PechRules, Progression incl. capsule odds, weeks and event windows, DecorGrid, daily streak, achievements), all passing
+- `luau tests/run.luau`: 59 unit tests (Geometry, PechRules, Progression incl. capsule odds, weeks and event windows, DecorGrid, daily streak, achievements), all passing
 - `python3 tools/check_ui.py`: all buttons >= 44 px (9 layouts)
 - `python3 tools/check_names.py`: every WaitForChild/FindFirstChild name exists in the built place, and direct chains resolve under the right parent
-- `python3 tools/test_config.py <luau>`: 234 Config consistency checks (orders vs lists, rarities, capsule odds = 100 and every tier has a kite, strings, products, event window)
+- `python3 tools/test_config.py <luau>`: 239 Config consistency checks (orders vs lists, rarities, capsule odds = 100 and every tier has a kite, strings, products, event window)
 - No circular requires between server modules (checked with a script)

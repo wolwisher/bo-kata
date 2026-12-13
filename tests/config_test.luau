@@ -98,6 +98,10 @@ do
 	end
 end
 check("cut streak rules", Config.CutStreak.From >= 2 and Config.CutStreak.PerCut > 0 and Config.CutStreak.MaxBonus >= Config.CutStreak.PerCut and Config.CutStreak.AnnounceFrom >= Config.CutStreak.From)
+for _, rarity in Config.Rarities.Order do
+	local reward = Config.Collections.Rewards[rarity]
+	check("collection reward for " .. rarity, reward ~= nil and reward.Coins > 0 and reward.Capsules >= 0)
+end
 check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
 for _, key in Config.Settings.Order do
 	check("setting " .. key .. " has a default", typeof(Config.Settings.Defaults[key]) == "boolean")

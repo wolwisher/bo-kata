@@ -220,5 +220,18 @@ do
 		and Progression.CutStreakBonus(4, R) == 30 and Progression.CutStreakBonus(20, R) == 60)
 end
 
+do
+	local Progression = require("../src/shared/Progression")
+	local kites = { A = { Rarity = "Common" }, B = { Rarity = "Common" }, C = { Rarity = "Rare" } }
+	local owned = { A = true, C = true }
+	local p = Progression.SetProgress(function(id: string): boolean
+		return owned[id] == true
+	end, { "A", "B", "C" }, function(id: string): string?
+		local kite = (kites :: any)[id]
+		return if kite then kite.Rarity else nil
+	end)
+	check("set progress", p.Common.Have == 1 and p.Common.Total == 2 and p.Rare.Have == 1 and p.Rare.Total == 1)
+end
+
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("tests failed") end

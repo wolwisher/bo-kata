@@ -41,6 +41,7 @@ export type Data = {
 	Login: { Day: number, Streak: number }, -- E14-1 daily streak
 	Achievements: { [string]: boolean }, -- E14-2 claimed ids
 	Title: string, -- E14-3 achievement id worn as a title, or ""
+	Sets: { [string]: boolean }, -- E14-5 rarities whose set reward was paid
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -72,6 +73,7 @@ local TEMPLATE: Data = {
 	Login = { Day = -1, Streak = 0 },
 	Achievements = {},
 	Title = "",
+	Sets = {},
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -187,6 +189,15 @@ local function sanitize(data: Data)
 	for id, v in data.Achievements do
 		if not Config.Achievements.List[id] or v ~= true then
 			data.Achievements[id] = nil
+		end
+	end
+	-- E14-5
+	if typeof(data.Sets) ~= "table" then
+		data.Sets = {}
+	end
+	for rarity, v in data.Sets do
+		if not Config.Collections.Rewards[rarity] or v ~= true then
+			data.Sets[rarity] = nil
 		end
 	end
 	-- E14-3: a title must be a claimed achievement
@@ -347,6 +358,28 @@ function DataService.MarkFirst(player: Player, key: string): boolean
 	return true
 end
 
+-- E14-5: pay collection sets just completed.
+local function checkSets(player: Player, data: Data)
+	local progress = Progression.SetProgress(function(id: string): boolean
+		return DataService.OwnsKiteIn(data, id)
+	end, Config.Kites.Order, function(id: string): string?
+		local kite = Config.Kites.List[id]
+		return if kite then kite.Rarity else nil
+	end)
+	for _, rarity in Config.Rarities.Order do
+		local p = progress[rarity]
+		local reward = Config.Collections.Rewards[rarity]
+		if p and reward and p.Total > 0 and p.Have >= p.Total and not data.Sets[rarity] then
+			data.Sets[rarity] = true
+			data.Capsules += reward.Capsules
+			DataService.AddCoins(player, reward.Coins, "Achievement") -- publishes; not doubled
+			if kiteEvents then
+				kiteEvents:FireClient(player, "SetDone", rarity, reward.Coins)
+			end
+		end
+	end
+end
+
 function DataService.AddKite(player: Player, kiteId: string)
 	local data = dataOf(player)
 	if not data or not Config.Kites.List[kiteId] or kiteId == Config.Kites.Starter then
@@ -354,6 +387,7 @@ function DataService.AddKite(player: Player, kiteId: string)
 	end
 	data.KiteCounts[kiteId] = (data.KiteCounts[kiteId] or 0) + 1
 	publish(player)
+	checkSets(player, data)
 end
 
 -- Remove one copy (the starter kite is unlimited). Unequips it if that was the last copy.
@@ -710,6 +744,7 @@ local function onPlayerAdded(player: Player)
 	player:SetAttribute("DataLoaded", true)
 	claimDaily(player, profile.Data :: Data)
 	checkAchievements(player, profile.Data :: Data) -- milestones reached before achievements existed
+	checkSets(player, profile.Data :: Data)
 end
 
 function DataService.Start()

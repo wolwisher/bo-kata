@@ -186,6 +186,9 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		else
 			showFeed(string.format("Your %d cut streak is over", tonumber(streak) or 0))
 		end
+	elseif kind == "SetDone" then -- E14-5
+		showBanner("📖 All " .. tostring(a) .. " kites!", Color3.fromRGB(255, 215, 90))
+		showFeed("Collection complete!  +" .. tostring(b) .. " coins")
 	elseif kind == "Achievement" then -- E14-2
 		showBanner("🏆 " .. tostring(a), Color3.fromRGB(255, 215, 90))
 		showFeed("Achievement unlocked!  +" .. tostring(b) .. " coins")

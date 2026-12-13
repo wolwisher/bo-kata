@@ -442,6 +442,18 @@ Config.Daily = {
 	ShowSeconds = 12, -- the calendar closes itself after this long
 }
 
+-- E14-5 collection sets: own every kite of a rarity (all at the same time) for a one-time reward.
+-- Losing a kite later doesn't take the reward back.
+Config.Collections = {
+	Rewards = {
+		Common = { Coins = 200, Capsules = 0 },
+		Rare = { Coins = 600, Capsules = 1 },
+		Epic = { Coins = 1500, Capsules = 1 },
+		Legendary = { Coins = 4000, Capsules = 2 },
+		Mythic = { Coins = 10000, Capsules = 3 },
+	} :: { [string]: { Coins: number, Capsules: number } },
+}
+
 -- E14-4 cut streaks: cuts in a row without being cut. From the 2nd cut each one pays bonus coins; from
 -- AnnounceFrom the whole server hears about it and the rooftop sign shows 🔥N. Getting cut ends it.
 -- Duel cuts don't count.

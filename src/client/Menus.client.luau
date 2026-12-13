@@ -240,6 +240,24 @@ local function refreshBook()
 		card.Parent = bookGrid
 	end
 	bookTitle.Text = string.format("Kite Book  %d/%d", collected, #Config.Kites.Order)
+	-- E14-5 collection sets: progress per rarity (✓ = set reward paid)
+	local sets = Progression.SetProgress(function(id: string): boolean
+		return kiteCount(id) > 0
+	end, Config.Kites.Order, function(id: string): string?
+		local kite = Config.Kites.List[id]
+		return if kite then kite.Rarity else nil
+	end)
+	local parts = {}
+	for _, rarity in Config.Rarities.Order do
+		local p = sets[rarity]
+		if p then
+			table.insert(parts, if p.Have >= p.Total then rarity .. " ✓" else string.format("%s %d/%d", rarity, p.Have, p.Total))
+		end
+	end
+	if bookMessage.Text == "" or bookMessage.Text:sub(1, 6) == "Sets: " then
+		bookMessage.Text = "Sets: " .. table.concat(parts, " · ")
+		bookMessage.TextColor3 = Color3.fromRGB(255, 217, 102)
+	end
 end
 
 --------------------------------------------------------------------------------
