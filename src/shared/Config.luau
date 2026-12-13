@@ -1,0 +1,142 @@
+--!strict
+-- Bo Kata! — every tunable number lives here. Server and client both read this module,
+-- but only the server uses the physics values; the client uses UI and input values.
+-- Units: studs, seconds, studs/s, studs/s² (accelerations are per unit of kite mass,
+-- so changing the kite's size or density does not change how it flies).
+
+local Config = {}
+
+Config.Wind = {
+	-- How often the wind picks a new direction and speed (E1-3: every 2–4 minutes).
+	MinChangeInterval = 120,
+	MaxChangeInterval = 240,
+
+	-- Base wind speed range at rooftop height.
+	MinSpeed = 18,
+	MaxSpeed = 40,
+	StartSpeed = 26,
+
+	-- The new direction is within this many degrees of the old one, so changes feel natural.
+	MaxDirectionChangeDeg = 135,
+
+	-- Seconds to blend from the old wind to the new one.
+	TransitionTime = 12,
+
+	-- Small gusts on top of the base wind: ±fraction of speed, and how fast they wobble (Hz).
+	GustAmplitude = 0.12,
+	GustFrequency = 0.15,
+
+	-- Wind gets stronger with height above ReferenceHeight: +fraction per 100 studs.
+	ReferenceHeight = 41,
+	HeightGainPer100Studs = 0.25,
+	MaxHeightMultiplier = 1.6,
+
+	-- How often (seconds) the server writes the current wind into attributes for clients' UI.
+	ReplicateInterval = 0.25,
+}
+
+Config.Kite = {
+	-- Template in ReplicatedStorage.KiteModels. Its shape, attachments and tail come from the model.
+	-- The face must point along LookVector (thin along Z).
+	ModelName = "Diamond",
+	Density = 0.08,
+	Friction = 0.3,
+	Elasticity = 0.2,
+	Colors = {
+		Color3.fromRGB(235, 64, 52),
+		Color3.fromRGB(255, 196, 0),
+		Color3.fromRGB(46, 160, 67),
+		Color3.fromRGB(33, 115, 230),
+		Color3.fromRGB(190, 60, 200),
+		Color3.fromRGB(255, 120, 30),
+	},
+
+	-- Aerodynamics (accelerations, multiplied by kite mass on the server).
+	LiftCoefficient = 0.7, -- lift accel = Cl * relativeWindSpeed²
+	DragCoefficient = 0.15, -- drag accel = Cd * relativeWindSpeed²
+	PullLiftBonus = 1.8, -- lift multiplier while the player is pulling (khech)
+	MaxAeroAccel = 700, -- cap on total aero acceleration
+	MinRelativeWind = 1, -- below this relative wind speed, no aero force
+
+	-- Wind window: full lift up to FullLiftElevationDeg above the player, falling to zero
+	-- at WindowEdgeElevationDeg, so the kite settles at an angle instead of straight overhead.
+	FullLiftElevationDeg = 40,
+	WindowEdgeElevationDeg = 78,
+	-- While pulling, the window edge widens so a pull visibly climbs the kite (E1-2).
+	WindowEdgeWhilePullingDeg = 88,
+
+	-- Orientation: the face points into the wind, pitched back by the angle of attack.
+	AngleOfAttackDeg = 22,
+	DiamondRollDeg = 45,
+	AlignMaxTorque = 200,
+	AlignResponsiveness = 18,
+
+	-- Below this world height the kite counts as crashed.
+	CrashHeight = 2,
+	-- Seconds the crashed kite stays visible before it is removed.
+	CrashCleanupDelay = 2,
+}
+
+Config.Line = {
+	MinLength = 6,
+	MaxLength = 260,
+	ReelInSpeed = 6, -- studs/s while holding pull (slow, so a pull climbs instead of just shortening)
+	LetOutSpeed = 12, -- studs/s while released (only while the line is taut, see below)
+	-- Released line pays out only while it is taut (within TautTolerance studs of its length)
+	-- and the kite is at least MinLetOutElevationDeg above the hand. A sinking kite stops
+	-- getting line, so it climbs back on a taut string instead of drifting slack to the ground.
+	TautTolerance = 0.5,
+	MinLetOutElevationDeg = 25,
+	WinchForce = 4000,
+	WinchResponsiveness = 45,
+
+	-- Beam look.
+	Width = 0.07,
+	Color = Color3.fromRGB(245, 245, 235),
+	Segments = 12,
+}
+
+Config.Launch = {
+	ZoneTag = "LaunchZone",
+	-- How far outside the zone's footprint (studs) still counts as inside.
+	ZoneMargin = 1,
+	-- How high above the zone surface the player may be and still launch.
+	MaxHeightAboveZone = 8,
+	-- Spawn point relative to the player's hand.
+	SpawnHeight = 4,
+	SpawnDownwind = 3,
+	-- Launch toss.
+	UpSpeed = 22,
+	DownwindSpeed = 6,
+	-- The line starts taut, and lift is boosted for the first BoostTime seconds (like a tug),
+	-- so the kite rises from the roof within 3 s even in the weakest wind (E1-1).
+	BoostTime = 3,
+	BoostLiftMultiplier = 1.8,
+	-- Seconds after a kite is removed before the same player can launch again.
+	Cooldown = 1.5,
+	-- Seconds the "stand on the pad" message stays up after a launch outside the zone.
+	NotInZoneMessageTime = 2,
+}
+
+Config.Network = {
+	-- Token bucket for client input: refill rate per second and burst size.
+	InputRatePerSecond = 15,
+	InputBurst = 10,
+}
+
+Config.UI = {
+	-- Layout lives in StarterGui.HUD (edit it in Studio). Buttons must stay at least 44 px (E11-2).
+	PullPressedScale = 0.94,
+	PullKeys = { Enum.KeyCode.F, Enum.KeyCode.ButtonR2 },
+	PullMouseButton = Enum.UserInputType.MouseButton1,
+	LaunchKeys = { Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+}
+
+Config.Debug = {
+	-- In Studio only: shorten the wind-change interval to this many seconds (nil = off).
+	StudioWindIntervalOverride = nil :: number?,
+	-- Print wind changes to the output.
+	LogWindChanges = true,
+}
+
+return Config

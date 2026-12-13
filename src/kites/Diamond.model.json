@@ -1,0 +1,35 @@
+{
+  "className": "Part",
+  "properties": {
+    "Size": [2.6, 2.6, 0.15],
+    "Color": [0.92, 0.25, 0.2],
+    "Material": "SmoothPlastic",
+    "CanCollide": false,
+    "CanTouch": false,
+    "CanQuery": true,
+    "CastShadow": true,
+    "Anchored": false
+  },
+  "children": [
+    { "name": "Bridle", "className": "Attachment" },
+    {
+      "name": "TailTop",
+      "className": "Attachment",
+      "properties": { "Position": [0, -1.3, 0] }
+    },
+    {
+      "name": "TailBottom",
+      "className": "Attachment",
+      "properties": { "Position": [0, -1.8, 0] }
+    },
+    {
+      "name": "Tail",
+      "className": "Trail",
+      "properties": {
+        "Lifetime": 0.6,
+        "FaceCamera": true,
+        "MinLength": 0.05
+      }
+    }
+  ]
+}

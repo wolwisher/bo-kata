@@ -1,0 +1,91 @@
+--!strict
+-- Bo Kata! HUD (E1-3 wind arrow, status line, button labels).
+-- Display only: reads attributes the server sets and never changes game state.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD")
+local windPanel = hud:WaitForChild("Wind")
+local arrow = windPanel:WaitForChild("Arrow") :: TextLabel
+local windLabel = windPanel:WaitForChild("Label") :: TextLabel
+local status = hud:WaitForChild("Status") :: TextLabel
+local pullButton = hud:WaitForChild("Pull") :: TextButton
+local launchButton = hud:WaitForChild("Launch") :: TextButton
+
+local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local function kiteState(): string
+	local s = player:GetAttribute("KiteState")
+	return if typeof(s) == "string" then s else "Idle"
+end
+
+local function statusText(): string
+	local state = kiteState()
+	if state == "Flying" then
+		local length = player:GetAttribute("KiteLineLength")
+		local lengthText = if typeof(length) == "number" then tostring(length) else "—"
+		if touchOnly then
+			return "Line " .. lengthText .. " · hold PULL to climb, let go to let out"
+		end
+		return "Line " .. lengthText .. " · hold Mouse/F to climb, release to let out · E to land"
+	elseif state == "NotInZone" then
+		return "Stand on the yellow launch pad to launch"
+	elseif state == "Crashed" then
+		return "Your kite crashed! Launch again from the pad"
+	end
+	if touchOnly then
+		return "Stand on the yellow pad and tap LAUNCH"
+	end
+	return "Stand on the yellow pad and press E (or LAUNCH)"
+end
+
+local function refreshState()
+	local state = kiteState()
+	local flying = state == "Flying"
+	launchButton.Text = if flying or state == "Crashed" then "LAND" else "LAUNCH"
+	pullButton.TextTransparency = if flying then 0 else 0.5
+	pullButton.BackgroundTransparency = if flying then 0 else 0.4
+	status.Text = statusText()
+end
+
+player:GetAttributeChangedSignal("KiteState"):Connect(refreshState)
+player:GetAttributeChangedSignal("KiteLineLength"):Connect(function()
+	status.Text = statusText()
+end)
+refreshState()
+
+local function formatTime(seconds: number): string
+	seconds = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+RunService.RenderStepped:Connect(function()
+	local dir = ReplicatedStorage:GetAttribute("WindDirection")
+	local speed = ReplicatedStorage:GetAttribute("WindSpeed")
+	local nextChange = ReplicatedStorage:GetAttribute("WindNextChange")
+	if typeof(dir) ~= "Vector3" or typeof(speed) ~= "number" then
+		return
+	end
+
+	-- Point the arrow where the wind blows, relative to the camera view.
+	local camera = workspace.CurrentCamera
+	if camera then
+		local look = camera.CFrame.LookVector
+		local forward = Vector3.new(look.X, 0, look.Z)
+		if forward.Magnitude > 1e-3 then
+			forward = forward.Unit
+			local right = Vector3.new(-forward.Z, 0, forward.X)
+			arrow.Rotation = math.deg(math.atan2(dir:Dot(right), dir:Dot(forward)))
+		end
+	end
+
+	local changeText = ""
+	if typeof(nextChange) == "number" then
+		changeText = " · shifts in " .. formatTime(nextChange - workspace:GetServerTimeNow())
+	end
+	windLabel.Text = string.format("Wind %d%s", math.floor(speed + 0.5), changeText)
+end)

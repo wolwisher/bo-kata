@@ -1,0 +1,1633 @@
+<roblox version="4">
+  <Item class="ReplicatedStorage" referent="0">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="1">
+      <Properties>
+        <string name="Name">KiteModels</string>
+      </Properties>
+      <Item class="Part" referent="2">
+        <Properties>
+          <string name="Name">Diamond</string>
+          <bool name="Anchored">false</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">true</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CastShadow">true</bool>
+          <Color3uint8 name="Color3uint8">15417395</Color3uint8>
+          <token name="Material">272</token>
+          <Vector3 name="size">
+            <X>2.6</X>
+            <Y>2.6</Y>
+            <Z>0.15</Z>
+          </Vector3>
+        </Properties>
+        <Item class="Attachment" referent="3">
+          <Properties>
+            <string name="Name">Bridle</string>
+          </Properties>
+        </Item>
+        <Item class="Attachment" referent="4">
+          <Properties>
+            <string name="Name">TailTop</string>
+            <Vector3 name="Position">
+              <X>0</X>
+              <Y>-1.3</Y>
+              <Z>0</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Attachment" referent="5">
+          <Properties>
+            <string name="Name">TailBottom</string>
+            <Vector3 name="Position">
+              <X>0</X>
+              <Y>-1.8</Y>
+              <Z>0</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Trail" referent="6">
+          <Properties>
+            <string name="Name">Tail</string>
+            <bool name="FaceCamera">true</bool>
+            <float name="Lifetime">0.6</float>
+            <float name="MinLength">0.05</float>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="7">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteEvent" referent="8">
+        <Properties>
+          <string name="Name">KiteInput</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="9">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--!strict
+-- Bo Kata! — every tunable number lives here. Server and client both read this module,
+-- but only the server uses the physics values; the client uses UI and input values.
+-- Units: studs, seconds, studs/s, studs/s² (accelerations are per unit of kite mass,
+-- so changing the kite's size or density does not change how it flies).
+
+local Config = {}
+
+Config.Wind = {
+	-- How often the wind picks a new direction and speed (E1-3: every 2–4 minutes).
+	MinChangeInterval = 120,
+	MaxChangeInterval = 240,
+
+	-- Base wind speed range at rooftop height.
+	MinSpeed = 18,
+	MaxSpeed = 40,
+	StartSpeed = 26,
+
+	-- The new direction is within this many degrees of the old one, so changes feel natural.
+	MaxDirectionChangeDeg = 135,
+
+	-- Seconds to blend from the old wind to the new one.
+	TransitionTime = 12,
+
+	-- Small gusts on top of the base wind: ±fraction of speed, and how fast they wobble (Hz).
+	GustAmplitude = 0.12,
+	GustFrequency = 0.15,
+
+	-- Wind gets stronger with height above ReferenceHeight: +fraction per 100 studs.
+	ReferenceHeight = 41,
+	HeightGainPer100Studs = 0.25,
+	MaxHeightMultiplier = 1.6,
+
+	-- How often (seconds) the server writes the current wind into attributes for clients' UI.
+	ReplicateInterval = 0.25,
+}
+
+Config.Kite = {
+	-- Template in ReplicatedStorage.KiteModels. Its shape, attachments and tail come from the model.
+	-- The face must point along LookVector (thin along Z).
+	ModelName = "Diamond",
+	Density = 0.08,
+	Friction = 0.3,
+	Elasticity = 0.2,
+	Colors = {
+		Color3.fromRGB(235, 64, 52),
+		Color3.fromRGB(255, 196, 0),
+		Color3.fromRGB(46, 160, 67),
+		Color3.fromRGB(33, 115, 230),
+		Color3.fromRGB(190, 60, 200),
+		Color3.fromRGB(255, 120, 30),
+	},
+
+	-- Aerodynamics (accelerations, multiplied by kite mass on the server).
+	LiftCoefficient = 0.7, -- lift accel = Cl * relativeWindSpeed²
+	DragCoefficient = 0.15, -- drag accel = Cd * relativeWindSpeed²
+	PullLiftBonus = 1.8, -- lift multiplier while the player is pulling (khech)
+	MaxAeroAccel = 700, -- cap on total aero acceleration
+	MinRelativeWind = 1, -- below this relative wind speed, no aero force
+
+	-- Wind window: full lift up to FullLiftElevationDeg above the player, falling to zero
+	-- at WindowEdgeElevationDeg, so the kite settles at an angle instead of straight overhead.
+	FullLiftElevationDeg = 40,
+	WindowEdgeElevationDeg = 78,
+	-- While pulling, the window edge widens so a pull visibly climbs the kite (E1-2).
+	WindowEdgeWhilePullingDeg = 88,
+
+	-- Orientation: the face points into the wind, pitched back by the angle of attack.
+	AngleOfAttackDeg = 22,
+	DiamondRollDeg = 45,
+	AlignMaxTorque = 200,
+	AlignResponsiveness = 18,
+
+	-- Below this world height the kite counts as crashed.
+	CrashHeight = 2,
+	-- Seconds the crashed kite stays visible before it is removed.
+	CrashCleanupDelay = 2,
+}
+
+Config.Line = {
+	MinLength = 6,
+	MaxLength = 260,
+	ReelInSpeed = 6, -- studs/s while holding pull (slow, so a pull climbs instead of just shortening)
+	LetOutSpeed = 12, -- studs/s while released (only while the line is taut, see below)
+	-- Released line pays out only while it is taut (within TautTolerance studs of its length)
+	-- and the kite is at least MinLetOutElevationDeg above the hand. A sinking kite stops
+	-- getting line, so it climbs back on a taut string instead of drifting slack to the ground.
+	TautTolerance = 0.5,
+	MinLetOutElevationDeg = 25,
+	WinchForce = 4000,
+	WinchResponsiveness = 45,
+
+	-- Beam look.
+	Width = 0.07,
+	Color = Color3.fromRGB(245, 245, 235),
+	Segments = 12,
+}
+
+Config.Launch = {
+	ZoneTag = "LaunchZone",
+	-- How far outside the zone's footprint (studs) still counts as inside.
+	ZoneMargin = 1,
+	-- How high above the zone surface the player may be and still launch.
+	MaxHeightAboveZone = 8,
+	-- Spawn point relative to the player's hand.
+	SpawnHeight = 4,
+	SpawnDownwind = 3,
+	-- Launch toss.
+	UpSpeed = 22,
+	DownwindSpeed = 6,
+	-- The line starts taut, and lift is boosted for the first BoostTime seconds (like a tug),
+	-- so the kite rises from the roof within 3 s even in the weakest wind (E1-1).
+	BoostTime = 3,
+	BoostLiftMultiplier = 1.8,
+	-- Seconds after a kite is removed before the same player can launch again.
+	Cooldown = 1.5,
+	-- Seconds the "stand on the pad" message stays up after a launch outside the zone.
+	NotInZoneMessageTime = 2,
+}
+
+Config.Network = {
+	-- Token bucket for client input: refill rate per second and burst size.
+	InputRatePerSecond = 15,
+	InputBurst = 10,
+}
+
+Config.UI = {
+	-- Layout lives in StarterGui.HUD (edit it in Studio). Buttons must stay at least 44 px (E11-2).
+	PullPressedScale = 0.94,
+	PullKeys = { Enum.KeyCode.F, Enum.KeyCode.ButtonR2 },
+	PullMouseButton = Enum.UserInputType.MouseButton1,
+	LaunchKeys = { Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+}
+
+Config.Debug = {
+	-- In Studio only: shorten the wind-change interval to this many seconds (nil = off).
+	StudioWindIntervalOverride = nil :: number?,
+	-- Print wind changes to the output.
+	LogWindChanges = true,
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="11">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="12">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">KiteService</string>
+          <string name="Source"><![CDATA[--!strict
+-- Server-authoritative kites (E1-1, E1-2, E1-3 lift, E1-4 line control).
+--
+-- Physics ownership:
+--   * The kite part is owned by the server (SetNetworkOwner(nil)), so clients cannot move it.
+--   * The line length is a RopeConstraint winch between the kite and an anchored, invisible
+--     "spool" part that the server moves to the player's hand each frame. The spool is anchored,
+--     so the rope never joins the kite to the character's (client-owned) assembly.
+--   * Lift and drag come from a VectorForce the server recomputes every Heartbeat from the
+--     server's wind and the kite's real velocity.
+--   * The visible string is a Beam from the player's hand to the kite: visual only.
+-- The client only sends intent: "Launch", "Land", and "Pull" true/false.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local WindService = require(script.Parent:WaitForChild("WindService"))
+
+local K = Config.Kite
+local L = Config.Line
+local LA = Config.Launch
+
+local KiteService = {}
+
+type KiteState = {
+	kite: BasePart,
+	spool: Part,
+	grip: Attachment,
+	rope: RopeConstraint,
+	force: VectorForce,
+	align: AlignOrientation,
+	pulling: boolean,
+	launchedAt: number,
+	crashed: boolean,
+	lastLength: number,
+	connections: { RBXScriptConnection },
+}
+
+type InputBucket = { tokens: number, last: number }
+
+local kites: { [Player]: KiteState } = {}
+local buckets: { [Player]: InputBucket } = {}
+local cooldownUntil: { [Player]: number } = {}
+
+local kitesFolder = Instance.new("Folder")
+kitesFolder.Name = "Kites"
+kitesFolder.Parent = workspace
+
+local rng = Random.new()
+
+--------------------------------------------------------------------------------
+-- Helpers
+--------------------------------------------------------------------------------
+
+local function getAliveCharacter(player: Player): (Model?, BasePart?, Humanoid?)
+	local character = player.Character
+	if not character then
+		return nil, nil, nil
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not (root and root:IsA("BasePart") and humanoid and humanoid.Health > 0) then
+		return nil, nil, nil
+	end
+	return character, root, humanoid
+end
+
+local function isInLaunchZone(position: Vector3): boolean
+	for _, zone in CollectionService:GetTagged(LA.ZoneTag) do
+		if zone:IsA("BasePart") and zone:IsDescendantOf(workspace) then
+			local rel = zone.CFrame:PointToObjectSpace(position)
+			local half = zone.Size / 2
+			if
+				math.abs(rel.X) <= half.X + LA.ZoneMargin
+				and math.abs(rel.Z) <= half.Z + LA.ZoneMargin
+				and rel.Y >= -half.Y - 1
+				and rel.Y <= half.Y + LA.MaxHeightAboveZone
+			then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Attachment on the player's right hand that the string is drawn from.
+local function getGripAttachment(character: Model, root: BasePart): Attachment
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+	local holder: BasePart = if hand and hand:IsA("BasePart") then hand else root
+	local existing = holder:FindFirstChild("KiteGrip")
+	if existing and existing:IsA("Attachment") then
+		return existing
+	end
+	local grip = Instance.new("Attachment")
+	grip.Name = "KiteGrip"
+	local gripRef = holder:FindFirstChild("RightGripAttachment")
+	if gripRef and gripRef:IsA("Attachment") then
+		grip.CFrame = gripRef.CFrame
+	elseif holder == root then
+		grip.Position = Vector3.new(1, 0.5, 0)
+	end
+	grip.Parent = holder
+	return grip
+end
+
+local function setPlayerState(player: Player, state: string)
+	player:SetAttribute("KiteState", state)
+end
+
+local function allowInput(player: Player): boolean
+	local now = os.clock()
+	local bucket = buckets[player]
+	if not bucket then
+		bucket = { tokens = Config.Network.InputBurst, last = now }
+		buckets[player] = bucket
+	end
+	bucket.tokens = math.min(Config.Network.InputBurst, bucket.tokens + (now - bucket.last) * Config.Network.InputRatePerSecond)
+	bucket.last = now
+	if bucket.tokens < 1 then
+		return false
+	end
+	bucket.tokens -= 1
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- Build / remove
+--------------------------------------------------------------------------------
+
+local function buildKite(player: Player, spawnCFrame: CFrame): (BasePart, Attachment)
+	local models = ReplicatedStorage:WaitForChild("KiteModels")
+	local template = models:FindFirstChild(K.ModelName)
+	assert(template and template:IsA("BasePart"), "Missing kite model ReplicatedStorage.KiteModels." .. K.ModelName)
+
+	local kite = template:Clone()
+	kite.Name = player.Name .. "_Kite"
+	kite.CFrame = spawnCFrame
+	kite.Anchored = false
+	kite.Color = K.Colors[rng:NextInteger(1, #K.Colors)]
+	kite.CustomPhysicalProperties = PhysicalProperties.new(K.Density, K.Friction, K.Elasticity)
+	kite:SetAttribute("OwnerUserId", player.UserId)
+
+	local bridle = kite:FindFirstChild("Bridle")
+	if not (bridle and bridle:IsA("Attachment")) then
+		bridle = Instance.new("Attachment")
+		bridle.Name = "Bridle"
+		bridle.Parent = kite
+	end
+
+	local tail = kite:FindFirstChildOfClass("Trail")
+	local tailTop = kite:FindFirstChild("TailTop")
+	local tailBottom = kite:FindFirstChild("TailBottom")
+	if tail and tailTop and tailTop:IsA("Attachment") and tailBottom and tailBottom:IsA("Attachment") then
+		tail.Attachment0 = tailTop
+		tail.Attachment1 = tailBottom
+		tail.Color = ColorSequence.new(kite.Color)
+		tail.Transparency = NumberSequence.new(0, 1)
+	end
+
+	return kite, bridle :: Attachment
+end
+
+local function removeKite(player: Player, reason: string?)
+	local state = kites[player]
+	if not state then
+		return
+	end
+	kites[player] = nil
+	for _, connection in state.connections do
+		connection:Disconnect()
+	end
+	state.kite:Destroy()
+	state.spool:Destroy()
+	cooldownUntil[player] = os.clock() + LA.Cooldown
+	if player.Parent then
+		setPlayerState(player, reason or "Idle")
+		player:SetAttribute("KiteLineLength", nil)
+		task.delay(LA.Cooldown, function()
+			if player.Parent and not kites[player] and player:GetAttribute("KiteState") == reason then
+				setPlayerState(player, "Idle")
+			end
+		end)
+	end
+end
+
+local function crashKite(player: Player)
+	local state = kites[player]
+	if not state or state.crashed then
+		return
+	end
+	state.crashed = true
+	state.force.Enabled = false
+	state.align.Enabled = false
+	state.rope.Enabled = false
+	setPlayerState(player, "Crashed")
+	task.delay(K.CrashCleanupDelay, function()
+		if kites[player] == state then
+			removeKite(player, "Crashed")
+		end
+	end)
+end
+
+local function launch(player: Player)
+	if kites[player] then
+		return
+	end
+	if os.clock() < (cooldownUntil[player] or 0) then
+		return
+	end
+	local character, root = getAliveCharacter(player)
+	if not character or not root then
+		return
+	end
+	if not isInLaunchZone(root.Position) then
+		setPlayerState(player, "NotInZone")
+		task.delay(LA.NotInZoneMessageTime, function()
+			if player.Parent and player:GetAttribute("KiteState") == "NotInZone" then
+				setPlayerState(player, "Idle")
+			end
+		end)
+		return
+	end
+
+	local grip = getGripAttachment(character, root)
+	local gripPos = grip.WorldPosition
+	local windDir = WindService.GetDirection()
+	local spawnPos = gripPos + Vector3.yAxis * LA.SpawnHeight + windDir * LA.SpawnDownwind
+	local kite, bridle = buildKite(player, CFrame.lookAt(spawnPos, spawnPos - windDir))
+
+	-- Anchored spool that follows the hand on the server.
+	local spool = Instance.new("Part")
+	spool.Name = player.Name .. "_Spool"
+	spool.Size = Vector3.one * 0.2
+	spool.Transparency = 1
+	spool.Anchored = true
+	spool.CanCollide = false
+	spool.CanTouch = false
+	spool.CanQuery = false
+	spool.CFrame = CFrame.new(gripPos)
+	local spoolAttachment = Instance.new("Attachment")
+	spoolAttachment.Name = "SpoolAttachment"
+	spoolAttachment.Parent = spool
+
+	local rope = Instance.new("RopeConstraint")
+	rope.Name = "Line"
+	rope.Attachment0 = spoolAttachment
+	rope.Attachment1 = bridle
+	rope.Visible = false
+	rope.Length = math.max(L.MinLength, (spawnPos - gripPos).Magnitude)
+	rope.WinchEnabled = true
+	rope.WinchTarget = L.MaxLength
+	rope.WinchSpeed = L.LetOutSpeed
+	rope.WinchForce = L.WinchForce
+	rope.WinchResponsiveness = L.WinchResponsiveness
+	rope.Parent = kite
+
+	local force = Instance.new("VectorForce")
+	force.Name = "Aero"
+	force.Attachment0 = bridle
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.ApplyAtCenterOfMass = true
+	force.Force = Vector3.zero
+	force.Parent = kite
+
+	local align = Instance.new("AlignOrientation")
+	align.Name = "FaceWind"
+	align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	align.Attachment0 = bridle
+	align.MaxTorque = K.AlignMaxTorque
+	align.Responsiveness = K.AlignResponsiveness
+	align.CFrame = kite.CFrame
+	align.Parent = kite
+
+	local beam = Instance.new("Beam")
+	beam.Name = "String"
+	beam.Attachment0 = grip
+	beam.Attachment1 = bridle
+	beam.Width0 = L.Width
+	beam.Width1 = L.Width
+	beam.Color = ColorSequence.new(L.Color)
+	beam.FaceCamera = true
+	beam.Segments = L.Segments
+	beam.LightInfluence = 1
+	beam.Parent = kite
+
+	spool.Parent = kitesFolder
+	kite.Parent = kitesFolder
+	kite:SetNetworkOwner(nil)
+	kite.AssemblyLinearVelocity = Vector3.yAxis * LA.UpSpeed + windDir * LA.DownwindSpeed
+
+	local state: KiteState = {
+		kite = kite,
+		spool = spool,
+		grip = grip,
+		rope = rope,
+		force = force,
+		align = align,
+		pulling = false,
+		launchedAt = os.clock(),
+		crashed = false,
+		lastLength = -1,
+		connections = {},
+	}
+	kites[player] = state
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		table.insert(
+			state.connections,
+			humanoid.Died:Connect(function()
+				removeKite(player, "Idle")
+			end)
+		)
+	end
+	table.insert(
+		state.connections,
+		kite.AncestryChanged:Connect(function()
+			if not kite:IsDescendantOf(workspace) then
+				removeKite(player, "Idle")
+			end
+		end)
+	)
+
+	setPlayerState(player, "Flying")
+end
+
+--------------------------------------------------------------------------------
+-- Per-frame physics (server only)
+--------------------------------------------------------------------------------
+
+local UP = Vector3.yAxis
+local AOA = CFrame.Angles(math.rad(K.AngleOfAttackDeg), 0, 0)
+local ROLL = CFrame.Angles(0, 0, math.rad(K.DiamondRollDeg))
+
+local function windowFactor(elevationDeg: number, pulling: boolean): number
+	local full = K.FullLiftElevationDeg
+	local edge = if pulling then K.WindowEdgeWhilePullingDeg else K.WindowEdgeElevationDeg
+	return math.clamp((edge - elevationDeg) / (edge - full), 0, 1)
+end
+
+local function stepKite(player: Player, state: KiteState)
+	if state.crashed then
+		return
+	end
+	if not state.grip:IsDescendantOf(workspace) then
+		removeKite(player, "Idle")
+		return
+	end
+
+	local kite = state.kite
+	local spoolPos = state.grip.WorldPosition
+	state.spool.CFrame = CFrame.new(spoolPos)
+
+	local pos = kite.Position
+	if pos.Y < K.CrashHeight then
+		crashKite(player)
+		return
+	end
+
+	local offset = pos - spoolPos
+	local distance = offset.Magnitude
+	local elevation = if distance > 1e-3 then math.deg(math.asin(math.clamp(offset.Y / distance, -1, 1))) else 0
+
+	-- E1-4: hold to pull (reel in), release to let out.
+	local rope = state.rope
+	if state.pulling then
+		rope.WinchTarget = L.MinLength
+		rope.WinchSpeed = L.ReelInSpeed
+	elseif distance >= rope.Length - L.TautTolerance and elevation >= L.MinLetOutElevationDeg then
+		rope.WinchTarget = L.MaxLength
+		rope.WinchSpeed = L.LetOutSpeed
+	else
+		rope.WinchTarget = rope.Length -- hold the line until the kite climbs again
+	end
+
+	-- E1-3: lift and drag from the server's wind and the kite's actual velocity.
+	local wind = WindService.GetWindAt(pos)
+	local relative = wind - kite.AssemblyLinearVelocity
+	local speed = relative.Magnitude
+	local accel = Vector3.zero
+	local faceDir = WindService.GetDirection()
+
+	if speed > K.MinRelativeWind then
+		local flow = relative / speed
+		local liftDir = UP - flow * UP:Dot(flow)
+		local q = speed * speed
+
+		if liftDir.Magnitude > 1e-3 then
+			local lift = K.LiftCoefficient * q * windowFactor(elevation, state.pulling)
+			if state.pulling then
+				lift *= K.PullLiftBonus
+			end
+			if os.clock() - state.launchedAt < LA.BoostTime then
+				lift *= LA.BoostLiftMultiplier
+			end
+			accel += liftDir.Unit * lift
+		end
+		accel += flow * (K.DragCoefficient * q)
+
+		if accel.Magnitude > K.MaxAeroAccel then
+			accel = accel.Unit * K.MaxAeroAccel
+		end
+		local flat = Vector3.new(flow.X, 0, flow.Z)
+		if flat.Magnitude > 1e-3 then
+			faceDir = flat.Unit
+		end
+	end
+
+	state.force.Force = accel * kite.AssemblyMass
+	-- Face upwind, pitched back by the angle of attack, rolled into a diamond.
+	state.align.CFrame = CFrame.lookAt(pos, pos - faceDir) * AOA * ROLL
+
+	local length = math.floor(rope.Length + 0.5)
+	if length ~= state.lastLength then
+		state.lastLength = length
+		player:SetAttribute("KiteLineLength", length)
+	end
+end
+
+local function onHeartbeat()
+	for player, state in kites do
+		stepKite(player, state)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Input
+--------------------------------------------------------------------------------
+
+local function onInput(player: Player, action: unknown, value: unknown)
+	if typeof(action) ~= "string" then
+		return
+	end
+	if not allowInput(player) then
+		return
+	end
+	if action == "Pull" then
+		if typeof(value) ~= "boolean" then
+			return
+		end
+		local state = kites[player]
+		if state then
+			state.pulling = value
+		end
+	elseif action == "Launch" then
+		launch(player)
+	elseif action == "Land" then
+		removeKite(player, "Idle")
+	end
+end
+
+function KiteService.Start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local kiteInput = remotes:WaitForChild("KiteInput") :: RemoteEvent
+	kiteInput.OnServerEvent:Connect(onInput)
+
+	local function onPlayerAdded(player: Player)
+		setPlayerState(player, "Idle")
+		player.CharacterRemoving:Connect(function()
+			removeKite(player, "Idle")
+		end)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		removeKite(player, "Idle")
+		buckets[player] = nil
+		cooldownUntil[player] = nil
+	end)
+
+	RunService.Heartbeat:Connect(onHeartbeat)
+end
+
+return KiteService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="14">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--!strict
+-- Bo Kata! server entry point. Starts the services in order.
+
+local WindService = require(script.Parent:WaitForChild("WindService"))
+local KiteService = require(script.Parent:WaitForChild("KiteService"))
+
+WindService.Start()
+KiteService.Start()
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">WindService</string>
+          <string name="Source"><![CDATA[--!strict
+-- Server-authoritative wind (E1-3). Picks a new direction and speed every 2–4 minutes,
+-- blends to it smoothly, and adds small gusts and a height gradient.
+-- Clients only see the result through attributes on ReplicatedStorage (for the UI);
+-- no client value ever feeds back into the physics.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local W = Config.Wind
+
+local WindService = {}
+
+local rng = Random.new()
+local noiseSeed = rng:NextNumber(0, 1000)
+
+-- Angles are radians around Y; direction = (cos a, 0, sin a) is where the wind blows TO.
+local fromAngle = 0
+local toAngle = 0
+local fromSpeed = W.StartSpeed
+local toSpeed = W.StartSpeed
+local transitionStart = 0
+local nextChangeAt = 0
+
+local currentAngle = 0
+local currentSpeed = W.StartSpeed
+local lastReplicate = -math.huge
+local started = false
+
+local function shortestAngleDelta(a: number, b: number): number
+	return (b - a + math.pi) % (2 * math.pi) - math.pi
+end
+
+local function smoothstep(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+local function changeInterval(): number
+	local override = Config.Debug.StudioWindIntervalOverride
+	if override and RunService:IsStudio() then
+		return override
+	end
+	return rng:NextNumber(W.MinChangeInterval, W.MaxChangeInterval)
+end
+
+local function scheduleChange(now: number, newAngle: number, newSpeed: number)
+	fromAngle = currentAngle
+	fromSpeed = currentSpeed
+	toAngle = newAngle
+	toSpeed = newSpeed
+	transitionStart = now
+	nextChangeAt = now + changeInterval()
+
+	ReplicatedStorage:SetAttribute("WindTargetDirection", Vector3.new(math.cos(newAngle), 0, math.sin(newAngle)))
+	ReplicatedStorage:SetAttribute("WindTargetSpeed", newSpeed)
+	ReplicatedStorage:SetAttribute("WindNextChange", workspace:GetServerTimeNow() + (nextChangeAt - now))
+
+	if Config.Debug.LogWindChanges then
+		print(
+			string.format(
+				"[Wind] New wind: %.1f studs/s toward %d°, next change in %ds",
+				newSpeed,
+				math.floor(math.deg(newAngle) % 360 + 0.5),
+				math.floor(nextChangeAt - now + 0.5)
+			)
+		)
+	end
+end
+
+local function pickNewWind(now: number)
+	local maxDelta = math.rad(W.MaxDirectionChangeDeg)
+	local newAngle = (currentAngle + rng:NextNumber(-maxDelta, maxDelta)) % (2 * math.pi)
+	local newSpeed = rng:NextNumber(W.MinSpeed, W.MaxSpeed)
+	scheduleChange(now, newAngle, newSpeed)
+end
+
+local function step()
+	local now = os.clock()
+	if now >= nextChangeAt then
+		pickNewWind(now)
+	end
+
+	local t = smoothstep((now - transitionStart) / W.TransitionTime)
+	currentAngle = fromAngle + shortestAngleDelta(fromAngle, toAngle) * t
+	currentSpeed = fromSpeed + (toSpeed - fromSpeed) * t
+
+	if now - lastReplicate >= W.ReplicateInterval then
+		lastReplicate = now
+		ReplicatedStorage:SetAttribute("WindDirection", WindService.GetDirection())
+		ReplicatedStorage:SetAttribute("WindSpeed", currentSpeed)
+	end
+end
+
+-- Unit vector the wind blows toward (horizontal).
+function WindService.GetDirection(): Vector3
+	return Vector3.new(math.cos(currentAngle), 0, math.sin(currentAngle))
+end
+
+-- Base speed with no gusts or height effect.
+function WindService.GetBaseSpeed(): number
+	return currentSpeed
+end
+
+-- Full wind velocity at a world position: base wind, gusts, and height gradient.
+function WindService.GetWindAt(position: Vector3): Vector3
+	local gust = 1 + W.GustAmplitude * math.noise(os.clock() * W.GustFrequency, noiseSeed)
+	local heightAbove = math.max(0, position.Y - W.ReferenceHeight)
+	local heightMul = math.min(W.MaxHeightMultiplier, 1 + W.HeightGainPer100Studs * heightAbove / 100)
+	return WindService.GetDirection() * (currentSpeed * gust * heightMul)
+end
+
+-- Start a new wind change now (used by the Studio debug event).
+function WindService.ForceChange()
+	pickNewWind(os.clock())
+end
+
+function WindService.Start()
+	if started then
+		return
+	end
+	started = true
+
+	local now = os.clock()
+	currentAngle = rng:NextNumber(0, 2 * math.pi)
+	currentSpeed = W.StartSpeed
+	scheduleChange(now, currentAngle, W.StartSpeed)
+	ReplicatedStorage:SetAttribute("WindDirection", WindService.GetDirection())
+	ReplicatedStorage:SetAttribute("WindSpeed", currentSpeed)
+
+	RunService.Heartbeat:Connect(step)
+
+	local debugFolder = ServerStorage:FindFirstChild("Debug")
+	local forceEvent = debugFolder and debugFolder:FindFirstChild("ForceWindChange")
+	if forceEvent and forceEvent:IsA("BindableEvent") then
+		forceEvent.Event:Connect(WindService.ForceChange)
+	end
+end
+
+return WindService
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerStorage" referent="16">
+    <Properties>
+      <string name="Name">ServerStorage</string>
+    </Properties>
+    <Item class="Folder" referent="17">
+      <Properties>
+        <string name="Name">Debug</string>
+      </Properties>
+      <Item class="BindableEvent" referent="18">
+        <Properties>
+          <string name="Name">ForceWindChange</string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterGui" referent="19">
+    <Properties>
+      <string name="Name">StarterGui</string>
+    </Properties>
+    <Item class="ScreenGui" referent="20">
+      <Properties>
+        <string name="Name">HUD</string>
+        <token name="ScreenInsets">2</token>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="Frame" referent="21">
+        <Properties>
+          <string name="Name">Wind</string>
+          <Vector2 name="AnchorPoint">
+            <X>0.5</X>
+            <Y>0</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>0.1</R>
+            <G>0.12</G>
+            <B>0.18</B>
+          </Color3>
+          <float name="BackgroundTransparency">0.25</float>
+          <UDim2 name="Position">
+            <XS>0.5</XS>
+            <XO>0</XO>
+            <YS>0</YS>
+            <YO>8</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0</XS>
+            <XO>260</XO>
+            <YS>0</YS>
+            <YO>56</YO>
+          </UDim2>
+        </Properties>
+        <Item class="UICorner" referent="22">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0</S>
+              <O>12</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="TextLabel" referent="23">
+          <Properties>
+            <string name="Name">Arrow</string>
+            <Vector2 name="AnchorPoint">
+              <X>0.5</X>
+              <Y>0.5</Y>
+            </Vector2>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>700</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>30</XO>
+              <YS>0</YS>
+              <YO>28</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0</XS>
+              <XO>40</XO>
+              <YS>0</YS>
+              <YO>40</YO>
+            </UDim2>
+            <string name="Text">▲</string>
+            <Color3 name="TextColor3">
+              <R>0.55</R>
+              <G>0.86</G>
+              <B>1</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+          </Properties>
+        </Item>
+        <Item class="TextLabel" referent="24">
+          <Properties>
+            <string name="Name">Label</string>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>500</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>58</XO>
+              <YS>0</YS>
+              <YO>6</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-66</XO>
+              <YS>1</YS>
+              <YO>-12</YO>
+            </UDim2>
+            <string name="Text">Wind —</string>
+            <Color3 name="TextColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+            <token name="TextXAlignment">0</token>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="TextLabel" referent="25">
+        <Properties>
+          <string name="Name">Status</string>
+          <Vector2 name="AnchorPoint">
+            <X>0.5</X>
+            <Y>1</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>0.1</R>
+            <G>0.12</G>
+            <B>0.18</B>
+          </Color3>
+          <float name="BackgroundTransparency">0.35</float>
+          <Font name="FontFace">
+            <Family>
+              <url>rbxasset://fonts/families/GothamSSm.json</url>
+            </Family>
+            <Weight>500</Weight>
+            <Style>Normal</Style>
+          </Font>
+          <UDim2 name="Position">
+            <XS>0.5</XS>
+            <XO>0</XO>
+            <YS>1</YS>
+            <YO>-16</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0.5</XS>
+            <XO>0</XO>
+            <YS>0</YS>
+            <YO>34</YO>
+          </UDim2>
+          <string name="Text"></string>
+          <Color3 name="TextColor3">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <bool name="TextScaled">true</bool>
+        </Properties>
+        <Item class="UICorner" referent="26">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0</S>
+              <O>10</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="UIPadding" referent="27">
+          <Properties>
+            <string name="Name">Padding</string>
+            <UDim name="PaddingBottom">
+              <S>0</S>
+              <O>4</O>
+            </UDim>
+            <UDim name="PaddingLeft">
+              <S>0</S>
+              <O>10</O>
+            </UDim>
+            <UDim name="PaddingRight">
+              <S>0</S>
+              <O>10</O>
+            </UDim>
+            <UDim name="PaddingTop">
+              <S>0</S>
+              <O>4</O>
+            </UDim>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="TextButton" referent="28">
+        <Properties>
+          <string name="Name">Pull</string>
+          <Vector2 name="AnchorPoint">
+            <X>1</X>
+            <Y>1</Y>
+          </Vector2>
+          <bool name="AutoButtonColor">false</bool>
+          <Color3 name="BackgroundColor3">
+            <R>0.92</R>
+            <G>0.25</G>
+            <B>0.2</B>
+          </Color3>
+          <Font name="FontFace">
+            <Family>
+              <url>rbxasset://fonts/families/GothamSSm.json</url>
+            </Family>
+            <Weight>900</Weight>
+            <Style>Normal</Style>
+          </Font>
+          <UDim2 name="Position">
+            <XS>1</XS>
+            <XO>-24</XO>
+            <YS>1</YS>
+            <YO>-24</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0</XS>
+            <XO>150</XO>
+            <YS>0</YS>
+            <YO>150</YO>
+          </UDim2>
+          <string name="Text">PULL</string>
+          <Color3 name="TextColor3">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <bool name="TextScaled">true</bool>
+        </Properties>
+        <Item class="UICorner" referent="29">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0.5</S>
+              <O>0</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="UIStroke" referent="30">
+          <Properties>
+            <string name="Name">Stroke</string>
+            <token name="ApplyStrokeMode">1</token>
+            <Color3 name="Color">
+              <R>0.08</R>
+              <G>0.08</G>
+              <B>0.12</B>
+            </Color3>
+            <float name="Thickness">2</float>
+            <float name="Transparency">0.3</float>
+          </Properties>
+        </Item>
+        <Item class="UIPadding" referent="31">
+          <Properties>
+            <string name="Name">Padding</string>
+            <UDim name="PaddingBottom">
+              <S>0.3</S>
+              <O>0</O>
+            </UDim>
+            <UDim name="PaddingLeft">
+              <S>0.2</S>
+              <O>0</O>
+            </UDim>
+            <UDim name="PaddingRight">
+              <S>0.2</S>
+              <O>0</O>
+            </UDim>
+            <UDim name="PaddingTop">
+              <S>0.3</S>
+              <O>0</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="UIScale" referent="32">
+          <Properties>
+            <string name="Name">PressScale</string>
+            <float name="Scale">1</float>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="TextButton" referent="33">
+        <Properties>
+          <string name="Name">Launch</string>
+          <Vector2 name="AnchorPoint">
+            <X>1</X>
+            <Y>1</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>1</R>
+            <G>0.77</G>
+            <B>0</B>
+          </Color3>
+          <Font name="FontFace">
+            <Family>
+              <url>rbxasset://fonts/families/GothamSSm.json</url>
+            </Family>
+            <Weight>700</Weight>
+            <Style>Normal</Style>
+          </Font>
+          <UDim2 name="Position">
+            <XS>1</XS>
+            <XO>-24</XO>
+            <YS>1</YS>
+            <YO>-188</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0</XS>
+            <XO>150</XO>
+            <YS>0</YS>
+            <YO>56</YO>
+          </UDim2>
+          <string name="Text">LAUNCH</string>
+          <Color3 name="TextColor3">
+            <R>0.12</R>
+            <G>0.12</G>
+            <B>0.12</B>
+          </Color3>
+          <bool name="TextScaled">true</bool>
+        </Properties>
+        <Item class="UICorner" referent="34">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0</S>
+              <O>14</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="UIStroke" referent="35">
+          <Properties>
+            <string name="Name">Stroke</string>
+            <token name="ApplyStrokeMode">1</token>
+            <Color3 name="Color">
+              <R>0.08</R>
+              <G>0.08</G>
+              <B>0.12</B>
+            </Color3>
+            <float name="Thickness">2</float>
+            <float name="Transparency">0.3</float>
+          </Properties>
+        </Item>
+        <Item class="UIPadding" referent="36">
+          <Properties>
+            <string name="Name">Padding</string>
+            <UDim name="PaddingBottom">
+              <S>0.2</S>
+              <O>0</O>
+            </UDim>
+            <UDim name="PaddingTop">
+              <S>0.2</S>
+              <O>0</O>
+            </UDim>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="37">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="38">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="39">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="LocalScript" referent="40">
+          <Properties>
+            <string name="Name">Hud</string>
+            <string name="Source"><![CDATA[--!strict
+-- Bo Kata! HUD (E1-3 wind arrow, status line, button labels).
+-- Display only: reads attributes the server sets and never changes game state.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD")
+local windPanel = hud:WaitForChild("Wind")
+local arrow = windPanel:WaitForChild("Arrow") :: TextLabel
+local windLabel = windPanel:WaitForChild("Label") :: TextLabel
+local status = hud:WaitForChild("Status") :: TextLabel
+local pullButton = hud:WaitForChild("Pull") :: TextButton
+local launchButton = hud:WaitForChild("Launch") :: TextButton
+
+local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local function kiteState(): string
+	local s = player:GetAttribute("KiteState")
+	return if typeof(s) == "string" then s else "Idle"
+end
+
+local function statusText(): string
+	local state = kiteState()
+	if state == "Flying" then
+		local length = player:GetAttribute("KiteLineLength")
+		local lengthText = if typeof(length) == "number" then tostring(length) else "—"
+		if touchOnly then
+			return "Line " .. lengthText .. " · hold PULL to climb, let go to let out"
+		end
+		return "Line " .. lengthText .. " · hold Mouse/F to climb, release to let out · E to land"
+	elseif state == "NotInZone" then
+		return "Stand on the yellow launch pad to launch"
+	elseif state == "Crashed" then
+		return "Your kite crashed! Launch again from the pad"
+	end
+	if touchOnly then
+		return "Stand on the yellow pad and tap LAUNCH"
+	end
+	return "Stand on the yellow pad and press E (or LAUNCH)"
+end
+
+local function refreshState()
+	local state = kiteState()
+	local flying = state == "Flying"
+	launchButton.Text = if flying or state == "Crashed" then "LAND" else "LAUNCH"
+	pullButton.TextTransparency = if flying then 0 else 0.5
+	pullButton.BackgroundTransparency = if flying then 0 else 0.4
+	status.Text = statusText()
+end
+
+player:GetAttributeChangedSignal("KiteState"):Connect(refreshState)
+player:GetAttributeChangedSignal("KiteLineLength"):Connect(function()
+	status.Text = statusText()
+end)
+refreshState()
+
+local function formatTime(seconds: number): string
+	seconds = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+RunService.RenderStepped:Connect(function()
+	local dir = ReplicatedStorage:GetAttribute("WindDirection")
+	local speed = ReplicatedStorage:GetAttribute("WindSpeed")
+	local nextChange = ReplicatedStorage:GetAttribute("WindNextChange")
+	if typeof(dir) ~= "Vector3" or typeof(speed) ~= "number" then
+		return
+	end
+
+	-- Point the arrow where the wind blows, relative to the camera view.
+	local camera = workspace.CurrentCamera
+	if camera then
+		local look = camera.CFrame.LookVector
+		local forward = Vector3.new(look.X, 0, look.Z)
+		if forward.Magnitude > 1e-3 then
+			forward = forward.Unit
+			local right = Vector3.new(-forward.Z, 0, forward.X)
+			arrow.Rotation = math.deg(math.atan2(dir:Dot(right), dir:Dot(forward)))
+		end
+	end
+
+	local changeText = ""
+	if typeof(nextChange) == "number" then
+		changeText = " · shifts in " .. formatTime(nextChange - workspace:GetServerTimeNow())
+	end
+	windLabel.Text = string.format("Wind %d%s", math.floor(speed + 0.5), changeText)
+end)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="41">
+          <Properties>
+            <string name="Name">KiteInput</string>
+            <string name="Source"><![CDATA[--!strict
+-- Bo Kata! input (E1-2, E1-4). Sends intent only: "Launch", "Land", and "Pull" true/false.
+-- The server decides what that intent does to the kite.
+-- Phone: PULL and LAUNCH buttons in StarterGui.HUD (multi-touch safe).
+-- PC: hold left mouse or F to pull, E to launch/land. Gamepad: hold R2 to pull, X to launch/land.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local kiteInput = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("KiteInput") :: RemoteEvent
+
+local UI = Config.UI
+local player = Players.LocalPlayer
+local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD")
+local pullButton = hud:WaitForChild("Pull") :: TextButton
+local launchButton = hud:WaitForChild("Launch") :: TextButton
+local pressScale = pullButton:WaitForChild("PressScale") :: UIScale
+local pullColor = pullButton.BackgroundColor3
+local pullHeldColor = pullColor:Lerp(Color3.new(0, 0, 0), 0.35)
+
+-- Every input currently holding "pull" (a key, the mouse, a finger on the button).
+-- Pulling is on while at least one is held, so mixing inputs never gets stuck.
+local pullSources: { [any]: boolean } = {}
+local sentPulling = false
+
+local function kiteState(): string
+	local s = player:GetAttribute("KiteState")
+	return if typeof(s) == "string" then s else "Idle"
+end
+
+local function refreshPull()
+	local pulling = next(pullSources) ~= nil
+	pullButton.BackgroundColor3 = if pulling then pullHeldColor else pullColor
+	pressScale.Scale = if pulling then UI.PullPressedScale else 1
+	if pulling ~= sentPulling then
+		sentPulling = pulling
+		kiteInput:FireServer("Pull", pulling)
+	end
+end
+
+local function setSource(source: any, held: boolean)
+	if held then
+		pullSources[source] = true
+	else
+		pullSources[source] = nil
+	end
+	refreshPull()
+end
+
+local function clearSources()
+	table.clear(pullSources)
+	refreshPull()
+end
+
+local function toggleLaunch()
+	local state = kiteState()
+	if state == "Flying" or state == "Crashed" then
+		kiteInput:FireServer("Land")
+	else
+		kiteInput:FireServer("Launch")
+	end
+end
+
+-- On-screen pull button: each touch is its own source, so two thumbs work.
+pullButton.InputBegan:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		setSource(input, true)
+	end
+end)
+pullButton.InputEnded:Connect(function(input: InputObject)
+	setSource(input, false)
+end)
+
+launchButton.Activated:Connect(toggleLaunch)
+
+UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+	if gameProcessed then
+		return
+	end
+	if input.UserInputType == UI.PullMouseButton then
+		setSource("mouse", true)
+	elseif table.find(UI.PullKeys, input.KeyCode) then
+		setSource(input.KeyCode, true)
+	elseif table.find(UI.LaunchKeys, input.KeyCode) then
+		toggleLaunch()
+	end
+end)
+
+-- Ends are handled even when the GUI ate the event, so a release is never missed.
+UserInputService.InputEnded:Connect(function(input: InputObject)
+	if input.UserInputType == UI.PullMouseButton then
+		setSource("mouse", false)
+	elseif table.find(UI.PullKeys, input.KeyCode) then
+		setSource(input.KeyCode, false)
+	elseif input.UserInputType == Enum.UserInputType.Touch then
+		-- A finger that slid off the button and lifted elsewhere.
+		setSource(input, false)
+	end
+end)
+
+UserInputService.WindowFocusReleased:Connect(clearSources)
+UserInputService.TextBoxFocused:Connect(clearSources)
+
+-- A kite that is not flying cannot be pulled.
+player:GetAttributeChangedSignal("KiteState"):Connect(function()
+	if kiteState() ~= "Flying" then
+		clearSources()
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="42">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="FilteringEnabled">true</bool>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+    <Item class="Folder" referent="43">
+      <Properties>
+        <string name="Name">Map</string>
+      </Properties>
+      <Item class="Part" referent="44">
+        <Properties>
+          <string name="Name">Ground</string>
+          <bool name="Anchored">true</bool>
+          <token name="BottomSurface">0</token>
+          <Color3uint8 name="Color3uint8">6065221</Color3uint8>
+          <token name="Material">1280</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>-0.5</Y>
+            <Z>0</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>600</X>
+            <Y>1</Y>
+            <Z>600</Z>
+          </Vector3>
+          <token name="TopSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="45">
+        <Properties>
+          <string name="Name">LaunchBuilding</string>
+          <bool name="Anchored">true</bool>
+          <token name="BottomSurface">0</token>
+          <Color3uint8 name="Color3uint8">13080947</Color3uint8>
+          <token name="Material">848</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>20</Y>
+            <Z>0</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>40</X>
+            <Y>40</Y>
+            <Z>40</Z>
+          </Vector3>
+          <token name="TopSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="46">
+        <Properties>
+          <string name="Name">LaunchZone</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CanTouch">false</bool>
+          <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+          <token name="Material">288</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>41.1</Y>
+            <Z>-4</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>16</X>
+            <Y>0.2</Y>
+            <Z>16</Z>
+          </Vector3>
+          <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+          <float name="Transparency">0.6</float>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="47">
+        <Properties>
+          <string name="Name">NeighbourA</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">9221068</Color3uint8>
+          <token name="Material">816</token>
+          <Vector3 name="Position">
+            <X>70</X>
+            <Y>14</Y>
+            <Z>40</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>30</X>
+            <Y>28</Y>
+            <Z>30</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="48">
+        <Properties>
+          <string name="Name">NeighbourB</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">15122316</Color3uint8>
+          <token name="Material">848</token>
+          <Vector3 name="Position">
+            <X>-65</X>
+            <Y>17</Y>
+            <Z>-50</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>34</X>
+            <Y>34</Y>
+            <Z>26</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="SpawnLocation" referent="49">
+        <Properties>
+          <string name="Name">RoofSpawn</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">3381759</Color3uint8>
+          <int name="Duration">0</int>
+          <token name="Material">272</token>
+          <bool name="Neutral">true</bool>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>41.5</Y>
+            <Z>14</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>6</X>
+            <Y>1</Y>
+            <Z>6</Z>
+          </Vector3>
+          <token name="TopSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="50">
+        <Properties>
+          <string name="Name">Rooftop</string>
+          <bool name="Anchored">true</bool>
+          <token name="BottomSurface">0</token>
+          <Color3uint8 name="Color3uint8">14275783</Color3uint8>
+          <token name="Material">816</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>40.5</Y>
+            <Z>0</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>40</X>
+            <Y>1</Y>
+            <Z>40</Z>
+          </Vector3>
+          <token name="TopSurface">0</token>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
