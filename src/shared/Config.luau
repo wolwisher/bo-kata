@@ -445,6 +445,25 @@ Config.Daily = {
 	ShowSeconds = 12, -- the calendar closes itself after this long
 }
 
+-- E15-1 sky charms: glowing pickups that appear near flying kites. Fly your kite through one (any kite can
+-- take it: race!) for coins, XP or, rarely, a capsule.
+Config.Charms = {
+	Every = 10, -- seconds between spawns while someone is flying
+	Max = 4, -- at once
+	Lifetime = 25,
+	Radius = 8, -- kite centre within this many studs collects it
+	Distance = { Min = 18, Max = 40 }, -- from the kite it spawns near, sideways
+	Height = { Min = -8, Max = 14 }, -- from that kite's height
+	MinY = 30, -- never lower than this (above the rooftops)
+	Order = { "Coins", "XP", "Capsule" },
+	Weights = { Coins = 60, XP = 35, Capsule = 5 } :: { [string]: number },
+	Kinds = {
+		Coins = { Icon = "🪙", Color = Color3.fromRGB(255, 205, 60), Coins = 15, XP = 0, Capsules = 0 },
+		XP = { Icon = "⭐", Color = Color3.fromRGB(110, 190, 255), Coins = 0, XP = 30, Capsules = 0 },
+		Capsule = { Icon = "🎁", Color = Color3.fromRGB(255, 120, 200), Coins = 0, XP = 0, Capsules = 1 },
+	} :: { [string]: { Icon: string, Color: Color3, Coins: number, XP: number, Capsules: number } },
+}
+
 -- E14-6 Patang Pass: a 4-week season (starts Monday 00:00 UTC). All XP you earn also fills 20 tiers that pay
 -- at once. The last tier is a kite you can't get anywhere else (coins instead if you already have one).
 Config.Pass = {
@@ -490,7 +509,7 @@ Config.CutStreak = {
 }
 
 -- E14-2 achievements: one-time rewards for lifetime milestones. Stat is a key of the saved Stats
--- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak) or LoginStreak (the daily streak, E14-1).
+-- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak, Charms) or LoginStreak (the daily streak, E14-1).
 Config.Achievements = {
 	Order = {
 		"FirstCut", "SkySniper", "Ustaad",
@@ -498,7 +517,7 @@ Config.Achievements = {
 		"UpAndAway", "SkyRegular",
 		"Tangled", "PechMaster",
 		"Breezy", "CloudWalker", "SkyLegend",
-		"Regular", "OnFire",
+		"Regular", "OnFire", "CharmChaser",
 	},
 	List = {
 		FirstCut = { Name = "Bo Kata!", Text = "Cut your first kite", Stat = "Cuts", Goal = 1, Coins = 50, Capsules = 0 },
@@ -515,6 +534,7 @@ Config.Achievements = {
 		SkyLegend = { Name = "Sky Legend", Text = "Fly for 10 hours", Stat = "FlightSeconds", Goal = 36000, Coins = 2000, Capsules = 1 },
 		Regular = { Name = "Regular", Text = "Reach a 7-day streak", Stat = "LoginStreak", Goal = 7, Coins = 300, Capsules = 0 },
 		OnFire = { Name = "On Fire", Text = "Cut 5 kites in a row", Stat = "BestCutStreak", Goal = 5, Coins = 400, Capsules = 1 },
+		CharmChaser = { Name = "Charm Chaser", Text = "Catch 50 sky charms", Stat = "Charms", Goal = 50, Coins = 300, Capsules = 1 },
 	},
 }
 

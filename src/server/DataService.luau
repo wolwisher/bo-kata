@@ -506,6 +506,24 @@ local function checkAchievements(player: Player, data: Data)
 	end
 end
 
+-- E15-1: a sky charm was caught. Pays it, counts it (Charms stat) and checks achievements.
+function DataService.CatchCharm(player: Player, coins: number, xp: number, capsules: number)
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	data.Stats.Charms = (data.Stats.Charms or 0) + 1
+	data.Capsules += capsules
+	if coins > 0 then
+		DataService.AddCoins(player, coins, "Charm")
+	end
+	if xp > 0 then
+		DataService.AddXP(player, xp)
+	end
+	publish(player)
+	checkAchievements(player, data)
+end
+
 -- E14-4: keep the best cut streak (a lifetime stat) and pay the streak bonus.
 function DataService.RecordCutStreak(player: Player, streak: number)
 	local data = dataOf(player)

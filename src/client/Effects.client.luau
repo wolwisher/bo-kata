@@ -190,6 +190,21 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		local kite = Config.Kites.List[tostring(b)]
 		showBanner("🎁 Gift!", Color3.fromRGB(255, 160, 200))
 		showFeed(nameOf(a) .. " gave you " .. (if kite then kite.DisplayName else "a kite") .. "! Find it in your Kite Book.")
+	elseif kind == "Charm" then -- E15-1 (takerId, kind, position)
+		local def = Config.Charms.Kinds[tostring(b)]
+		if def and a == player.UserId then
+			local parts = {}
+			if def.Coins > 0 then
+				table.insert(parts, "+" .. def.Coins .. " coins")
+			end
+			if def.XP > 0 then
+				table.insert(parts, "+" .. def.XP .. " XP")
+			end
+			if def.Capsules > 0 then
+				table.insert(parts, "+" .. def.Capsules .. " capsule")
+			end
+			showFeed(def.Icon .. " Sky charm!  " .. table.concat(parts, "  "))
+		end
 	elseif kind == "PassTier" then -- E14-6
 		showFeed("🎫 Patang Pass tier " .. tostring(a) .. "!  " .. tostring(b))
 	elseif kind == "SetDone" then -- E14-5

@@ -80,7 +80,7 @@ check("daily capsule day is in the week", Config.Daily.CapsuleDay >= 1 and Confi
 check("daily popup closes itself", Config.Daily.ShowSeconds > 0)
 do
 	local A = Config.Achievements
-	local stats = { Cuts = true, Loots = true, Launches = true, Pechs = true, FlightSeconds = true, LoginStreak = true, BestCutStreak = true }
+	local stats = { Cuts = true, Loots = true, Launches = true, Pechs = true, FlightSeconds = true, LoginStreak = true, BestCutStreak = true, Charms = true }
 	local seen = {}
 	for _, id in A.Order do
 		local def = A.List[id]
@@ -111,6 +111,21 @@ for i, tier in Config.Pass.Tiers do
 	else
 		check("pass tier " .. i .. " pays", (tier.Coins or 0) > 0 or (tier.Capsules or 0) > 0)
 	end
+end
+do
+	local C = Config.Charms
+	check("charm timing", C.Every > 0 and C.Max >= 1 and C.Lifetime > C.Every and C.Radius > 0)
+	check("charm spawn ranges", C.Distance.Min > C.Radius and C.Distance.Max >= C.Distance.Min and C.Height.Max >= C.Height.Min)
+	local total = 0
+	for _, id in C.Order do
+		local def = C.Kinds[id]
+		check("charm " .. id .. " defined", def ~= nil and C.Weights[id] ~= nil)
+		if def then
+			check("charm " .. id .. " pays", def.Coins + def.XP + def.Capsules > 0 and #def.Icon > 0)
+		end
+		total += C.Weights[id] or 0
+	end
+	check("charm weights", total > 0)
 end
 check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
 for _, key in Config.Settings.Order do
