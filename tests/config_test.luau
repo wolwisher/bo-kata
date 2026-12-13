@@ -68,6 +68,7 @@ check("decor grid odd", Config.Decor.Grid % 2 == 1)
 check("decor pad clear covers the pad", Config.Decor.PadClear * 2 >= 12)
 check("leaderboard rows sane", Config.Leaderboard.Rows >= 1 and Config.Leaderboard.Rows <= 100)
 check("duel lasts", Config.Duel.Seconds > 10 and Config.Duel.InviteSeconds > 3)
+check("rematch window", Config.Duel.RematchSeconds >= 5 and Config.Duel.RematchSeconds <= 30)
 
 for _, quest in Config.Quests.Pool do
 	check("quest " .. quest.Id .. " goal > 0", quest.Goal > 0)

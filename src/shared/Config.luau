@@ -331,6 +331,7 @@ Config.Duel = {
 	PadFolder = "DuelRing", -- Workspace.City.DuelRing.DuelPad1 / DuelPad2
 	SpawnHeightAbovePad = 4,
 	FallLossDepth = 10, -- studs below your pad = you fell off and lose
+	RematchSeconds = 12, -- E7-4: after a duel both players can ask for a rematch; both must say yes
 }
 
 -- E6-2: decor on your rooftop. The roof is a Grid x Grid board of Cell-stud cells around its centre;

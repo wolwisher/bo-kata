@@ -110,13 +110,33 @@ end)
 
 local inviteFrom: number? = nil
 local inviteToken = 0
+local rematchMode = false -- E7-4: the same popup asks "Rematch?" after a duel
 
 local function answer(yes: boolean)
-	if inviteFrom then
+	if rematchMode then
+		remote:FireServer("Rematch", yes)
+	elseif inviteFrom then
 		remote:FireServer("Answer", inviteFrom, yes)
 	end
 	inviteFrom = nil
+	rematchMode = false
 	invite.Visible = false
+end
+
+local function showPopup(text: string, yesText: string, noText: string, seconds: number)
+	inviteToken += 1
+	local token = inviteToken
+	inviteText.Text = text
+	accept.Text = yesText
+	decline.Text = noText
+	invite.Visible = true
+	task.delay(seconds, function()
+		if inviteToken == token then
+			inviteFrom = nil
+			rematchMode = false
+			invite.Visible = false
+		end
+	end)
 end
 accept.Activated:Connect(function()
 	answer(true)
@@ -131,6 +151,14 @@ end)
 
 local duelEnds: number? = nil
 local opponentName = ""
+local seriesText = ""
+
+local function series(mine: any, theirs: any): string
+	if typeof(mine) ~= "number" or typeof(theirs) ~= "number" or mine + theirs == 0 then
+		return ""
+	end
+	return string.format("  (%d-%d)", mine, theirs)
+end
 
 forfeit.Activated:Connect(function()
 	remote:FireServer("Forfeit")
@@ -140,32 +168,32 @@ task.spawn(function()
 	while true do
 		if duelEnds then
 			local left = math.max(0, duelEnds - workspace:GetServerTimeNow())
-			timer.Text = string.format("DUEL vs %s  %d:%02d", opponentName, math.floor(left / 60), math.floor(left % 60))
+			timer.Text = string.format("DUEL vs %s  %d:%02d", opponentName, math.floor(left / 60), math.floor(left % 60)) .. seriesText
 		end
 		task.wait(0.25)
 	end
 end)
 
-remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
+remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: any)
 	if kind == "Invite" and typeof(a) == "number" then
 		inviteFrom = a
-		inviteToken += 1
-		local token = inviteToken
-		inviteText.Text = nameOf(a) .. " challenges you to a duel!"
-		invite.Visible = true
-		task.delay(if typeof(b) == "number" then b else 15, function()
-			if inviteToken == token then
-				inviteFrom = nil
-				invite.Visible = false
-			end
-		end)
+		rematchMode = false
+		showPopup(nameOf(a) .. " challenges you to a duel!", "ACCEPT", "NO THANKS", if typeof(b) == "number" then b else 15)
+	elseif kind == "Rematch" and typeof(a) == "number" then
+		inviteFrom = nil
+		rematchMode = true
+		local score = series(c, d)
+		showPopup("Rematch " .. nameOf(a) .. "?" .. score, "REMATCH", "DONE", if typeof(b) == "number" then b else 12)
 	elseif kind == "Info" then
 		hudFeed(tostring(a))
 	elseif kind == "Start" and typeof(a) == "number" and typeof(b) == "number" then
 		duelGui.Enabled = false
 		invite.Visible = false
+		rematchMode = false
+		inviteToken += 1
 		opponentName = nameOf(a)
 		duelEnds = b
+		seriesText = series(c, d)
 		timer.Visible = true
 		forfeit.Visible = true
 		hudFeed("Duel! Launch from your glowing pad. First cut wins.")

@@ -56,6 +56,7 @@ Thirteen epics, 38 stories. Build every MVP story before launch. v1.1 stories sh
 | E6-2 | Rooftop base | As a player, I want to place decor and display kites so friends see my collection | Placement grid saves with my data | v1.1 |
 | E7-1 | Social | As a player, I want to see friends' rooftops and team up so we fight rivals together | Friends get rooftops side by side, and teammates can't cut each other | v1.1 |
 | E7-2 | Social | As a player, I want 1v1 duel challenges so I can settle scores | Challenge invite, then a duel ring with a timer | v1.1 |
+| E7-4 | Social | As a dueller, I want a quick rematch so a close fight can go again | Both tap REMATCH within 12 s; pads swap; series score on the timer | v1.1 |
 | E7-3 | Social | As a player, I want to trade kites so I can complete my set | Two-sided trade window with a confirm step, checked on the server | Later |
 | E8-1 | Progression | As a player, I want levels that unlock new strings so I keep progressing | XP bar, unlock list | MVP |
 | E8-2 | Progression | As a player, I want daily quests so I have a reason to come back | 3 dailies, reset at 00:00 UTC | MVP |
