@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local WindService = require(script.Parent:WaitForChild("WindService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
 
 local K = Config.Kite
 local L = Config.Line
@@ -44,6 +45,7 @@ type KiteState = {
 	crashed: boolean,
 	lastLength: number,
 	connections: { RBXScriptConnection },
+	trickStart: number?, -- E15-2 a loop in progress
 }
 
 type LooseKite = {
@@ -65,6 +67,9 @@ local kites: { [Player]: KiteState } = {}
 local looseKites: { LooseKite } = {}
 local buckets: { [Player]: InputBucket } = {}
 local cooldownUntil: { [Player]: number } = {}
+-- E15-2 tricks: per player combo and the coins they earned this minute (survives relaunches)
+type TrickInfo = { combo: number, lastEnd: number, nextAllowed: number, minuteStart: number, minuteCoins: number }
+local tricks: { [Player]: TrickInfo } = {}
 
 local kitesFolder = Instance.new("Folder")
 kitesFolder.Name = "Kites"
@@ -498,6 +503,57 @@ local function windowFactor(elevationDeg: number, pulling: boolean): number
 	return math.clamp((edge - elevationDeg) / (edge - full), 0, 1)
 end
 
+-- E15-2 kite tricks.
+local function trickInfo(player: Player): TrickInfo
+	local info = tricks[player]
+	if not info then
+		info = { combo = 0, lastEnd = -math.huge, nextAllowed = 0, minuteStart = os.clock(), minuteCoins = 0 }
+		tricks[player] = info
+	end
+	return info
+end
+
+local function finishTrick(player: Player)
+	local T = Config.Tricks
+	local info = trickInfo(player)
+	local now = os.clock()
+	info.combo = if now - info.lastEnd <= T.ComboWindow then info.combo + 1 else 1
+	info.lastEnd = now
+	if now - info.minuteStart >= 60 then
+		info.minuteStart, info.minuteCoins = now, 0
+	end
+	local coins = Progression.TrickCoins(info.combo, T.Coins, T.PerCombo, T.MaxCoins, info.minuteCoins, T.MaxCoinsPerMinute)
+	info.minuteCoins += coins
+	DataService.Trick(player, coins, info.combo)
+	if kiteEvents then
+		kiteEvents:FireClient(player, "Trick", info.combo, coins)
+		if info.combo >= T.ComboAnnounceFrom and info.combo % T.ComboAnnounceFrom == 0 then
+			kiteEvents:FireAllClients("TrickCombo", player.UserId, info.combo)
+		end
+	end
+end
+
+local function startTrick(player: Player)
+	local state = kites[player]
+	local T = Config.Tricks
+	if not state or state.crashed or state.trickStart then
+		return
+	end
+	local info = trickInfo(player)
+	local now = os.clock()
+	if now < info.nextAllowed then
+		return
+	end
+	if state.kite.Position.Y - state.grip.WorldPosition.Y < T.MinHeight then
+		if kiteEvents then
+			kiteEvents:FireClient(player, "TrickLow")
+		end
+		return
+	end
+	info.nextAllowed = now + T.Cooldown
+	state.trickStart = now
+end
+
 local function stepKite(player: Player, state: KiteState)
 	if state.crashed then
 		return
@@ -553,6 +609,9 @@ local function stepKite(player: Player, state: KiteState)
 			if os.clock() - state.launchedAt < LA.BoostTime then
 				lift *= LA.BoostLiftMultiplier
 			end
+			if state.trickStart then
+				lift *= Config.Tricks.LiftFactor -- E15-2 a loop costs lift
+			end
 			accel += liftDir.Unit * lift
 		end
 		accel += flow * (K.DragCoefficient * q)
@@ -575,7 +634,18 @@ local function stepKite(player: Player, state: KiteState)
 	state.force.Force = accel * kite.AssemblyMass
 	-- Face upwind, pitched back by the angle of attack, banked when steering, rolled into a diamond.
 	local bank = CFrame.Angles(0, 0, -state.steer * math.rad(Config.Steer.BankDeg))
-	state.align.CFrame = CFrame.lookAt(pos, pos - faceDir) * AOA * bank * ROLL
+	local spin = CFrame.identity
+	local started = state.trickStart
+	if started then -- E15-2: one full loop over Config.Tricks.Seconds
+		local t = (os.clock() - started) / Config.Tricks.Seconds
+		if t >= 1 then
+			state.trickStart = nil
+			finishTrick(player)
+		else
+			spin = CFrame.Angles(-t * 2 * math.pi, 0, 0)
+		end
+	end
+	state.align.CFrame = CFrame.lookAt(pos, pos - faceDir) * spin * AOA * bank * ROLL
 
 	local length = math.floor(rope.Length + 0.5)
 	if length ~= state.lastLength then
@@ -815,6 +885,8 @@ local function onInput(player: Player, action: unknown, value: unknown)
 		launch(player)
 	elseif action == "Land" then
 		removeKite(player, "Idle")
+	elseif action == "Trick" then
+		startTrick(player)
 	end
 end
 
@@ -835,6 +907,7 @@ function KiteService.Start()
 		onPlayerAdded(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		tricks[player] = nil
 		removeKite(player, "Idle")
 		buckets[player] = nil
 		cooldownUntil[player] = nil

@@ -216,6 +216,9 @@ end
 do
 	local Progression = require("../src/shared/Progression")
 	local R = { From = 2, PerCut = 10, MaxBonus = 60 }
+	check("trick coins", Progression.TrickCoins(1, 2, 1, 8, 0, 40) == 2 and Progression.TrickCoins(4, 2, 1, 8, 0, 40) == 5
+		and Progression.TrickCoins(30, 2, 1, 8, 0, 40) == 8)
+	check("trick coins capped per minute", Progression.TrickCoins(5, 2, 1, 8, 38, 40) == 2 and Progression.TrickCoins(5, 2, 1, 8, 45, 40) == 0)
 	check("cut streak bonus", Progression.CutStreakBonus(1, R) == 0 and Progression.CutStreakBonus(2, R) == 10
 		and Progression.CutStreakBonus(4, R) == 30 and Progression.CutStreakBonus(20, R) == 60)
 end

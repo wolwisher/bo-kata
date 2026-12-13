@@ -509,8 +509,24 @@ Config.CutStreak = {
 	AnnounceFrom = 3,
 }
 
+-- E15-2 kite tricks: LOOP spins the kite for Seconds and cuts its lift to LiftFactor, so a loop too
+-- low can crash it. A loop that ends safely pays coins; loops within ComboWindow of the last one build a
+-- combo. Coins per minute are capped so loops can't out-earn fighting.
+Config.Tricks = {
+	Seconds = 1.1,
+	Cooldown = 2.5,
+	MinHeight = 18, -- studs the kite must be above your hand to start a loop
+	LiftFactor = 0.45,
+	Coins = 2,
+	PerCombo = 1,
+	MaxCoins = 8,
+	ComboWindow = 6,
+	MaxCoinsPerMinute = 40,
+	ComboAnnounceFrom = 5, -- tell the server about long combos
+}
+
 -- E14-2 achievements: one-time rewards for lifetime milestones. Stat is a key of the saved Stats
--- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak, Charms) or LoginStreak (the daily streak, E14-1).
+-- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak, Charms, Tricks, BestCombo) or LoginStreak (the daily streak, E14-1).
 Config.Achievements = {
 	Order = {
 		"FirstCut", "SkySniper", "Ustaad",
@@ -519,6 +535,7 @@ Config.Achievements = {
 		"Tangled", "PechMaster",
 		"Breezy", "CloudWalker", "SkyLegend",
 		"Regular", "OnFire", "CharmChaser",
+		"LoopTheLoop", "Acrobat", "Showboat",
 	},
 	List = {
 		FirstCut = { Name = "Bo Kata!", Text = "Cut your first kite", Stat = "Cuts", Goal = 1, Coins = 50, Capsules = 0 },
@@ -536,6 +553,9 @@ Config.Achievements = {
 		Regular = { Name = "Regular", Text = "Reach a 7-day streak", Stat = "LoginStreak", Goal = 7, Coins = 300, Capsules = 0 },
 		OnFire = { Name = "On Fire", Text = "Cut 5 kites in a row", Stat = "BestCutStreak", Goal = 5, Coins = 400, Capsules = 1 },
 		CharmChaser = { Name = "Charm Chaser", Text = "Catch 50 sky charms", Stat = "Charms", Goal = 50, Coins = 300, Capsules = 1 },
+		LoopTheLoop = { Name = "Loop the Loop", Text = "Land your first kite loop", Stat = "Tricks", Goal = 1, Coins = 50, Capsules = 0 },
+		Acrobat = { Name = "Acrobat", Text = "Land 250 kite loops", Stat = "Tricks", Goal = 250, Coins = 400, Capsules = 0 },
+		Showboat = { Name = "Showboat", Text = "Reach a x10 loop combo", Stat = "BestCombo", Goal = 10, Coins = 300, Capsules = 1 },
 	},
 }
 
@@ -553,6 +573,7 @@ Config.UI = {
 	PullKeys = { Enum.KeyCode.F, Enum.KeyCode.ButtonR2 },
 	PullMouseButton = Enum.UserInputType.MouseButton1,
 	LaunchKeys = { Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+	TrickKeys = { Enum.KeyCode.R, Enum.KeyCode.DPadUp }, -- E15-2 loop
 	SteerLeftKeys = { Enum.KeyCode.Z, Enum.KeyCode.ButtonL1 },
 	SteerRightKeys = { Enum.KeyCode.C, Enum.KeyCode.ButtonR1 },
 	-- Dragging this many pixels sideways (on the PULL button, or with the mouse held) is full steer.

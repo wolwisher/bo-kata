@@ -4,6 +4,7 @@
 -- Phone: hold PULL, drag sideways on it to steer; tap LAUNCH.
 -- PC: hold left mouse (drag sideways to steer) or F to pull, Z/C to steer, E to launch/land.
 -- Gamepad: hold R2 to pull, L1/R1 to steer, X to launch/land.
+-- E15-2: 🌀 LOOP (R, gamepad D-pad up) asks for a kite loop while flying.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,7 @@ local player = Players.LocalPlayer
 local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD")
 local pullButton = hud:WaitForChild("Pull") :: TextButton
 local launchButton = hud:WaitForChild("Launch") :: TextButton
+local trickButton = hud:WaitForChild("Trick") :: TextButton
 local pressScale = pullButton:WaitForChild("PressScale") :: UIScale
 local pullColor = pullButton.BackgroundColor3
 local pullHeldColor = pullColor:Lerp(Color3.new(0, 0, 0), 0.35)
@@ -160,6 +162,8 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 		refreshSteer()
 	elseif table.find(UI.LaunchKeys, input.KeyCode) then
 		toggleLaunch()
+	elseif table.find(UI.TrickKeys, input.KeyCode) and kiteState() == "Flying" then
+		kiteInput:FireServer("Trick")
 	end
 end)
 
@@ -191,7 +195,18 @@ UserInputService.WindowFocusReleased:Connect(clearAll)
 UserInputService.TextBoxFocused:Connect(clearAll)
 
 -- A kite that is not flying cannot be pulled or steered.
+local function refreshTrick()
+	trickButton.Visible = kiteState() == "Flying"
+end
+trickButton.Activated:Connect(function()
+	if kiteState() == "Flying" then
+		kiteInput:FireServer("Trick")
+	end
+end)
+refreshTrick()
+
 player:GetAttributeChangedSignal("KiteState"):Connect(function()
+	refreshTrick()
 	if kiteState() ~= "Flying" then
 		clearAll()
 	end

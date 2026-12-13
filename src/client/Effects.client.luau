@@ -205,6 +205,17 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 			end
 			showFeed(def.Icon .. " Sky charm!  " .. table.concat(parts, "  "))
 		end
+	elseif kind == "Trick" then -- E15-2 (combo, coins)
+		local combo, coins = tonumber(a) or 1, tonumber(b) or 0
+		showFeed("🌀 Loop!" .. (if combo >= 2 then "  x" .. combo .. " combo" else "") .. (if coins > 0 then "  +" .. coins .. " coins" else ""))
+	elseif kind == "TrickLow" then
+		showFeed("Too low to loop! Let your kite climb first.")
+	elseif kind == "TrickCombo" then -- (userId, combo)
+		if a ~= player.UserId then
+			showFeed("🌀 " .. nameOf(a) .. " is on a x" .. tostring(b) .. " loop combo!")
+		else
+			showBanner("🌀 x" .. tostring(b) .. " combo!", Color3.fromRGB(120, 210, 255))
+		end
 	elseif kind == "PassTier" then -- E14-6
 		showFeed("🎫 Patang Pass tier " .. tostring(a) .. "!  " .. tostring(b))
 	elseif kind == "SetDone" then -- E14-5

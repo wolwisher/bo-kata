@@ -452,6 +452,102 @@
    ]
   },
   {
+   "name": "Trick",
+   "className": "TextButton",
+   "properties": {
+    "AnchorPoint": {
+     "Vector2": [
+      1,
+      1
+     ]
+    },
+    "Position": {
+     "UDim2": [
+      [
+       1,
+       -186
+      ],
+      [
+       1,
+       -110
+      ]
+     ]
+    },
+    "Size": {
+     "UDim2": [
+      [
+       0,
+       80
+      ],
+      [
+       0,
+       80
+      ]
+     ]
+    },
+    "BackgroundColor3": [
+     0.45,
+     0.8,
+     1
+    ],
+    "Font": "GothamBold",
+    "Text": "\ud83c\udf00\nLOOP",
+    "TextScaled": true,
+    "TextColor3": [
+     0.08,
+     0.1,
+     0.16
+    ],
+    "Visible": false
+   },
+   "children": [
+    {
+     "name": "Corner",
+     "className": "UICorner",
+     "properties": {
+      "CornerRadius": {
+       "UDim": [
+        0.5,
+        0
+       ]
+      }
+     }
+    },
+    {
+     "name": "Stroke",
+     "className": "UIStroke",
+     "properties": {
+      "Thickness": 2,
+      "Color": [
+       0.08,
+       0.08,
+       0.12
+      ],
+      "Transparency": 0.3,
+      "ApplyStrokeMode": "Border"
+     }
+    },
+    {
+     "name": "Padding",
+     "className": "UIPadding",
+     "properties": {
+      "PaddingTop": {
+       "UDim": [
+        0.18,
+        0
+       ]
+      },
+      "PaddingBottom": {
+       "UDim": [
+        0.18,
+        0
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Pech",
    "className": "Frame",
    "properties": {

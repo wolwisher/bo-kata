@@ -138,6 +138,13 @@ function Progression.SetProgress(
 end
 
 -- E14-4: bonus coins for the Nth cut in a row.
+-- E15-2: coins for a landed loop at this combo (1 = a single loop), and how many of them still fit
+-- under the per-minute cap.
+function Progression.TrickCoins(combo: number, base: number, perCombo: number, max: number, earnedThisMinute: number, capPerMinute: number): number
+	local coins = math.min(max, base + perCombo * math.max(0, combo - 1))
+	return math.max(0, math.min(coins, capPerMinute - earnedThisMinute))
+end
+
 function Progression.CutStreakBonus(streak: number, rules: { From: number, PerCut: number, MaxBonus: number }): number
 	if streak < rules.From then
 		return 0

@@ -46,6 +46,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | Launch / land | LAUNCH button | E | X |
 | Pull (khech), release to let out (dheel) | hold PULL | hold left mouse or F | hold R2 |
 | Steer | drag sideways on PULL | Z / C, or drag with left mouse held | L1 / R1 |
+| Kite loop (E15-2) | 🌀 LOOP button while flying | R | D-pad up |
 | Grab a loose kite / ride a zip line | tap the prompt | G / Q | Y |
 | Shop / Kite Book | SHOP / KITE BOOK buttons | same | same |
 
@@ -95,6 +96,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E7-3 (first step)** Kite gifts: in the Kite Book tap 🎁 GIFT, pick a kite, then SEND it to anyone on the server. Up to 5 a day; both players need level 3; not the starter kite. All checked on the server. (A two-sided trade window is still to come.)
 - **E14-6** Patang Pass (🎫 on the HUD): a 4-week season. All XP you earn also fills 20 tiers that pay at once (coins, capsules on tiers 5/10/15) and tier 20 gives the Megh Malhar kite, which isn't in the shop, capsules or sets. Tune in `Config.Pass`.
 - **E15-1** Sky charms: glowing 🪙 / ⭐ / 🎁 pickups appear beside flying kites. Steer your kite through one first to take it (coins, XP, or rarely a capsule). The server checks kite positions. New achievement: Charm Chaser (50 charms). Tune in `Config.Charms`.
+- **E15-2** Kite loops: tap 🌀 LOOP while flying (R on PC) and your kite does a full loop. A loop that ends safely pays coins, and loops within 6 s of each other build a combo (x2, x3, ...) for more. A loop costs lift, so looping too low can crash you. Coins are capped per minute, and long combos are called out to the server. Three new achievements: Loop the Loop, Acrobat and Showboat.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

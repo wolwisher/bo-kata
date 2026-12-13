@@ -506,6 +506,21 @@ local function checkAchievements(player: Player, data: Data)
 	end
 end
 
+-- E15-2: a kite loop landed. Pays it, counts it (Tricks, BestCombo stats) and checks achievements.
+function DataService.Trick(player: Player, coins: number, combo: number)
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	data.Stats.Tricks = (data.Stats.Tricks or 0) + 1
+	data.Stats.BestCombo = math.max(data.Stats.BestCombo or 0, combo)
+	if coins > 0 then
+		DataService.AddCoins(player, coins, "Trick")
+	end
+	publish(player)
+	checkAchievements(player, data)
+end
+
 -- E15-1: a sky charm was caught. Pays it, counts it (Charms stat) and checks achievements.
 function DataService.CatchCharm(player: Player, coins: number, xp: number, capsules: number)
 	local data = dataOf(player)
