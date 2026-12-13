@@ -33,6 +33,9 @@ for path in glob.glob(os.path.join(ROOT, "src", "**", "*.luau"), recursive=True)
         created.add(m.group(1))
     for m in re.finditer(r'Instance\.new\("(\w+)"\)', text):
         created.add(m.group(1))
+    # Names created in a loop: for _, name in { "A", "B" } do ... .Name = name
+    for m in re.finditer(r'for _, name in \{([^}]*)\} do', text):
+        created.update(re.findall(r'"([^"]+)"', m.group(1)))
 
 missing = {n: f for n, f in used.items() if n not in names and n not in created and n not in STANDARD}
 for n, files in sorted(missing.items()):
