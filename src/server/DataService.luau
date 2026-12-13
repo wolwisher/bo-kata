@@ -29,6 +29,7 @@ export type Data = {
 	Quests: { Day: number, List: { QuestState } },
 	TutorialDone: boolean,
 	Firsts: { [string]: boolean },
+	PurchaseIds: { string },
 }
 
 export type QuestState = { Id: string, Progress: number, Done: boolean }
@@ -47,6 +48,7 @@ local TEMPLATE: Data = {
 	Quests = { Day = -1, List = {} },
 	TutorialDone = false,
 	Firsts = {},
+	PurchaseIds = {},
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -170,6 +172,10 @@ function DataService.AddCoins(player: Player, amount: number, reason: string)
 	local data = dataOf(player)
 	if not data or amount == 0 then
 		return
+	end
+	-- E10-1: 2x Coins pass doubles gameplay coins (not purchased coins).
+	if amount > 0 and reason ~= "Purchase" and player:GetAttribute("Pass_DoubleCoins") == true then
+		amount *= Config.Monetization.CoinMultiplier
 	end
 	data.Coins = math.max(0, data.Coins + math.floor(amount))
 	publish(player)
@@ -384,6 +390,43 @@ function DataService.CompleteTutorial(player: Player, skipped: boolean)
 	if (data.Stats.Launches or 0) >= 1 then
 		DataService.AddCoins(player, Config.Tutorial.RewardCoins, "Tutorial")
 	end
+end
+
+--------------------------------------------------------------------------------
+-- Developer product receipts, E10-2
+--------------------------------------------------------------------------------
+
+-- Grant a purchase exactly once and report true only after the grant is saved, so
+-- ProcessReceipt can safely answer PurchaseGranted. Returns false to make Roblox retry later.
+function DataService.HandlePurchase(player: Player, purchaseId: string, grant: () -> ()): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local data = profile.Data :: Data
+	if not table.find(data.PurchaseIds, purchaseId) then
+		grant()
+		table.insert(data.PurchaseIds, purchaseId)
+		while #data.PurchaseIds > Config.Monetization.ReceiptHistory do
+			table.remove(data.PurchaseIds, 1)
+		end
+	end
+	local function saved(): boolean
+		local last = profile.LastSavedData
+		return last ~= nil and typeof(last.PurchaseIds) == "table" and table.find(last.PurchaseIds, purchaseId) ~= nil
+	end
+	if saved() then
+		return true
+	end
+	profile:Save()
+	local deadline = os.clock() + Config.Monetization.SaveWaitSeconds
+	while os.clock() < deadline and profile:IsActive() do
+		if saved() then
+			return true
+		end
+		task.wait(0.5)
+	end
+	return saved()
 end
 
 --------------------------------------------------------------------------------

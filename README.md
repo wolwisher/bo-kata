@@ -17,6 +17,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `ServerScriptService.Server.ShopService` | `src/server/ShopService.luau` | Server-checked buying and equipping |
 | `ServerScriptService.Server.TutorialService` | `src/server/TutorialService.luau` | Records tutorial funnel steps and completion |
 | `ServerScriptService.Server.Analytics` | `src/server/Analytics.luau` | Creator Hub analytics events (funnel, custom, economy) |
+| `ServerScriptService.Server.MonetizationService` | `src/server/MonetizationService.luau` | Game passes and developer products (ProcessReceipt) |
 | `ServerScriptService.Server.Vendor.ProfileStore` | `src/server/Vendor/ProfileStore.luau` | ProfileStore (Apache 2.0, see `third_party/`) |
 | `ReplicatedStorage.Shared.Config` | `src/shared/Config.luau` | Every tunable number |
 | `ReplicatedStorage.Shared.Geometry` | `src/shared/Geometry.luau` | Segment-to-segment distance (unit-tested) |
@@ -73,6 +74,9 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E11-2** `tools/check_ui.py` checks every button is at least 44 px on a 667×375 phone screen.
 - **E12-1** Coins, kites, XP and quests only change on the server; clients send intent and read attributes.
 - **E12-2** Analytics: onboarding funnel (tutorial steps), custom events (TutorialDone, TutorialSkipped, FirstCut, FirstLoot, FirstPurchase, LevelUp), coin economy sources/sinks.
+- **E10-1** Game passes checked on join and when bought: 2x Coins (gameplay coins), VIP Rooftop (tallest free roof, gold string). Extra Kite Slots waits for a slot system.
+- **E10-2** Developer products granted only in `ProcessReceipt`, once per purchase id, and confirmed only after the save: coin packs and Instant Relaunch + Storm Dor for one round.
+- Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 
 ## Server authority

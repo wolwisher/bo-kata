@@ -1,10 +1,10 @@
 # Progress and project memory
 
 ## Status (2026-12-13)
-- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2, E8-1, E8-2, E11-1, E11-2, E12-1, E12-2.
+- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2, E8-1, E8-2, E11-1, E11-2, E12-1, E12-2, E10-1, E10-2 (code; needs IDs).
 - Not yet verified in a live Studio play session (built, type-checked, unit-tested and simulated offline only).
-- Next up (PLAN.md week 7): E10-1 game passes, E10-2 developer products. Need real pass/product IDs from Creator Hub
-  (the owner must create them); code will read IDs from Config and do nothing while they are 0.
+- Next up: v1.1 stories (week 8): E9-1 Aandhi storm rounds, E7-2 duels, E8-3 leaderboards, E9-2 Basant night, E5-3 capsules.
+- Owner's tasks are listed in docs/LAUNCH_CHECKLIST.md (IDs, publish, store page, maturity form).
 - Not code (owner's tasks): E13-1 icon/thumbnails/trailer, E13-2 clips, publishing steps, maturity questionnaire.
 
 ## Open items
@@ -34,6 +34,9 @@
 - Quests: deterministic pick per (UserId, UTC day) with a Park–Miller generator, so a rejoin shows the same 3.
 - Tutorial progress detection reads local-only attributes LocalPulling / LocalSteer set by KiteInput (not trusted,
   only used to advance tutorial text).
+- Monetization: receipts follow the ProfileStore pattern (PurchaseIds history of 50 in data; PurchaseGranted only
+  once LastSavedData contains the id). Normal players fill the lowest roofs first so VIPs get the tallest free roof.
+  Storm Dor (Sharpness 1.5, Health 140) is a one-round string via the TempString attribute, cleared when that kite ends.
 - Decor is left out of the shop until E6-2 (placement) exists.
 - ProfileStore's file reports strict-mode type warnings in luau-lsp (upstream typing); own code is analysed with Vendor ignored.
 - Cut sound uses the built-in rbxasset://sounds/swordslash.wav as a placeholder (Config.Effects.CutSoundId).

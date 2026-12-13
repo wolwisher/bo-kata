@@ -38,8 +38,8 @@ end
 
 local function buyString(player: Player, id: string): Result
 	local dor = Config.Strings.List[id]
-	if not dor then
-		return fail("Unknown string")
+	if not dor or dor.NotForSale then
+		return fail("This string isn't sold in the shop")
 	end
 	if DataService.OwnsString(player, id) then
 		return fail("You already own this string")

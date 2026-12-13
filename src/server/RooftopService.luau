@@ -80,14 +80,26 @@ local function moveToRoof(player: Player, character: Model)
 	character:PivotTo(CFrame.lookAt(spot, Vector3.new(top.X, spot.Y, top.Z)))
 end
 
-local function assign(player: Player)
-	local roofs = roofsById()
+-- Roof ids sorted by height. Normal players fill the lowest roofs first, so the tallest
+-- stay free for VIP Rooftop pass holders (E10-1).
+local function idsByHeight(roofs: { [number]: BasePart }, tallestFirst: boolean): { number }
 	local ids = {}
 	for id in roofs do
 		table.insert(ids, id)
 	end
-	table.sort(ids)
-	for _, id in ids do
+	table.sort(ids, function(a, b)
+		local ha, hb = roofs[a].Position.Y, roofs[b].Position.Y
+		if ha == hb then
+			return a < b
+		end
+		return if tallestFirst then ha > hb else ha < hb
+	end)
+	return ids
+end
+
+local function assign(player: Player)
+	local roofs = roofsById()
+	for _, id in idsByHeight(roofs, false) do
 		if not owners[id] then
 			owners[id] = player
 			player:SetAttribute("RooftopId", id)
@@ -108,6 +120,29 @@ local function release(player: Player)
 				roof:SetAttribute("OwnerUserId", nil)
 				setSign(roof, nil)
 			end
+		end
+	end
+end
+
+-- VIP Rooftop pass: move to the tallest free roof if it is taller than the current one.
+function RooftopService.UpgradeToVIP(player: Player)
+	local roofs = roofsById()
+	local currentId = player:GetAttribute("RooftopId")
+	local current = if typeof(currentId) == "number" then roofs[currentId] else nil
+	for _, id in idsByHeight(roofs, true) do
+		if not owners[id] then
+			if current and roofs[id].Position.Y <= current.Position.Y then
+				return
+			end
+			release(player)
+			owners[id] = player
+			player:SetAttribute("RooftopId", id)
+			roofs[id]:SetAttribute("OwnerUserId", player.UserId)
+			setSign(roofs[id], player)
+			if player.Character then
+				task.spawn(moveToRoof, player, player.Character)
+			end
+			return
 		end
 	end
 end

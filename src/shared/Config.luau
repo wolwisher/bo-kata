@@ -125,7 +125,9 @@ Config.Strings = {
 		PlainDor = { DisplayName = "Plain Dor", Sharpness = 1.0, Health = 100, Color = Color3.fromRGB(245, 245, 235), Price = 0, Level = 1 },
 		MangoDor = { DisplayName = "Mango Dor", Sharpness = 1.15, Health = 110, Color = Color3.fromRGB(255, 190, 40), Price = 400, Level = 3 },
 		ThunderDor = { DisplayName = "Thunder Dor", Sharpness = 1.3, Health = 125, Color = Color3.fromRGB(120, 170, 255), Price = 1200, Level = 6 },
-	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3, Price: number, Level: number } },
+		-- One-round string from the Instant Relaunch developer product; never sold for coins.
+		StormDor = { DisplayName = "Storm Dor", Sharpness = 1.5, Health = 140, Color = Color3.fromRGB(170, 120, 255), Price = 0, Level = 1, NotForSale = true },
+	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3, Price: number, Level: number, NotForSale: boolean? } },
 	Order = { "PlainDor", "MangoDor", "ThunderDor" },
 }
 
@@ -213,6 +215,30 @@ Config.Tutorial = {
 	RewardCoins = 50,
 	InfoStepSeconds = 7, -- how long the read-only steps stay up
 	PullSecondsNeeded = 1.5,
+}
+
+-- Monetization, E10-1 / E10-2. Create the passes and products in Creator Hub → Monetization,
+-- then paste their IDs here. Anything with Id = 0 is switched off and hidden.
+Config.Monetization = {
+	Passes = {
+		DoubleCoins = { Id = 0, DisplayName = "2x Coins", Robux = 199, Description = "Double coins from flying, cuts, loots and quests" },
+		VIPRooftop = { Id = 0, DisplayName = "VIP Rooftop", Robux = 299, Description = "The tallest rooftop and a gold string" },
+		-- Kites are unlimited for now, so this pass has nothing to unlock yet. Keep Id = 0 until slots exist.
+		ExtraKiteSlots = { Id = 0, DisplayName = "Extra Kite Slots", Robux = 99, Description = "More kite slots" },
+	} :: { [string]: { Id: number, DisplayName: string, Robux: number, Description: string } },
+	PassOrder = { "DoubleCoins", "VIPRooftop", "ExtraKiteSlots" },
+	Products = {
+		CoinsSmall = { Id = 0, DisplayName = "Coin Pouch", Robux = 49, Coins = 500 },
+		CoinsMedium = { Id = 0, DisplayName = "Coin Bag", Robux = 199, Coins = 2500 },
+		CoinsLarge = { Id = 0, DisplayName = "Coin Chest", Robux = 499, Coins = 7000 },
+		InstantRelaunch = { Id = 0, DisplayName = "Instant Relaunch + Storm Dor", Robux = 25, Coins = 0 },
+	} :: { [string]: { Id: number, DisplayName: string, Robux: number, Coins: number } },
+	ProductOrder = { "CoinsSmall", "CoinsMedium", "CoinsLarge", "InstantRelaunch" },
+	CoinMultiplier = 2, -- for DoubleCoins (gameplay coins only, not purchased coins)
+	VIPStringColor = Color3.fromRGB(255, 205, 50),
+	OneRoundString = "StormDor",
+	ReceiptHistory = 50, -- purchase ids remembered per player to never grant twice
+	SaveWaitSeconds = 10, -- how long ProcessReceipt waits for the save before retrying later
 }
 
 -- Saving, E4-3 (ProfileStore). Saves on leave and every AutoSaveSeconds.

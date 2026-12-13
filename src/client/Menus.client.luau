@@ -3,6 +3,7 @@
 -- Display and requests only: every purchase or equip is decided by ShopService on the server.
 
 local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -136,6 +137,29 @@ local function refreshShop()
 			end)
 		end
 	end
+	-- Robux items (E10): only those with a real Id in Config.Monetization are shown.
+	local robuxColor = Color3.fromRGB(0, 176, 111)
+	for _, name in Config.Monetization.PassOrder do
+		local pass = Config.Monetization.Passes[name]
+		if pass.Id ~= 0 then
+			order += 1
+			local owned = player:GetAttribute("Pass_" .. name) == true
+			addShopRow(order, robuxColor, pass.DisplayName, pass.Description, if owned then "OWNED" else "R$ " .. pass.Robux, not owned, function()
+				MarketplaceService:PromptGamePassPurchase(player, pass.Id)
+			end)
+		end
+	end
+	for _, name in Config.Monetization.ProductOrder do
+		local product = Config.Monetization.Products[name]
+		if product.Id ~= 0 then
+			order += 1
+			local detail = if product.Coins > 0 then product.Coins .. " coins" else "Relaunch now with Storm Dor for one round"
+			addShopRow(order, robuxColor, product.DisplayName, detail, "R$ " .. product.Robux, true, function()
+				MarketplaceService:PromptProductPurchase(player, product.Id)
+			end)
+		end
+	end
+
 	for _, id in Config.Kites.Order do
 		local kite = Config.Kites.List[id]
 		local price = kite.Price
@@ -237,7 +261,7 @@ local function refreshCoins()
 	coinsLabel.Text = "Coins " .. coins()
 end
 
-for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId", "Level" } do
+for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId", "Level", "Pass_DoubleCoins", "Pass_VIPRooftop" } do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		refreshCoins()
 		refreshShop()

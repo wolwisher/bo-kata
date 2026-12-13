@@ -36,6 +36,7 @@ type KiteState = {
 	force: VectorForce,
 	align: AlignOrientation,
 	kiteId: string,
+	usesTempString: boolean,
 	flightTime: number,
 	pulling: boolean,
 	steer: number,
@@ -170,6 +171,11 @@ local function allowInput(player: Player): boolean
 end
 
 local function stringStatsFor(player: Player)
+	-- A one-round string (Instant Relaunch product) beats the equipped one.
+	local temp = player:GetAttribute("TempString")
+	if typeof(temp) == "string" and Config.Strings.List[temp] then
+		return Config.Strings.List[temp]
+	end
 	local id = player:GetAttribute("StringId")
 	local list = Config.Strings.List
 	return (if typeof(id) == "string" then list[id] else nil) or list[Config.Strings.Default]
@@ -266,6 +272,10 @@ local function detach(player: Player, keepKite: boolean): KiteState?
 		connection:Disconnect()
 	end
 	state.spool:Destroy()
+	-- The one-round string lasts for the kite it was launched with.
+	if state.usesTempString and player.Parent then
+		player:SetAttribute("TempString", nil)
+	end
 	if not keepKite then
 		state.kite:Destroy()
 	end
@@ -409,7 +419,12 @@ local function launch(player: Player)
 	beam.Attachment1 = bridle
 	beam.Width0 = L.Width
 	beam.Width1 = L.Width
-	beam.Color = ColorSequence.new(stringStatsFor(player).Color)
+	local usesTempString = typeof(player:GetAttribute("TempString")) == "string"
+	local stringColor = stringStatsFor(player).Color
+	if not usesTempString and player:GetAttribute("Pass_VIPRooftop") == true then
+		stringColor = Config.Monetization.VIPStringColor -- VIP gold string
+	end
+	beam.Color = ColorSequence.new(stringColor)
 	beam.FaceCamera = true
 	beam.Segments = L.Segments
 	beam.LightInfluence = 1
@@ -429,6 +444,7 @@ local function launch(player: Player)
 		force = force,
 		align = align,
 		kiteId = kiteId,
+		usesTempString = usesTempString,
 		flightTime = 0,
 		pulling = false,
 		steer = 0,
@@ -645,6 +661,15 @@ end
 function KiteService.IsPulling(player: Player): boolean
 	local state = kites[player]
 	return state ~= nil and state.pulling
+end
+
+-- Instant Relaunch product: launch again right away.
+function KiteService.ClearCooldown(player: Player)
+	cooldownUntil[player] = nil
+	local state = player:GetAttribute("KiteState")
+	if not kites[player] and (state == "Cut" or state == "Crashed") then
+		player:SetAttribute("KiteState", "Idle")
+	end
 end
 
 function KiteService.GetStringStats(player: Player)
