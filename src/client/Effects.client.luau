@@ -87,7 +87,7 @@ local function showFeed(text: string)
 end
 
 local function playCutSound(position: Vector3?)
-	if FX.CutSoundId == "" then
+	if FX.CutSoundId == "" or player:GetAttribute("Set_Sounds") == false then -- E11-3 setting
 		return
 	end
 	local sound = Instance.new("Sound")
@@ -119,7 +119,7 @@ end
 RunService:BindToRenderStep("BoKataShake", Enum.RenderPriority.Camera.Value + 1, function()
 	local remaining = shakeUntil - os.clock()
 	local camera = workspace.CurrentCamera
-	if remaining <= 0 or not camera then
+	if remaining <= 0 or not camera or player:GetAttribute("Set_Shake") == false then -- E11-3 setting
 		return
 	end
 	local strength = FX.ShakeMagnitude * (remaining / FX.ShakeTime)

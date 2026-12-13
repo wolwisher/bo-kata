@@ -420,6 +420,19 @@ Config.Effects = {
 	ShakeMagnitude = 0.6,
 }
 
+-- E11-3 settings, saved per player. Defaults are all on. Music plays Config.Music.Id (0 = no music yet).
+Config.Settings = {
+	Order = { "Music", "Sounds", "Shake", "Effects" },
+	Defaults = { Music = true, Sounds = true, Shake = true, Effects = true } :: { [string]: boolean },
+	Labels = {
+		Music = "Music",
+		Sounds = "Sound effects",
+		Shake = "Camera shake",
+		Effects = "Kite trails and glow",
+	} :: { [string]: string },
+}
+Config.Music = { Id = 0, Volume = 0.3 } -- paste a Creator Store audio id (number) for background music
+
 Config.Network = {
 	-- Token bucket for client input: refill rate per second and burst size.
 	InputRatePerSecond = 30,

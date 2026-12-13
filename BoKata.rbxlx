@@ -82,22 +82,27 @@
           <string name="Name">KiteInput</string>
         </Properties>
       </Item>
-      <Item class="RemoteFunction" referent="12">
+      <Item class="RemoteEvent" referent="12">
+        <Properties>
+          <string name="Name">SettingsRequest</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="13">
         <Properties>
           <string name="Name">ShopRequest</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="13">
+      <Item class="RemoteEvent" referent="14">
         <Properties>
           <string name="Name">TutorialEvent</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="14">
+    <Item class="Folder" referent="15">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -522,6 +527,19 @@ Config.Effects = {
 	ShakeMagnitude = 0.6,
 }
 
+-- E11-3 settings, saved per player. Defaults are all on. Music plays Config.Music.Id (0 = no music yet).
+Config.Settings = {
+	Order = { "Music", "Sounds", "Shake", "Effects" },
+	Defaults = { Music = true, Sounds = true, Shake = true, Effects = true } :: { [string]: boolean },
+	Labels = {
+		Music = "Music",
+		Sounds = "Sound effects",
+		Shake = "Camera shake",
+		Effects = "Kite trails and glow",
+	} :: { [string]: string },
+}
+Config.Music = { Id = 0, Volume = 0.3 } -- paste a Creator Store audio id (number) for background music
+
 Config.Network = {
 	-- Token bucket for client input: refill rate per second and burst size.
 	InputRatePerSecond = 30,
@@ -553,7 +571,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">DecorGrid</string>
           <string name="Source"><![CDATA[--!strict
@@ -602,7 +620,7 @@ return DecorGrid
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Geometry</string>
           <string name="Source"><![CDATA[--!strict
@@ -666,7 +684,7 @@ return Geometry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Progression</string>
           <string name="Source"><![CDATA[--!strict
@@ -797,15 +815,15 @@ return Progression
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="19">
+  <Item class="ServerScriptService" referent="20">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="20">
+    <Item class="Folder" referent="21">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Analytics</string>
           <string name="Source"><![CDATA[--!strict
@@ -845,7 +863,7 @@ return Analytics
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">DataService</string>
           <string name="Source"><![CDATA[--!strict
@@ -887,6 +905,7 @@ export type Data = {
 	DecorOwned: { [string]: number }, -- E6-2 item id -> how many bought
 	Decor: { Placement }, -- E6-2 what is on the roof
 	FestivalDay: number, -- E10-4 UTC day of the last Festival Pass gift
+	Settings: { [string]: boolean }, -- E11-3
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -914,6 +933,7 @@ local TEMPLATE: Data = {
 	DecorOwned = {},
 	Decor = {},
 	FestivalDay = -1,
+	Settings = {},
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -970,6 +990,10 @@ local function publish(player: Player)
 		end
 	end
 	player:SetAttribute("Quests", HttpService:JSONEncode(quests))
+	for _, key in Config.Settings.Order do -- E11-3: Set_<key>, read by the clients
+		local value = data.Settings[key]
+		player:SetAttribute("Set_" .. key, if typeof(value) == "boolean" then value else Config.Settings.Defaults[key])
+	end
 end
 
 -- Fix anything a config change could have broken (removed kites/strings, bad numbers).
@@ -1007,6 +1031,15 @@ local function sanitize(data: Data)
 		data.Coins = 0
 	end
 	data.Coins = math.floor(data.Coins)
+	-- E11-3: only known settings, only true/false
+	if typeof(data.Settings) ~= "table" then
+		data.Settings = {}
+	end
+	for key, value in data.Settings do
+		if Config.Settings.Defaults[key] == nil or typeof(value) ~= "boolean" then
+			data.Settings[key] = nil
+		end
+	end
 	-- E6-2: keep only known items on valid, unique cells, never more placed than owned.
 	for id, count in data.DecorOwned do
 		if not Config.Decor.Items[id] or typeof(count) ~= "number" or count <= 0 then
@@ -1466,6 +1499,16 @@ function DataService.Start()
 	store = ProfileStore.New(Config.Data.StoreName, TEMPLATE)
 	kiteEvents = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("KiteEvents") :: RemoteEvent
 
+	-- E11-3 settings: ("key", true/false) from the settings menu
+	local settingsRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SettingsRequest") :: RemoteEvent
+	settingsRemote.OnServerEvent:Connect(function(player: Player, key: any, value: any)
+		local data = dataOf(player)
+		if data and typeof(key) == "string" and Config.Settings.Defaults[key] ~= nil and typeof(value) == "boolean" then
+			data.Settings[key] = value
+			publish(player)
+		end
+	end)
+
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
@@ -1492,7 +1535,7 @@ return DataService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">DecorService</string>
           <string name="Source"><![CDATA[--!strict
@@ -1796,7 +1839,7 @@ return DecorService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">DuelService</string>
           <string name="Source"><![CDATA[--!strict
@@ -2047,7 +2090,7 @@ return DuelService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">EventService</string>
           <string name="Source"><![CDATA[--!strict
@@ -2244,7 +2287,7 @@ return EventService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">KiteService</string>
           <string name="Source"><![CDATA[--!strict
@@ -3096,7 +3139,7 @@ return KiteService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">LeaderboardService</string>
           <string name="Source"><![CDATA[--!strict
@@ -3313,7 +3356,7 @@ return LeaderboardService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="28">
+      <Item class="Script" referent="29">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3353,7 +3396,7 @@ SelfTest.Start()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">MonetizationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -3558,7 +3601,7 @@ return MonetizationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">PechRules</string>
           <string name="Source"><![CDATA[--!strict
@@ -3634,7 +3677,7 @@ return PechRules
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">PechService</string>
           <string name="Source"><![CDATA[--!strict
@@ -3846,7 +3889,7 @@ return PechService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">RooftopService</string>
           <string name="Source"><![CDATA[--!strict
@@ -4073,7 +4116,7 @@ return RooftopService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">SelfTest</string>
           <string name="Source"><![CDATA[--!strict
@@ -4182,7 +4225,7 @@ return SelfTest
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">ShopService</string>
           <string name="Source"><![CDATA[--!strict
@@ -4322,7 +4365,7 @@ return ShopService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">TeamService</string>
           <string name="Source"><![CDATA[--!strict
@@ -4443,7 +4486,7 @@ return TeamService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">TutorialService</string>
           <string name="Source"><![CDATA[--!strict
@@ -4498,11 +4541,11 @@ return TutorialService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="37">
+      <Item class="Folder" referent="38">
         <Properties>
           <string name="Name">Vendor</string>
         </Properties>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">ProfileStore</string>
             <string name="Source">--[[
@@ -6751,7 +6794,7 @@ return ProfileStore</string>
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">WindService</string>
           <string name="Source"><![CDATA[--!strict
@@ -6936,41 +6979,41 @@ return WindService
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="40">
+  <Item class="ServerStorage" referent="41">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="41">
+    <Item class="Folder" referent="42">
       <Properties>
         <string name="Name">Debug</string>
       </Properties>
-      <Item class="BindableEvent" referent="42">
+      <Item class="BindableEvent" referent="43">
         <Properties>
           <string name="Name">ForceBasant</string>
         </Properties>
       </Item>
-      <Item class="BindableEvent" referent="43">
+      <Item class="BindableEvent" referent="44">
         <Properties>
           <string name="Name">ForceStorm</string>
         </Properties>
       </Item>
-      <Item class="BindableEvent" referent="44">
+      <Item class="BindableEvent" referent="45">
         <Properties>
           <string name="Name">ForceWindChange</string>
         </Properties>
       </Item>
-      <Item class="BindableEvent" referent="45">
+      <Item class="BindableEvent" referent="46">
         <Properties>
           <string name="Name">RunSelfTest</string>
         </Properties>
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="46">
+  <Item class="StarterGui" referent="47">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="47">
+    <Item class="ScreenGui" referent="48">
       <Properties>
         <string name="Name">Capsule</string>
         <int name="DisplayOrder">5</int>
@@ -6978,7 +7021,7 @@ return WindService
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="48">
+      <Item class="Frame" referent="49">
         <Properties>
           <string name="Name">Panel</string>
           <Vector2 name="AnchorPoint">
@@ -7004,7 +7047,7 @@ return WindService
             <YO>0</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="49">
+        <Item class="UICorner" referent="50">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -7013,7 +7056,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UISizeConstraint" referent="50">
+        <Item class="UISizeConstraint" referent="51">
           <Properties>
             <string name="Name">SizeLimit</string>
             <Vector2 name="MaxSize">
@@ -7022,7 +7065,7 @@ return WindService
             </Vector2>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="51">
+        <Item class="TextLabel" referent="52">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -7055,7 +7098,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="52">
+        <Item class="TextButton" referent="53">
           <Properties>
             <string name="Name">Close</string>
             <Vector2 name="AnchorPoint">
@@ -7094,7 +7137,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="53">
+          <Item class="UICorner" referent="54">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -7103,7 +7146,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="54">
+          <Item class="UIPadding" referent="55">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -7125,7 +7168,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="55">
+        <Item class="TextLabel" referent="56">
           <Properties>
             <string name="Name">Message</string>
             <float name="BackgroundTransparency">1</float>
@@ -7158,7 +7201,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="56">
+        <Item class="Frame" referent="57">
           <Properties>
             <string name="Name">Odds</string>
             <float name="BackgroundTransparency">1</float>
@@ -7175,7 +7218,7 @@ return WindService
               <YO>-100</YO>
             </UDim2>
           </Properties>
-          <Item class="UIListLayout" referent="57">
+          <Item class="UIListLayout" referent="58">
             <Properties>
               <string name="Name">Layout</string>
               <UDim name="Padding">
@@ -7186,7 +7229,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="58">
+        <Item class="TextLabel" referent="59">
           <Properties>
             <string name="Name">Template</string>
             <float name="BackgroundTransparency">1</float>
@@ -7214,7 +7257,7 @@ return WindService
             <bool name="Visible">false</bool>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="59">
+        <Item class="TextLabel" referent="60">
           <Properties>
             <string name="Name">Count</string>
             <float name="BackgroundTransparency">1</float>
@@ -7247,7 +7290,7 @@ return WindService
             <token name="TextXAlignment">2</token>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="60">
+        <Item class="TextLabel" referent="61">
           <Properties>
             <string name="Name">Result</string>
             <float name="BackgroundTransparency">1</float>
@@ -7280,7 +7323,7 @@ return WindService
             <token name="TextXAlignment">2</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="61">
+        <Item class="TextButton" referent="62">
           <Properties>
             <string name="Name">WatchAd</string>
             <Vector2 name="AnchorPoint">
@@ -7319,7 +7362,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="62">
+          <Item class="UICorner" referent="63">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -7328,7 +7371,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="63">
+          <Item class="UIPadding" referent="64">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -7350,7 +7393,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="64">
+        <Item class="TextButton" referent="65">
           <Properties>
             <string name="Name">Open</string>
             <Vector2 name="AnchorPoint">
@@ -7389,7 +7432,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="65">
+          <Item class="UICorner" referent="66">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -7398,7 +7441,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="66">
+          <Item class="UIPadding" referent="67">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -7422,7 +7465,7 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="67">
+    <Item class="ScreenGui" referent="68">
       <Properties>
         <string name="Name">Decor</string>
         <int name="DisplayOrder">5</int>
@@ -7430,7 +7473,7 @@ return WindService
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="68">
+      <Item class="Frame" referent="69">
         <Properties>
           <string name="Name">Panel</string>
           <Vector2 name="AnchorPoint">
@@ -7456,7 +7499,7 @@ return WindService
             <YO>0</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="69">
+        <Item class="UICorner" referent="70">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -7465,7 +7508,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UISizeConstraint" referent="70">
+        <Item class="UISizeConstraint" referent="71">
           <Properties>
             <string name="Name">SizeLimit</string>
             <Vector2 name="MaxSize">
@@ -7474,7 +7517,7 @@ return WindService
             </Vector2>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="71">
+        <Item class="TextLabel" referent="72">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -7507,7 +7550,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="72">
+        <Item class="TextButton" referent="73">
           <Properties>
             <string name="Name">Close</string>
             <Vector2 name="AnchorPoint">
@@ -7546,7 +7589,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="73">
+          <Item class="UICorner" referent="74">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -7555,7 +7598,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="74">
+          <Item class="UIPadding" referent="75">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -7577,7 +7620,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="75">
+        <Item class="TextLabel" referent="76">
           <Properties>
             <string name="Name">Message</string>
             <float name="BackgroundTransparency">1</float>
@@ -7610,7 +7653,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="ScrollingFrame" referent="76">
+        <Item class="ScrollingFrame" referent="77">
           <Properties>
             <string name="Name">List</string>
             <token name="AutomaticCanvasSize">2</token>
@@ -7636,7 +7679,7 @@ return WindService
               <YO>-96</YO>
             </UDim2>
           </Properties>
-          <Item class="UIListLayout" referent="77">
+          <Item class="UIListLayout" referent="78">
             <Properties>
               <string name="Name">Layout</string>
               <UDim name="Padding">
@@ -7647,7 +7690,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="Frame" referent="78">
+        <Item class="Frame" referent="79">
           <Properties>
             <string name="Name">Template</string>
             <Color3 name="BackgroundColor3">
@@ -7663,7 +7706,7 @@ return WindService
             </UDim2>
             <bool name="Visible">false</bool>
           </Properties>
-          <Item class="UICorner" referent="79">
+          <Item class="UICorner" referent="80">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -7672,7 +7715,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="80">
+          <Item class="Frame" referent="81">
             <Properties>
               <string name="Name">Swatch</string>
               <Color3 name="BackgroundColor3">
@@ -7693,7 +7736,7 @@ return WindService
                 <YO>44</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="81">
+            <Item class="UICorner" referent="82">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -7703,7 +7746,7 @@ return WindService
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="82">
+          <Item class="TextLabel" referent="83">
             <Properties>
               <string name="Name">ItemName</string>
               <float name="BackgroundTransparency">1</float>
@@ -7736,7 +7779,7 @@ return WindService
               <token name="TextXAlignment">0</token>
             </Properties>
           </Item>
-          <Item class="TextLabel" referent="83">
+          <Item class="TextLabel" referent="84">
             <Properties>
               <string name="Name">Detail</string>
               <float name="BackgroundTransparency">1</float>
@@ -7769,7 +7812,7 @@ return WindService
               <token name="TextXAlignment">0</token>
             </Properties>
           </Item>
-          <Item class="TextButton" referent="84">
+          <Item class="TextButton" referent="85">
             <Properties>
               <string name="Name">Action</string>
               <Vector2 name="AnchorPoint">
@@ -7808,7 +7851,7 @@ return WindService
               </Color3>
               <bool name="TextScaled">true</bool>
             </Properties>
-            <Item class="UICorner" referent="85">
+            <Item class="UICorner" referent="86">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -7817,7 +7860,7 @@ return WindService
                 </UDim>
               </Properties>
             </Item>
-            <Item class="UIPadding" referent="86">
+            <Item class="UIPadding" referent="87">
               <Properties>
                 <string name="Name">Padding</string>
                 <UDim name="PaddingBottom">
@@ -7839,7 +7882,7 @@ return WindService
               </Properties>
             </Item>
           </Item>
-          <Item class="TextButton" referent="87">
+          <Item class="TextButton" referent="88">
             <Properties>
               <string name="Name">Place</string>
               <Vector2 name="AnchorPoint">
@@ -7878,7 +7921,7 @@ return WindService
               </Color3>
               <bool name="TextScaled">true</bool>
             </Properties>
-            <Item class="UICorner" referent="88">
+            <Item class="UICorner" referent="89">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -7887,7 +7930,7 @@ return WindService
                 </UDim>
               </Properties>
             </Item>
-            <Item class="UIPadding" referent="89">
+            <Item class="UIPadding" referent="90">
               <Properties>
                 <string name="Name">Padding</string>
                 <UDim name="PaddingBottom">
@@ -7912,7 +7955,7 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="90">
+    <Item class="ScreenGui" referent="91">
       <Properties>
         <string name="Name">DecorHud</string>
         <int name="DisplayOrder">6</int>
@@ -7920,7 +7963,7 @@ return WindService
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="91">
+      <Item class="Frame" referent="92">
         <Properties>
           <string name="Name">Bar</string>
           <Vector2 name="AnchorPoint">
@@ -7947,7 +7990,7 @@ return WindService
           </UDim2>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UICorner" referent="92">
+        <Item class="UICorner" referent="93">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -7956,7 +7999,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="93">
+        <Item class="TextLabel" referent="94">
           <Properties>
             <string name="Name">Hint</string>
             <float name="BackgroundTransparency">1</float>
@@ -7989,7 +8032,7 @@ return WindService
             <token name="TextXAlignment">2</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="94">
+        <Item class="TextButton" referent="95">
           <Properties>
             <string name="Name">Rotate</string>
             <Vector2 name="AnchorPoint">
@@ -8028,7 +8071,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="95">
+          <Item class="UICorner" referent="96">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8037,7 +8080,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="96">
+          <Item class="UIPadding" referent="97">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -8059,7 +8102,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="97">
+        <Item class="TextButton" referent="98">
           <Properties>
             <string name="Name">Remove</string>
             <Vector2 name="AnchorPoint">
@@ -8098,7 +8141,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="98">
+          <Item class="UICorner" referent="99">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8107,7 +8150,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="99">
+          <Item class="UIPadding" referent="100">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -8129,7 +8172,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="100">
+        <Item class="TextButton" referent="101">
           <Properties>
             <string name="Name">Show</string>
             <Vector2 name="AnchorPoint">
@@ -8168,7 +8211,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="101">
+          <Item class="UICorner" referent="102">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8177,7 +8220,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="102">
+          <Item class="UIPadding" referent="103">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -8199,7 +8242,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="103">
+        <Item class="TextButton" referent="104">
           <Properties>
             <string name="Name">Done</string>
             <Vector2 name="AnchorPoint">
@@ -8238,7 +8281,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="104">
+          <Item class="UICorner" referent="105">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8247,7 +8290,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="105">
+          <Item class="UIPadding" referent="106">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -8271,7 +8314,7 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="106">
+    <Item class="ScreenGui" referent="107">
       <Properties>
         <string name="Name">Duel</string>
         <int name="DisplayOrder">5</int>
@@ -8279,7 +8322,7 @@ return WindService
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="107">
+      <Item class="Frame" referent="108">
         <Properties>
           <string name="Name">Panel</string>
           <Vector2 name="AnchorPoint">
@@ -8305,7 +8348,7 @@ return WindService
             <YO>0</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="108">
+        <Item class="UICorner" referent="109">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -8314,7 +8357,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UISizeConstraint" referent="109">
+        <Item class="UISizeConstraint" referent="110">
           <Properties>
             <string name="Name">SizeLimit</string>
             <Vector2 name="MaxSize">
@@ -8323,7 +8366,7 @@ return WindService
             </Vector2>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="110">
+        <Item class="TextLabel" referent="111">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -8356,7 +8399,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="111">
+        <Item class="TextButton" referent="112">
           <Properties>
             <string name="Name">Close</string>
             <Vector2 name="AnchorPoint">
@@ -8395,7 +8438,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="112">
+          <Item class="UICorner" referent="113">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8404,7 +8447,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="113">
+          <Item class="UIPadding" referent="114">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -8426,7 +8469,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="114">
+        <Item class="TextLabel" referent="115">
           <Properties>
             <string name="Name">Message</string>
             <float name="BackgroundTransparency">1</float>
@@ -8459,7 +8502,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="ScrollingFrame" referent="115">
+        <Item class="ScrollingFrame" referent="116">
           <Properties>
             <string name="Name">List</string>
             <token name="AutomaticCanvasSize">2</token>
@@ -8485,7 +8528,7 @@ return WindService
               <YO>-96</YO>
             </UDim2>
           </Properties>
-          <Item class="UIListLayout" referent="116">
+          <Item class="UIListLayout" referent="117">
             <Properties>
               <string name="Name">Layout</string>
               <UDim name="Padding">
@@ -8496,7 +8539,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="Frame" referent="117">
+        <Item class="Frame" referent="118">
           <Properties>
             <string name="Name">Template</string>
             <Color3 name="BackgroundColor3">
@@ -8512,7 +8555,7 @@ return WindService
             </UDim2>
             <bool name="Visible">false</bool>
           </Properties>
-          <Item class="UICorner" referent="118">
+          <Item class="UICorner" referent="119">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8521,7 +8564,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="TextLabel" referent="119">
+          <Item class="TextLabel" referent="120">
             <Properties>
               <string name="Name">ItemName</string>
               <float name="BackgroundTransparency">1</float>
@@ -8554,7 +8597,7 @@ return WindService
               <token name="TextXAlignment">0</token>
             </Properties>
           </Item>
-          <Item class="TextLabel" referent="120">
+          <Item class="TextLabel" referent="121">
             <Properties>
               <string name="Name">Detail</string>
               <float name="BackgroundTransparency">1</float>
@@ -8587,7 +8630,7 @@ return WindService
               <token name="TextXAlignment">0</token>
             </Properties>
           </Item>
-          <Item class="TextButton" referent="121">
+          <Item class="TextButton" referent="122">
             <Properties>
               <string name="Name">Action</string>
               <Vector2 name="AnchorPoint">
@@ -8626,7 +8669,7 @@ return WindService
               </Color3>
               <bool name="TextScaled">true</bool>
             </Properties>
-            <Item class="UICorner" referent="122">
+            <Item class="UICorner" referent="123">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -8635,7 +8678,7 @@ return WindService
                 </UDim>
               </Properties>
             </Item>
-            <Item class="UIPadding" referent="123">
+            <Item class="UIPadding" referent="124">
               <Properties>
                 <string name="Name">Padding</string>
                 <UDim name="PaddingBottom">
@@ -8660,7 +8703,7 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="124">
+    <Item class="ScreenGui" referent="125">
       <Properties>
         <string name="Name">DuelHud</string>
         <int name="DisplayOrder">6</int>
@@ -8668,7 +8711,7 @@ return WindService
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="125">
+      <Item class="Frame" referent="126">
         <Properties>
           <string name="Name">Invite</string>
           <Vector2 name="AnchorPoint">
@@ -8695,7 +8738,7 @@ return WindService
           </UDim2>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UICorner" referent="126">
+        <Item class="UICorner" referent="127">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -8704,7 +8747,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="127">
+        <Item class="TextLabel" referent="128">
           <Properties>
             <string name="Name">Text</string>
             <float name="BackgroundTransparency">1</float>
@@ -8737,7 +8780,7 @@ return WindService
             <token name="TextXAlignment">2</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="128">
+        <Item class="TextButton" referent="129">
           <Properties>
             <string name="Name">Accept</string>
             <Vector2 name="AnchorPoint">
@@ -8776,7 +8819,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="129">
+          <Item class="UICorner" referent="130">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8785,7 +8828,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="130">
+          <Item class="UIPadding" referent="131">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -8807,7 +8850,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="131">
+        <Item class="TextButton" referent="132">
           <Properties>
             <string name="Name">Decline</string>
             <Vector2 name="AnchorPoint">
@@ -8846,7 +8889,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="132">
+          <Item class="UICorner" referent="133">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -8855,7 +8898,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="133">
+          <Item class="UIPadding" referent="134">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -8878,7 +8921,7 @@ return WindService
           </Item>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="134">
+      <Item class="TextLabel" referent="135">
         <Properties>
           <string name="Name">Timer</string>
           <Vector2 name="AnchorPoint">
@@ -8921,7 +8964,7 @@ return WindService
           <bool name="Visible">false</bool>
         </Properties>
       </Item>
-      <Item class="TextButton" referent="135">
+      <Item class="TextButton" referent="136">
         <Properties>
           <string name="Name">Forfeit</string>
           <Vector2 name="AnchorPoint">
@@ -8961,7 +9004,7 @@ return WindService
           <bool name="TextScaled">true</bool>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UICorner" referent="136">
+        <Item class="UICorner" referent="137">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -8970,7 +9013,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="137">
+        <Item class="UIPadding" referent="138">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -8993,14 +9036,14 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="138">
+    <Item class="ScreenGui" referent="139">
       <Properties>
         <string name="Name">HUD</string>
         <token name="ScreenInsets">2</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="139">
+      <Item class="Frame" referent="140">
         <Properties>
           <string name="Name">Wind</string>
           <Vector2 name="AnchorPoint">
@@ -9026,7 +9069,7 @@ return WindService
             <YO>46</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="140">
+        <Item class="UICorner" referent="141">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9035,7 +9078,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="141">
+        <Item class="TextLabel" referent="142">
           <Properties>
             <string name="Name">Arrow</string>
             <Vector2 name="AnchorPoint">
@@ -9071,7 +9114,7 @@ return WindService
             <bool name="TextScaled">true</bool>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="142">
+        <Item class="TextLabel" referent="143">
           <Properties>
             <string name="Name">Label</string>
             <float name="BackgroundTransparency">1</float>
@@ -9105,7 +9148,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="143">
+      <Item class="TextLabel" referent="144">
         <Properties>
           <string name="Name">Status</string>
           <Vector2 name="AnchorPoint">
@@ -9145,7 +9188,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="144">
+        <Item class="UICorner" referent="145">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9154,7 +9197,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="145">
+        <Item class="UIPadding" referent="146">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -9176,7 +9219,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="146">
+      <Item class="TextButton" referent="147">
         <Properties>
           <string name="Name">Pull</string>
           <Vector2 name="AnchorPoint">
@@ -9216,7 +9259,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="147">
+        <Item class="UICorner" referent="148">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9225,7 +9268,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIStroke" referent="148">
+        <Item class="UIStroke" referent="149">
           <Properties>
             <string name="Name">Stroke</string>
             <token name="ApplyStrokeMode">1</token>
@@ -9238,7 +9281,7 @@ return WindService
             <float name="Transparency">0.3</float>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="149">
+        <Item class="UIPadding" referent="150">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -9259,14 +9302,14 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIScale" referent="150">
+        <Item class="UIScale" referent="151">
           <Properties>
             <string name="Name">PressScale</string>
             <float name="Scale">1</float>
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="151">
+      <Item class="TextButton" referent="152">
         <Properties>
           <string name="Name">Launch</string>
           <Vector2 name="AnchorPoint">
@@ -9305,7 +9348,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="152">
+        <Item class="UICorner" referent="153">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9314,7 +9357,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIStroke" referent="153">
+        <Item class="UIStroke" referent="154">
           <Properties>
             <string name="Name">Stroke</string>
             <token name="ApplyStrokeMode">1</token>
@@ -9327,7 +9370,7 @@ return WindService
             <float name="Transparency">0.3</float>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="154">
+        <Item class="UIPadding" referent="155">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -9341,7 +9384,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="Frame" referent="155">
+      <Item class="Frame" referent="156">
         <Properties>
           <string name="Name">Pech</string>
           <Vector2 name="AnchorPoint">
@@ -9368,7 +9411,7 @@ return WindService
           </UDim2>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UICorner" referent="156">
+        <Item class="UICorner" referent="157">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9377,7 +9420,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="157">
+        <Item class="TextLabel" referent="158">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -9409,7 +9452,7 @@ return WindService
             <bool name="TextScaled">true</bool>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="158">
+        <Item class="TextLabel" referent="159">
           <Properties>
             <string name="Name">YouLabel</string>
             <float name="BackgroundTransparency">1</float>
@@ -9442,7 +9485,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="159">
+        <Item class="Frame" referent="160">
           <Properties>
             <string name="Name">You</string>
             <Color3 name="BackgroundColor3">
@@ -9464,7 +9507,7 @@ return WindService
               <YO>14</YO>
             </UDim2>
           </Properties>
-          <Item class="UICorner" referent="160">
+          <Item class="UICorner" referent="161">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -9473,7 +9516,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="161">
+          <Item class="Frame" referent="162">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -9489,7 +9532,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="162">
+            <Item class="UICorner" referent="163">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -9500,7 +9543,7 @@ return WindService
             </Item>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="163">
+        <Item class="TextLabel" referent="164">
           <Properties>
             <string name="Name">RivalLabel</string>
             <float name="BackgroundTransparency">1</float>
@@ -9533,7 +9576,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="164">
+        <Item class="Frame" referent="165">
           <Properties>
             <string name="Name">Rival</string>
             <Color3 name="BackgroundColor3">
@@ -9555,7 +9598,7 @@ return WindService
               <YO>14</YO>
             </UDim2>
           </Properties>
-          <Item class="UICorner" referent="165">
+          <Item class="UICorner" referent="166">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -9564,7 +9607,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="166">
+          <Item class="Frame" referent="167">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -9580,7 +9623,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="167">
+            <Item class="UICorner" referent="168">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -9591,7 +9634,7 @@ return WindService
             </Item>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="168">
+        <Item class="TextLabel" referent="169">
           <Properties>
             <string name="Name">GripLabel</string>
             <float name="BackgroundTransparency">1</float>
@@ -9624,7 +9667,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="169">
+        <Item class="Frame" referent="170">
           <Properties>
             <string name="Name">Grip</string>
             <Color3 name="BackgroundColor3">
@@ -9646,7 +9689,7 @@ return WindService
               <YO>14</YO>
             </UDim2>
           </Properties>
-          <Item class="UICorner" referent="170">
+          <Item class="UICorner" referent="171">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -9655,7 +9698,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="171">
+          <Item class="Frame" referent="172">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -9671,7 +9714,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="172">
+            <Item class="UICorner" referent="173">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -9683,7 +9726,7 @@ return WindService
           </Item>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="173">
+      <Item class="TextLabel" referent="174">
         <Properties>
           <string name="Name">Banner</string>
           <Vector2 name="AnchorPoint">
@@ -9725,14 +9768,14 @@ return WindService
           <float name="TextStrokeTransparency">0</float>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UIScale" referent="174">
+        <Item class="UIScale" referent="175">
           <Properties>
             <string name="Name">PopScale</string>
             <float name="Scale">1</float>
           </Properties>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="175">
+      <Item class="TextLabel" referent="176">
         <Properties>
           <string name="Name">Feed</string>
           <Vector2 name="AnchorPoint">
@@ -9773,7 +9816,7 @@ return WindService
           <bool name="TextScaled">true</bool>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UICorner" referent="176">
+        <Item class="UICorner" referent="177">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9783,7 +9826,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="177">
+      <Item class="TextLabel" referent="178">
         <Properties>
           <string name="Name">Coins</string>
           <Color3 name="BackgroundColor3">
@@ -9819,7 +9862,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="178">
+        <Item class="UICorner" referent="179">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9828,7 +9871,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="179">
+        <Item class="UIPadding" referent="180">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -9850,7 +9893,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="180">
+      <Item class="TextButton" referent="181">
         <Properties>
           <string name="Name">ShopButton</string>
           <Color3 name="BackgroundColor3">
@@ -9885,7 +9928,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="181">
+        <Item class="UICorner" referent="182">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9894,7 +9937,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="182">
+        <Item class="UIPadding" referent="183">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -9908,7 +9951,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="183">
+      <Item class="TextButton" referent="184">
         <Properties>
           <string name="Name">BookButton</string>
           <Color3 name="BackgroundColor3">
@@ -9943,7 +9986,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="184">
+        <Item class="UICorner" referent="185">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -9952,7 +9995,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="185">
+        <Item class="UIPadding" referent="186">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -9966,7 +10009,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="186">
+      <Item class="TextLabel" referent="187">
         <Properties>
           <string name="Name">CoinPopup</string>
           <float name="BackgroundTransparency">1</float>
@@ -10000,7 +10043,7 @@ return WindService
           <bool name="Visible">false</bool>
         </Properties>
       </Item>
-      <Item class="Frame" referent="187">
+      <Item class="Frame" referent="188">
         <Properties>
           <string name="Name">Level</string>
           <Color3 name="BackgroundColor3">
@@ -10022,7 +10065,7 @@ return WindService
             <YO>26</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="188">
+        <Item class="UICorner" referent="189">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -10031,7 +10074,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="189">
+        <Item class="TextLabel" referent="190">
           <Properties>
             <string name="Name">Label</string>
             <float name="BackgroundTransparency">1</float>
@@ -10064,7 +10107,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="190">
+        <Item class="Frame" referent="191">
           <Properties>
             <string name="Name">Bar</string>
             <Color3 name="BackgroundColor3">
@@ -10086,7 +10129,7 @@ return WindService
               <YO>10</YO>
             </UDim2>
           </Properties>
-          <Item class="UICorner" referent="191">
+          <Item class="UICorner" referent="192">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -10095,7 +10138,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="192">
+          <Item class="Frame" referent="193">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -10111,7 +10154,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="193">
+            <Item class="UICorner" referent="194">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -10123,7 +10166,7 @@ return WindService
           </Item>
         </Item>
       </Item>
-      <Item class="Frame" referent="194">
+      <Item class="Frame" referent="195">
         <Properties>
           <string name="Name">Quests</string>
           <Color3 name="BackgroundColor3">
@@ -10145,7 +10188,7 @@ return WindService
             <YO>98</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="195">
+        <Item class="UICorner" referent="196">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -10154,7 +10197,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="196">
+        <Item class="TextLabel" referent="197">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -10187,7 +10230,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="197">
+        <Item class="TextLabel" referent="198">
           <Properties>
             <string name="Name">Q1</string>
             <float name="BackgroundTransparency">1</float>
@@ -10220,7 +10263,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="198">
+        <Item class="TextLabel" referent="199">
           <Properties>
             <string name="Name">Q2</string>
             <float name="BackgroundTransparency">1</float>
@@ -10253,7 +10296,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="199">
+        <Item class="TextLabel" referent="200">
           <Properties>
             <string name="Name">Q3</string>
             <float name="BackgroundTransparency">1</float>
@@ -10287,7 +10330,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="200">
+      <Item class="TextButton" referent="201">
         <Properties>
           <string name="Name">CapsuleButton</string>
           <Color3 name="BackgroundColor3">
@@ -10322,7 +10365,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="201">
+        <Item class="UICorner" referent="202">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -10331,7 +10374,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="202">
+        <Item class="UIPadding" referent="203">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -10345,7 +10388,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="Frame" referent="203">
+      <Item class="Frame" referent="204">
         <Properties>
           <string name="Name">Basant</string>
           <Vector2 name="AnchorPoint">
@@ -10371,7 +10414,7 @@ return WindService
             <YO>52</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="204">
+        <Item class="UICorner" referent="205">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -10380,7 +10423,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="205">
+        <Item class="TextLabel" referent="206">
           <Properties>
             <string name="Name">Label</string>
             <float name="BackgroundTransparency">1</float>
@@ -10413,7 +10456,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="206">
+        <Item class="Frame" referent="207">
           <Properties>
             <string name="Name">Bar</string>
             <Color3 name="BackgroundColor3">
@@ -10436,7 +10479,7 @@ return WindService
             </UDim2>
             <bool name="Visible">false</bool>
           </Properties>
-          <Item class="UICorner" referent="207">
+          <Item class="UICorner" referent="208">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -10445,7 +10488,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="208">
+          <Item class="Frame" referent="209">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -10461,7 +10504,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="209">
+            <Item class="UICorner" referent="210">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -10472,7 +10515,7 @@ return WindService
             </Item>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="210">
+        <Item class="TextLabel" referent="211">
           <Properties>
             <string name="Name">Sub</string>
             <float name="BackgroundTransparency">1</float>
@@ -10506,7 +10549,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="211">
+      <Item class="TextButton" referent="212">
         <Properties>
           <string name="Name">DuelButton</string>
           <Color3 name="BackgroundColor3">
@@ -10541,7 +10584,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="212">
+        <Item class="UICorner" referent="213">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -10550,7 +10593,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="213">
+        <Item class="UIPadding" referent="214">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -10564,7 +10607,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="214">
+      <Item class="TextButton" referent="215">
         <Properties>
           <string name="Name">DecorButton</string>
           <Vector2 name="AnchorPoint">
@@ -10603,7 +10646,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="215">
+        <Item class="UICorner" referent="216">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -10612,7 +10655,65 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="216">
+        <Item class="UIPadding" referent="217">
+          <Properties>
+            <string name="Name">Padding</string>
+            <UDim name="PaddingBottom">
+              <S>0.2</S>
+              <O>0</O>
+            </UDim>
+            <UDim name="PaddingTop">
+              <S>0.2</S>
+              <O>0</O>
+            </UDim>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="TextButton" referent="218">
+        <Properties>
+          <string name="Name">SettingsButton</string>
+          <Color3 name="BackgroundColor3">
+            <R>0.85</R>
+            <G>0.87</G>
+            <B>0.92</B>
+          </Color3>
+          <Font name="FontFace">
+            <Family>
+              <url>rbxasset://fonts/families/GothamSSm.json</url>
+            </Family>
+            <Weight>700</Weight>
+            <Style>Normal</Style>
+          </Font>
+          <UDim2 name="Position">
+            <XS>0</XS>
+            <XO>12</XO>
+            <YS>0</YS>
+            <YO>306</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0</XS>
+            <XO>48</XO>
+            <YS>0</YS>
+            <YO>48</YO>
+          </UDim2>
+          <string name="Text">⚙</string>
+          <Color3 name="TextColor3">
+            <R>0.1</R>
+            <G>0.1</G>
+            <B>0.1</B>
+          </Color3>
+          <bool name="TextScaled">true</bool>
+        </Properties>
+        <Item class="UICorner" referent="219">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0</S>
+              <O>10</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="UIPadding" referent="220">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -10627,7 +10728,7 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="217">
+    <Item class="ScreenGui" referent="221">
       <Properties>
         <string name="Name">KiteBook</string>
         <int name="DisplayOrder">5</int>
@@ -10635,7 +10736,7 @@ return WindService
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="218">
+      <Item class="Frame" referent="222">
         <Properties>
           <string name="Name">Panel</string>
           <Vector2 name="AnchorPoint">
@@ -10661,7 +10762,7 @@ return WindService
             <YO>0</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="219">
+        <Item class="UICorner" referent="223">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -10670,7 +10771,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UISizeConstraint" referent="220">
+        <Item class="UISizeConstraint" referent="224">
           <Properties>
             <string name="Name">SizeLimit</string>
             <Vector2 name="MaxSize">
@@ -10679,7 +10780,7 @@ return WindService
             </Vector2>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="221">
+        <Item class="TextLabel" referent="225">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -10712,7 +10813,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="222">
+        <Item class="TextButton" referent="226">
           <Properties>
             <string name="Name">Close</string>
             <Vector2 name="AnchorPoint">
@@ -10751,7 +10852,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="223">
+          <Item class="UICorner" referent="227">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -10760,7 +10861,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="224">
+          <Item class="UIPadding" referent="228">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -10782,7 +10883,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="225">
+        <Item class="TextLabel" referent="229">
           <Properties>
             <string name="Name">Message</string>
             <float name="BackgroundTransparency">1</float>
@@ -10815,7 +10916,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="ScrollingFrame" referent="226">
+        <Item class="ScrollingFrame" referent="230">
           <Properties>
             <string name="Name">Grid</string>
             <token name="AutomaticCanvasSize">2</token>
@@ -10841,7 +10942,7 @@ return WindService
               <YO>-96</YO>
             </UDim2>
           </Properties>
-          <Item class="UIGridLayout" referent="227">
+          <Item class="UIGridLayout" referent="231">
             <Properties>
               <string name="Name">Layout</string>
               <UDim2 name="CellPadding">
@@ -10861,7 +10962,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="228">
+        <Item class="TextButton" referent="232">
           <Properties>
             <string name="Name">Template</string>
             <bool name="AutoButtonColor">true</bool>
@@ -10873,7 +10974,7 @@ return WindService
             <string name="Text"></string>
             <bool name="Visible">false</bool>
           </Properties>
-          <Item class="UICorner" referent="229">
+          <Item class="UICorner" referent="233">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -10882,7 +10983,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="230">
+          <Item class="Frame" referent="234">
             <Properties>
               <string name="Name">Swatch</string>
               <Vector2 name="AnchorPoint">
@@ -10908,7 +11009,7 @@ return WindService
                 <YO>52</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="231">
+            <Item class="UICorner" referent="235">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -10918,7 +11019,7 @@ return WindService
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="232">
+          <Item class="TextLabel" referent="236">
             <Properties>
               <string name="Name">ItemName</string>
               <float name="BackgroundTransparency">1</float>
@@ -10951,7 +11052,7 @@ return WindService
               <token name="TextXAlignment">2</token>
             </Properties>
           </Item>
-          <Item class="TextLabel" referent="233">
+          <Item class="TextLabel" referent="237">
             <Properties>
               <string name="Name">Count</string>
               <float name="BackgroundTransparency">1</float>
@@ -10984,7 +11085,7 @@ return WindService
               <token name="TextXAlignment">2</token>
             </Properties>
           </Item>
-          <Item class="Frame" referent="234">
+          <Item class="Frame" referent="238">
             <Properties>
               <string name="Name">RarityBar</string>
               <Color3 name="BackgroundColor3">
@@ -11010,15 +11111,15 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="235">
+    <Item class="ScreenGui" referent="239">
       <Properties>
-        <string name="Name">Shop</string>
+        <string name="Name">Settings</string>
         <int name="DisplayOrder">5</int>
         <bool name="Enabled">false</bool>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="236">
+      <Item class="Frame" referent="240">
         <Properties>
           <string name="Name">Panel</string>
           <Vector2 name="AnchorPoint">
@@ -11044,7 +11145,7 @@ return WindService
             <YO>0</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="237">
+        <Item class="UICorner" referent="241">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -11053,7 +11154,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UISizeConstraint" referent="238">
+        <Item class="UISizeConstraint" referent="242">
           <Properties>
             <string name="Name">SizeLimit</string>
             <Vector2 name="MaxSize">
@@ -11062,7 +11163,7 @@ return WindService
             </Vector2>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="239">
+        <Item class="TextLabel" referent="243">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -11085,7 +11186,7 @@ return WindService
               <YS>0</YS>
               <YO>40</YO>
             </UDim2>
-            <string name="Text">Shop</string>
+            <string name="Text">Settings</string>
             <Color3 name="TextColor3">
               <R>1</R>
               <G>1</G>
@@ -11095,7 +11196,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="240">
+        <Item class="TextButton" referent="244">
           <Properties>
             <string name="Name">Close</string>
             <Vector2 name="AnchorPoint">
@@ -11134,7 +11235,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="241">
+          <Item class="UICorner" referent="245">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -11143,7 +11244,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="242">
+          <Item class="UIPadding" referent="246">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -11165,7 +11266,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="243">
+        <Item class="TextLabel" referent="247">
           <Properties>
             <string name="Name">Message</string>
             <float name="BackgroundTransparency">1</float>
@@ -11198,7 +11299,733 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="ScrollingFrame" referent="244">
+        <Item class="Frame" referent="248">
+          <Properties>
+            <string name="Name">Row1</string>
+            <Color3 name="BackgroundColor3">
+              <R>0.16</R>
+              <G>0.18</G>
+              <B>0.26</B>
+            </Color3>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>12</XO>
+              <YS>0</YS>
+              <YO>84</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-24</XO>
+              <YS>0</YS>
+              <YO>52</YO>
+            </UDim2>
+          </Properties>
+          <Item class="UICorner" referent="249">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>10</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="TextLabel" referent="250">
+            <Properties>
+              <string name="Name">Name</string>
+              <float name="BackgroundTransparency">1</float>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>0</XS>
+                <XO>12</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>-130</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">Setting</string>
+              <Color3 name="TextColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <token name="TextXAlignment">0</token>
+            </Properties>
+          </Item>
+          <Item class="TextButton" referent="251">
+            <Properties>
+              <string name="Name">Toggle</string>
+              <Vector2 name="AnchorPoint">
+                <X>1</X>
+                <Y>0.5</Y>
+              </Vector2>
+              <Color3 name="BackgroundColor3">
+                <R>0.45</R>
+                <G>0.9</G>
+                <B>0.55</B>
+              </Color3>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>1</XS>
+                <XO>-8</XO>
+                <YS>0.5</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0</XS>
+                <XO>100</XO>
+                <YS>0</YS>
+                <YO>44</YO>
+              </UDim2>
+              <string name="Text">ON</string>
+              <Color3 name="TextColor3">
+                <R>0.1</R>
+                <G>0.1</G>
+                <B>0.1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+            </Properties>
+            <Item class="UICorner" referent="252">
+              <Properties>
+                <string name="Name">Corner</string>
+                <UDim name="CornerRadius">
+                  <S>0</S>
+                  <O>10</O>
+                </UDim>
+              </Properties>
+            </Item>
+            <Item class="UIPadding" referent="253">
+              <Properties>
+                <string name="Name">Padding</string>
+                <UDim name="PaddingBottom">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+                <UDim name="PaddingLeft">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingRight">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingTop">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+        <Item class="Frame" referent="254">
+          <Properties>
+            <string name="Name">Row2</string>
+            <Color3 name="BackgroundColor3">
+              <R>0.16</R>
+              <G>0.18</G>
+              <B>0.26</B>
+            </Color3>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>12</XO>
+              <YS>0</YS>
+              <YO>144</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-24</XO>
+              <YS>0</YS>
+              <YO>52</YO>
+            </UDim2>
+          </Properties>
+          <Item class="UICorner" referent="255">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>10</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="TextLabel" referent="256">
+            <Properties>
+              <string name="Name">Name</string>
+              <float name="BackgroundTransparency">1</float>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>0</XS>
+                <XO>12</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>-130</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">Setting</string>
+              <Color3 name="TextColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <token name="TextXAlignment">0</token>
+            </Properties>
+          </Item>
+          <Item class="TextButton" referent="257">
+            <Properties>
+              <string name="Name">Toggle</string>
+              <Vector2 name="AnchorPoint">
+                <X>1</X>
+                <Y>0.5</Y>
+              </Vector2>
+              <Color3 name="BackgroundColor3">
+                <R>0.45</R>
+                <G>0.9</G>
+                <B>0.55</B>
+              </Color3>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>1</XS>
+                <XO>-8</XO>
+                <YS>0.5</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0</XS>
+                <XO>100</XO>
+                <YS>0</YS>
+                <YO>44</YO>
+              </UDim2>
+              <string name="Text">ON</string>
+              <Color3 name="TextColor3">
+                <R>0.1</R>
+                <G>0.1</G>
+                <B>0.1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+            </Properties>
+            <Item class="UICorner" referent="258">
+              <Properties>
+                <string name="Name">Corner</string>
+                <UDim name="CornerRadius">
+                  <S>0</S>
+                  <O>10</O>
+                </UDim>
+              </Properties>
+            </Item>
+            <Item class="UIPadding" referent="259">
+              <Properties>
+                <string name="Name">Padding</string>
+                <UDim name="PaddingBottom">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+                <UDim name="PaddingLeft">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingRight">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingTop">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+        <Item class="Frame" referent="260">
+          <Properties>
+            <string name="Name">Row3</string>
+            <Color3 name="BackgroundColor3">
+              <R>0.16</R>
+              <G>0.18</G>
+              <B>0.26</B>
+            </Color3>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>12</XO>
+              <YS>0</YS>
+              <YO>204</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-24</XO>
+              <YS>0</YS>
+              <YO>52</YO>
+            </UDim2>
+          </Properties>
+          <Item class="UICorner" referent="261">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>10</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="TextLabel" referent="262">
+            <Properties>
+              <string name="Name">Name</string>
+              <float name="BackgroundTransparency">1</float>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>0</XS>
+                <XO>12</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>-130</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">Setting</string>
+              <Color3 name="TextColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <token name="TextXAlignment">0</token>
+            </Properties>
+          </Item>
+          <Item class="TextButton" referent="263">
+            <Properties>
+              <string name="Name">Toggle</string>
+              <Vector2 name="AnchorPoint">
+                <X>1</X>
+                <Y>0.5</Y>
+              </Vector2>
+              <Color3 name="BackgroundColor3">
+                <R>0.45</R>
+                <G>0.9</G>
+                <B>0.55</B>
+              </Color3>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>1</XS>
+                <XO>-8</XO>
+                <YS>0.5</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0</XS>
+                <XO>100</XO>
+                <YS>0</YS>
+                <YO>44</YO>
+              </UDim2>
+              <string name="Text">ON</string>
+              <Color3 name="TextColor3">
+                <R>0.1</R>
+                <G>0.1</G>
+                <B>0.1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+            </Properties>
+            <Item class="UICorner" referent="264">
+              <Properties>
+                <string name="Name">Corner</string>
+                <UDim name="CornerRadius">
+                  <S>0</S>
+                  <O>10</O>
+                </UDim>
+              </Properties>
+            </Item>
+            <Item class="UIPadding" referent="265">
+              <Properties>
+                <string name="Name">Padding</string>
+                <UDim name="PaddingBottom">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+                <UDim name="PaddingLeft">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingRight">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingTop">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+        <Item class="Frame" referent="266">
+          <Properties>
+            <string name="Name">Row4</string>
+            <Color3 name="BackgroundColor3">
+              <R>0.16</R>
+              <G>0.18</G>
+              <B>0.26</B>
+            </Color3>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>12</XO>
+              <YS>0</YS>
+              <YO>264</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-24</XO>
+              <YS>0</YS>
+              <YO>52</YO>
+            </UDim2>
+          </Properties>
+          <Item class="UICorner" referent="267">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>10</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="TextLabel" referent="268">
+            <Properties>
+              <string name="Name">Name</string>
+              <float name="BackgroundTransparency">1</float>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>0</XS>
+                <XO>12</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>-130</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">Setting</string>
+              <Color3 name="TextColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <token name="TextXAlignment">0</token>
+            </Properties>
+          </Item>
+          <Item class="TextButton" referent="269">
+            <Properties>
+              <string name="Name">Toggle</string>
+              <Vector2 name="AnchorPoint">
+                <X>1</X>
+                <Y>0.5</Y>
+              </Vector2>
+              <Color3 name="BackgroundColor3">
+                <R>0.45</R>
+                <G>0.9</G>
+                <B>0.55</B>
+              </Color3>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>700</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>1</XS>
+                <XO>-8</XO>
+                <YS>0.5</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0</XS>
+                <XO>100</XO>
+                <YS>0</YS>
+                <YO>44</YO>
+              </UDim2>
+              <string name="Text">ON</string>
+              <Color3 name="TextColor3">
+                <R>0.1</R>
+                <G>0.1</G>
+                <B>0.1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+            </Properties>
+            <Item class="UICorner" referent="270">
+              <Properties>
+                <string name="Name">Corner</string>
+                <UDim name="CornerRadius">
+                  <S>0</S>
+                  <O>10</O>
+                </UDim>
+              </Properties>
+            </Item>
+            <Item class="UIPadding" referent="271">
+              <Properties>
+                <string name="Name">Padding</string>
+                <UDim name="PaddingBottom">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+                <UDim name="PaddingLeft">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingRight">
+                  <S>0</S>
+                  <O>6</O>
+                </UDim>
+                <UDim name="PaddingTop">
+                  <S>0.18</S>
+                  <O>0</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="ScreenGui" referent="272">
+      <Properties>
+        <string name="Name">Shop</string>
+        <int name="DisplayOrder">5</int>
+        <bool name="Enabled">false</bool>
+        <bool name="ResetOnSpawn">false</bool>
+        <token name="ZIndexBehavior">1</token>
+      </Properties>
+      <Item class="Frame" referent="273">
+        <Properties>
+          <string name="Name">Panel</string>
+          <Vector2 name="AnchorPoint">
+            <X>0.5</X>
+            <Y>0.5</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>0.1</R>
+            <G>0.12</G>
+            <B>0.18</B>
+          </Color3>
+          <float name="BackgroundTransparency">0.05</float>
+          <UDim2 name="Position">
+            <XS>0.5</XS>
+            <XO>0</XO>
+            <YS>0.5</YS>
+            <YO>0</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0.9</XS>
+            <XO>0</XO>
+            <YS>0.82</YS>
+            <YO>0</YO>
+          </UDim2>
+        </Properties>
+        <Item class="UICorner" referent="274">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0</S>
+              <O>16</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="UISizeConstraint" referent="275">
+          <Properties>
+            <string name="Name">SizeLimit</string>
+            <Vector2 name="MaxSize">
+              <X>720</X>
+              <Y>560</Y>
+            </Vector2>
+          </Properties>
+        </Item>
+        <Item class="TextLabel" referent="276">
+          <Properties>
+            <string name="Name">Title</string>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>900</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>16</XO>
+              <YS>0</YS>
+              <YO>10</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-96</XO>
+              <YS>0</YS>
+              <YO>40</YO>
+            </UDim2>
+            <string name="Text">Shop</string>
+            <Color3 name="TextColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+            <token name="TextXAlignment">0</token>
+          </Properties>
+        </Item>
+        <Item class="TextButton" referent="277">
+          <Properties>
+            <string name="Name">Close</string>
+            <Vector2 name="AnchorPoint">
+              <X>1</X>
+              <Y>0</Y>
+            </Vector2>
+            <Color3 name="BackgroundColor3">
+              <R>0.95</R>
+              <G>0.35</G>
+              <B>0.3</B>
+            </Color3>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>700</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>1</XS>
+              <XO>-10</XO>
+              <YS>0</YS>
+              <YO>8</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0</XS>
+              <XO>48</XO>
+              <YS>0</YS>
+              <YO>48</YO>
+            </UDim2>
+            <string name="Text">X</string>
+            <Color3 name="TextColor3">
+              <R>0.1</R>
+              <G>0.1</G>
+              <B>0.1</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+          </Properties>
+          <Item class="UICorner" referent="278">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>10</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="UIPadding" referent="279">
+            <Properties>
+              <string name="Name">Padding</string>
+              <UDim name="PaddingBottom">
+                <S>0.18</S>
+                <O>0</O>
+              </UDim>
+              <UDim name="PaddingLeft">
+                <S>0</S>
+                <O>6</O>
+              </UDim>
+              <UDim name="PaddingRight">
+                <S>0</S>
+                <O>6</O>
+              </UDim>
+              <UDim name="PaddingTop">
+                <S>0.18</S>
+                <O>0</O>
+              </UDim>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="TextLabel" referent="280">
+          <Properties>
+            <string name="Name">Message</string>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>500</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>16</XO>
+              <YS>0</YS>
+              <YO>54</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-32</XO>
+              <YS>0</YS>
+              <YO>24</YO>
+            </UDim2>
+            <string name="Text"></string>
+            <Color3 name="TextColor3">
+              <R>1</R>
+              <G>0.85</G>
+              <B>0.4</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+            <token name="TextXAlignment">0</token>
+          </Properties>
+        </Item>
+        <Item class="ScrollingFrame" referent="281">
           <Properties>
             <string name="Name">List</string>
             <token name="AutomaticCanvasSize">2</token>
@@ -11224,7 +12051,7 @@ return WindService
               <YO>-96</YO>
             </UDim2>
           </Properties>
-          <Item class="UIListLayout" referent="245">
+          <Item class="UIListLayout" referent="282">
             <Properties>
               <string name="Name">Layout</string>
               <UDim name="Padding">
@@ -11235,7 +12062,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="Frame" referent="246">
+        <Item class="Frame" referent="283">
           <Properties>
             <string name="Name">Template</string>
             <Color3 name="BackgroundColor3">
@@ -11251,7 +12078,7 @@ return WindService
             </UDim2>
             <bool name="Visible">false</bool>
           </Properties>
-          <Item class="UICorner" referent="247">
+          <Item class="UICorner" referent="284">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -11260,7 +12087,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="248">
+          <Item class="Frame" referent="285">
             <Properties>
               <string name="Name">Swatch</string>
               <Color3 name="BackgroundColor3">
@@ -11282,7 +12109,7 @@ return WindService
                 <YO>44</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="249">
+            <Item class="UICorner" referent="286">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -11292,7 +12119,7 @@ return WindService
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="250">
+          <Item class="TextLabel" referent="287">
             <Properties>
               <string name="Name">ItemName</string>
               <float name="BackgroundTransparency">1</float>
@@ -11325,7 +12152,7 @@ return WindService
               <token name="TextXAlignment">0</token>
             </Properties>
           </Item>
-          <Item class="TextLabel" referent="251">
+          <Item class="TextLabel" referent="288">
             <Properties>
               <string name="Name">Detail</string>
               <float name="BackgroundTransparency">1</float>
@@ -11358,7 +12185,7 @@ return WindService
               <token name="TextXAlignment">0</token>
             </Properties>
           </Item>
-          <Item class="TextButton" referent="252">
+          <Item class="TextButton" referent="289">
             <Properties>
               <string name="Name">Action</string>
               <Vector2 name="AnchorPoint">
@@ -11397,7 +12224,7 @@ return WindService
               </Color3>
               <bool name="TextScaled">true</bool>
             </Properties>
-            <Item class="UICorner" referent="253">
+            <Item class="UICorner" referent="290">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -11406,7 +12233,7 @@ return WindService
                 </UDim>
               </Properties>
             </Item>
-            <Item class="UIPadding" referent="254">
+            <Item class="UIPadding" referent="291">
               <Properties>
                 <string name="Name">Padding</string>
                 <UDim name="PaddingBottom">
@@ -11431,7 +12258,7 @@ return WindService
         </Item>
       </Item>
     </Item>
-    <Item class="ScreenGui" referent="255">
+    <Item class="ScreenGui" referent="292">
       <Properties>
         <string name="Name">Tutorial</string>
         <int name="DisplayOrder">4</int>
@@ -11439,7 +12266,7 @@ return WindService
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="256">
+      <Item class="Frame" referent="293">
         <Properties>
           <string name="Name">Panel</string>
           <Vector2 name="AnchorPoint">
@@ -11465,7 +12292,7 @@ return WindService
             <YO>120</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="257">
+        <Item class="UICorner" referent="294">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -11474,7 +12301,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UISizeConstraint" referent="258">
+        <Item class="UISizeConstraint" referent="295">
           <Properties>
             <string name="Name">SizeLimit</string>
             <Vector2 name="MaxSize">
@@ -11487,7 +12314,7 @@ return WindService
             </Vector2>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="259">
+        <Item class="TextLabel" referent="296">
           <Properties>
             <string name="Name">Step</string>
             <float name="BackgroundTransparency">1</float>
@@ -11520,7 +12347,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="260">
+        <Item class="TextLabel" referent="297">
           <Properties>
             <string name="Name">Text</string>
             <float name="BackgroundTransparency">1</float>
@@ -11553,7 +12380,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="TextButton" referent="261">
+        <Item class="TextButton" referent="298">
           <Properties>
             <string name="Name">Skip</string>
             <Vector2 name="AnchorPoint">
@@ -11592,7 +12419,7 @@ return WindService
             </Color3>
             <bool name="TextScaled">true</bool>
           </Properties>
-          <Item class="UICorner" referent="262">
+          <Item class="UICorner" referent="299">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -11601,7 +12428,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="263">
+          <Item class="UIPadding" referent="300">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -11615,7 +12442,7 @@ return WindService
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="264">
+        <Item class="TextButton" referent="301">
           <Properties>
             <string name="Name">Next</string>
             <Vector2 name="AnchorPoint">
@@ -11655,7 +12482,7 @@ return WindService
             <bool name="TextScaled">true</bool>
             <bool name="Visible">false</bool>
           </Properties>
-          <Item class="UICorner" referent="265">
+          <Item class="UICorner" referent="302">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -11664,7 +12491,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="266">
+          <Item class="UIPadding" referent="303">
             <Properties>
               <string name="Name">Padding</string>
               <UDim name="PaddingBottom">
@@ -11681,19 +12508,19 @@ return WindService
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="267">
+  <Item class="StarterPlayer" referent="304">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="268">
+    <Item class="StarterPlayerScripts" referent="305">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="269">
+      <Item class="Folder" referent="306">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="LocalScript" referent="270">
+        <Item class="LocalScript" referent="307">
           <Properties>
             <string name="Name">Basant</string>
             <string name="Source"><![CDATA[--!strict
@@ -11845,7 +12672,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="271">
+        <Item class="LocalScript" referent="308">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[--!strict
@@ -12159,7 +12986,7 @@ player:GetAttributeChangedSignal("DuelPad"):Connect(stopEditing)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="272">
+        <Item class="LocalScript" referent="309">
           <Properties>
             <string name="Name">Duel</string>
             <string name="Source"><![CDATA[--!strict
@@ -12344,7 +13171,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="273">
+        <Item class="LocalScript" referent="310">
           <Properties>
             <string name="Name">Effects</string>
             <string name="Source"><![CDATA[--!strict
@@ -12436,7 +13263,7 @@ local function showFeed(text: string)
 end
 
 local function playCutSound(position: Vector3?)
-	if FX.CutSoundId == "" then
+	if FX.CutSoundId == "" or player:GetAttribute("Set_Sounds") == false then -- E11-3 setting
 		return
 	end
 	local sound = Instance.new("Sound")
@@ -12468,7 +13295,7 @@ end
 RunService:BindToRenderStep("BoKataShake", Enum.RenderPriority.Camera.Value + 1, function()
 	local remaining = shakeUntil - os.clock()
 	local camera = workspace.CurrentCamera
-	if remaining <= 0 or not camera then
+	if remaining <= 0 or not camera or player:GetAttribute("Set_Shake") == false then -- E11-3 setting
 		return
 	end
 	local strength = FX.ShakeMagnitude * (remaining / FX.ShakeTime)
@@ -12572,7 +13399,7 @@ applyStorm(false)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="274">
+        <Item class="LocalScript" referent="311">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -12720,7 +13547,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="275">
+        <Item class="LocalScript" referent="312">
           <Properties>
             <string name="Name">KiteInput</string>
             <string name="Source"><![CDATA[--!strict
@@ -12924,7 +13751,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="276">
+        <Item class="LocalScript" referent="313">
           <Properties>
             <string name="Name">Menus</string>
             <string name="Source"><![CDATA[--!strict
@@ -13334,7 +14161,173 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="277">
+        <Item class="LocalScript" referent="314">
+          <Properties>
+            <string name="Name">Settings</string>
+            <string name="Source"><![CDATA[--!strict
+-- E11-3 settings menu: ⚙ on the HUD opens it; each row toggles a saved setting through SettingsRequest.
+-- Current values are the player attributes Set_<key> (published by DataService). This script also does
+-- what two of them mean on this client: Music plays Config.Music, and Effects turns kite trails, particles and
+-- lights on or off locally (handy on slower phones). Sounds and Shake are read by Effects.client.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local C = Config.Settings
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local hud = playerGui:WaitForChild("HUD")
+local gui = playerGui:WaitForChild("Settings") :: ScreenGui
+local panel = gui:WaitForChild("Panel") :: Frame
+local close = panel:WaitForChild("Close") :: TextButton
+local openButton = hud:WaitForChild("SettingsButton") :: TextButton
+local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SettingsRequest") :: RemoteEvent
+
+local function value(key: string): boolean
+	local v = player:GetAttribute("Set_" .. key)
+	if typeof(v) == "boolean" then
+		return v
+	end
+	return C.Defaults[key] ~= false
+end
+
+local function refresh()
+	for i = 1, 4 do
+		local row = panel:WaitForChild("Row" .. i) :: Frame
+		local key = C.Order[i]
+		row.Visible = key ~= nil
+		if key then
+			(row:WaitForChild("Name") :: TextLabel).Text = C.Labels[key] or key
+			local toggle = row:WaitForChild("Toggle") :: TextButton
+			local on = value(key)
+			toggle.Text = if on then "ON" else "OFF"
+			toggle.BackgroundColor3 = if on then Color3.fromRGB(115, 230, 140) else Color3.fromRGB(150, 155, 170)
+		end
+	end
+end
+
+for i = 1, 4 do
+	local row = panel:WaitForChild("Row" .. i) :: Frame
+	local toggle = row:WaitForChild("Toggle") :: TextButton
+	toggle.Activated:Connect(function()
+		local key = C.Order[i]
+		if key then
+			local on = not value(key)
+			player:SetAttribute("Set_" .. key, on) -- show it at once; the server saves and confirms
+			remote:FireServer(key, on)
+			refresh()
+		end
+	end)
+end
+
+openButton.Activated:Connect(function()
+	gui.Enabled = not gui.Enabled
+	if gui.Enabled then
+		for _, name in { "Shop", "KiteBook", "Capsule", "Duel", "Decor" } do -- one menu at a time
+			local other = playerGui:FindFirstChild(name)
+			if other and other:IsA("ScreenGui") then
+				other.Enabled = false
+			end
+		end
+		refresh()
+	end
+end)
+close.Activated:Connect(function()
+	gui.Enabled = false
+end)
+for _, name in { "Shop", "KiteBook", "Capsule", "Duel", "Decor" } do
+	local other = playerGui:WaitForChild(name, 10)
+	if other and other:IsA("ScreenGui") then
+		other:GetPropertyChangedSignal("Enabled"):Connect(function()
+			if other.Enabled then
+				gui.Enabled = false
+			end
+		end)
+	end
+end
+
+-- Music
+local music: Sound? = nil
+if Config.Music.Id ~= 0 then
+	local sound = Instance.new("Sound")
+	sound.Name = "BK_Music"
+	sound.SoundId = "rbxassetid://" .. tostring(Config.Music.Id)
+	sound.Volume = Config.Music.Volume
+	sound.Looped = true
+	sound.Parent = SoundService
+	music = sound
+end
+local function applyMusic()
+	local sound = music
+	if sound then
+		if value("Music") and not sound.IsPlaying then
+			sound:Play()
+		elseif not value("Music") and sound.IsPlaying then
+			sound:Stop()
+		end
+	end
+end
+
+-- Effects: kite trails, particles and lights (all kites, flying and loose), local only
+local turnedOff: { [Instance]: boolean } = {} -- only re-enable what this setting switched off
+local function setEffect(inst: Instance, on: boolean)
+	if inst:IsA("Trail") or inst:IsA("ParticleEmitter") or inst:IsA("Light") or inst:IsA("Sparkles") then
+		local fx = inst :: any
+		if not on and fx.Enabled then
+			fx.Enabled = false
+			turnedOff[inst] = true
+		elseif on and turnedOff[inst] then
+			fx.Enabled = true
+			turnedOff[inst] = nil
+		end
+	end
+end
+local function applyEffects()
+	local on = value("Effects")
+	for inst in turnedOff do -- forget effects whose kite is gone
+		if not inst.Parent then
+			turnedOff[inst] = nil
+		end
+	end
+	for _, name in { "Kites", "LooseKites" } do
+		local folder = workspace:FindFirstChild(name)
+		if folder then
+			for _, inst in folder:GetDescendants() do
+				setEffect(inst, on)
+			end
+		end
+	end
+end
+for _, name in { "Kites", "LooseKites" } do
+	task.spawn(function()
+		local folder = workspace:WaitForChild(name, 30)
+		if folder then
+			folder.DescendantAdded:Connect(function(inst)
+				if not value("Effects") then
+					task.defer(setEffect, inst, false)
+				end
+			end)
+		end
+	end)
+end
+
+for _, key in C.Order do
+	player:GetAttributeChangedSignal("Set_" .. key):Connect(function()
+		refresh()
+		applyMusic()
+		applyEffects()
+	end)
+end
+refresh()
+applyMusic()
+applyEffects()
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="315">
           <Properties>
             <string name="Name">Tutorial</string>
             <string name="Source"><![CDATA[--!strict
@@ -13482,7 +14475,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="278">
+        <Item class="LocalScript" referent="316">
           <Properties>
             <string name="Name">ZipLines</string>
             <string name="Source"><![CDATA[--!strict
@@ -13571,17 +14564,17 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="279">
+  <Item class="Workspace" referent="317">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Folder" referent="280">
+    <Item class="Folder" referent="318">
       <Properties>
         <string name="Name">City</string>
       </Properties>
-      <Item class="Part" referent="281">
+      <Item class="Part" referent="319">
         <Properties>
           <string name="Name">Ground</string>
           <bool name="Anchored">true</bool>
@@ -13601,7 +14594,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="282">
+      <Item class="Part" referent="320">
         <Properties>
           <string name="Name">Streets</string>
           <bool name="Anchored">true</bool>
@@ -13621,7 +14614,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="SpawnLocation" referent="283">
+      <Item class="SpawnLocation" referent="321">
         <Properties>
           <string name="Name">StreetSpawn</string>
           <bool name="Anchored">true</bool>
@@ -13642,16 +14635,16 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Folder" referent="284">
+      <Item class="Folder" referent="322">
         <Properties>
           <string name="Name">Rooftops</string>
         </Properties>
-        <Item class="Model" referent="285">
+        <Item class="Model" referent="323">
           <Properties>
             <string name="Name">Rooftop01</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="286">
+          <Item class="Part" referent="324">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -13671,7 +14664,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="287">
+          <Item class="Part" referent="325">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -13693,7 +14686,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="288">
+          <Item class="Part" referent="326">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -13719,7 +14712,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="289">
+          <Item class="TrussPart" referent="327">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -13739,7 +14732,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="290">
+          <Item class="Part" referent="328">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -13760,7 +14753,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="291">
+            <Item class="ProximityPrompt" referent="329">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -13773,7 +14766,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="292">
+          <Item class="Part" referent="330">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -13804,7 +14797,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="293">
+          <Item class="Part" referent="331">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -13825,12 +14818,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="294">
+        <Item class="Model" referent="332">
           <Properties>
             <string name="Name">Rooftop02</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="295">
+          <Item class="Part" referent="333">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -13850,7 +14843,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="296">
+          <Item class="Part" referent="334">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -13872,7 +14865,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="297">
+          <Item class="Part" referent="335">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -13898,7 +14891,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="298">
+          <Item class="TrussPart" referent="336">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -13918,7 +14911,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="299">
+          <Item class="Part" referent="337">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -13939,7 +14932,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="300">
+            <Item class="ProximityPrompt" referent="338">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -13952,7 +14945,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="301">
+          <Item class="Part" referent="339">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -13983,7 +14976,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="302">
+          <Item class="Part" referent="340">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -14004,12 +14997,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="303">
+        <Item class="Model" referent="341">
           <Properties>
             <string name="Name">Rooftop03</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="304">
+          <Item class="Part" referent="342">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -14029,7 +15022,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="305">
+          <Item class="Part" referent="343">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -14051,7 +15044,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="306">
+          <Item class="Part" referent="344">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -14077,7 +15070,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="307">
+          <Item class="TrussPart" referent="345">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -14097,7 +15090,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="308">
+          <Item class="Part" referent="346">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -14118,7 +15111,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="309">
+            <Item class="ProximityPrompt" referent="347">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -14131,7 +15124,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="310">
+          <Item class="Part" referent="348">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -14162,7 +15155,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="311">
+          <Item class="Part" referent="349">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -14183,12 +15176,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="312">
+        <Item class="Model" referent="350">
           <Properties>
             <string name="Name">Rooftop04</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="313">
+          <Item class="Part" referent="351">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -14208,7 +15201,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="314">
+          <Item class="Part" referent="352">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -14230,7 +15223,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="315">
+          <Item class="Part" referent="353">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -14256,7 +15249,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="316">
+          <Item class="TrussPart" referent="354">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -14276,7 +15269,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="317">
+          <Item class="Part" referent="355">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -14297,7 +15290,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="318">
+            <Item class="ProximityPrompt" referent="356">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -14310,7 +15303,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="319">
+          <Item class="Part" referent="357">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -14341,7 +15334,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="320">
+          <Item class="Part" referent="358">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -14362,12 +15355,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="321">
+        <Item class="Model" referent="359">
           <Properties>
             <string name="Name">Rooftop05</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="322">
+          <Item class="Part" referent="360">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -14387,7 +15380,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="323">
+          <Item class="Part" referent="361">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -14409,7 +15402,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="324">
+          <Item class="Part" referent="362">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -14435,7 +15428,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="325">
+          <Item class="TrussPart" referent="363">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -14455,7 +15448,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="326">
+          <Item class="Part" referent="364">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -14476,7 +15469,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="327">
+            <Item class="ProximityPrompt" referent="365">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -14489,7 +15482,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="328">
+          <Item class="Part" referent="366">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -14520,7 +15513,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="329">
+          <Item class="Part" referent="367">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -14541,12 +15534,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="330">
+        <Item class="Model" referent="368">
           <Properties>
             <string name="Name">Rooftop06</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="331">
+          <Item class="Part" referent="369">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -14566,7 +15559,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="332">
+          <Item class="Part" referent="370">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -14588,7 +15581,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="333">
+          <Item class="Part" referent="371">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -14614,7 +15607,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="334">
+          <Item class="TrussPart" referent="372">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -14634,7 +15627,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="335">
+          <Item class="Part" referent="373">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -14655,7 +15648,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="336">
+            <Item class="ProximityPrompt" referent="374">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -14668,7 +15661,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="337">
+          <Item class="Part" referent="375">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -14699,7 +15692,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="338">
+          <Item class="Part" referent="376">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -14720,12 +15713,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="339">
+        <Item class="Model" referent="377">
           <Properties>
             <string name="Name">Rooftop07</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="340">
+          <Item class="Part" referent="378">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -14745,7 +15738,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="341">
+          <Item class="Part" referent="379">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -14767,7 +15760,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="342">
+          <Item class="Part" referent="380">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -14793,7 +15786,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="343">
+          <Item class="TrussPart" referent="381">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -14813,7 +15806,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="344">
+          <Item class="Part" referent="382">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -14834,7 +15827,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="345">
+            <Item class="ProximityPrompt" referent="383">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -14847,7 +15840,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="346">
+          <Item class="Part" referent="384">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -14878,7 +15871,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="347">
+          <Item class="Part" referent="385">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -14899,12 +15892,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="348">
+        <Item class="Model" referent="386">
           <Properties>
             <string name="Name">Rooftop08</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="349">
+          <Item class="Part" referent="387">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -14924,7 +15917,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="350">
+          <Item class="Part" referent="388">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -14946,7 +15939,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="351">
+          <Item class="Part" referent="389">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -14972,7 +15965,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="352">
+          <Item class="TrussPart" referent="390">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -14992,7 +15985,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="353">
+          <Item class="Part" referent="391">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -15013,7 +16006,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="354">
+            <Item class="ProximityPrompt" referent="392">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -15026,7 +16019,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="355">
+          <Item class="Part" referent="393">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -15057,7 +16050,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="356">
+          <Item class="Part" referent="394">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -15078,12 +16071,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="357">
+        <Item class="Model" referent="395">
           <Properties>
             <string name="Name">Rooftop09</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="358">
+          <Item class="Part" referent="396">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -15103,7 +16096,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="359">
+          <Item class="Part" referent="397">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -15125,7 +16118,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="360">
+          <Item class="Part" referent="398">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -15151,7 +16144,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="361">
+          <Item class="TrussPart" referent="399">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -15171,7 +16164,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="362">
+          <Item class="Part" referent="400">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -15192,7 +16185,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="363">
+            <Item class="ProximityPrompt" referent="401">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -15205,7 +16198,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="364">
+          <Item class="Part" referent="402">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -15236,7 +16229,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="365">
+          <Item class="Part" referent="403">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -15257,12 +16250,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="366">
+        <Item class="Model" referent="404">
           <Properties>
             <string name="Name">Rooftop10</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="367">
+          <Item class="Part" referent="405">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -15282,7 +16275,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="368">
+          <Item class="Part" referent="406">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -15304,7 +16297,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="369">
+          <Item class="Part" referent="407">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -15330,7 +16323,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="370">
+          <Item class="TrussPart" referent="408">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -15350,7 +16343,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="371">
+          <Item class="Part" referent="409">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -15371,7 +16364,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="372">
+            <Item class="ProximityPrompt" referent="410">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -15384,7 +16377,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="373">
+          <Item class="Part" referent="411">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -15415,7 +16408,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="374">
+          <Item class="Part" referent="412">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -15436,12 +16429,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="375">
+        <Item class="Model" referent="413">
           <Properties>
             <string name="Name">Rooftop11</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="376">
+          <Item class="Part" referent="414">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -15461,7 +16454,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="377">
+          <Item class="Part" referent="415">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -15483,7 +16476,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="378">
+          <Item class="Part" referent="416">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -15509,7 +16502,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="379">
+          <Item class="TrussPart" referent="417">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -15529,7 +16522,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="380">
+          <Item class="Part" referent="418">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -15550,7 +16543,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="381">
+            <Item class="ProximityPrompt" referent="419">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -15563,7 +16556,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="382">
+          <Item class="Part" referent="420">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -15594,7 +16587,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="383">
+          <Item class="Part" referent="421">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -15615,12 +16608,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="384">
+        <Item class="Model" referent="422">
           <Properties>
             <string name="Name">Rooftop12</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="385">
+          <Item class="Part" referent="423">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -15640,7 +16633,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="386">
+          <Item class="Part" referent="424">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -15662,7 +16655,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="387">
+          <Item class="Part" referent="425">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -15688,7 +16681,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="388">
+          <Item class="TrussPart" referent="426">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -15708,7 +16701,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="389">
+          <Item class="Part" referent="427">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -15729,7 +16722,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="390">
+            <Item class="ProximityPrompt" referent="428">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -15742,7 +16735,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="391">
+          <Item class="Part" referent="429">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -15773,7 +16766,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="392">
+          <Item class="Part" referent="430">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -15794,12 +16787,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="393">
+        <Item class="Model" referent="431">
           <Properties>
             <string name="Name">Rooftop13</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="394">
+          <Item class="Part" referent="432">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -15819,7 +16812,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="395">
+          <Item class="Part" referent="433">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -15841,7 +16834,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="396">
+          <Item class="Part" referent="434">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -15867,7 +16860,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="397">
+          <Item class="TrussPart" referent="435">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -15887,7 +16880,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="398">
+          <Item class="Part" referent="436">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -15908,7 +16901,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="399">
+            <Item class="ProximityPrompt" referent="437">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -15921,7 +16914,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="400">
+          <Item class="Part" referent="438">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -15952,7 +16945,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="401">
+          <Item class="Part" referent="439">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -15973,12 +16966,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="402">
+        <Item class="Model" referent="440">
           <Properties>
             <string name="Name">Rooftop14</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="403">
+          <Item class="Part" referent="441">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -15998,7 +16991,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="404">
+          <Item class="Part" referent="442">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -16020,7 +17013,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="405">
+          <Item class="Part" referent="443">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -16046,7 +17039,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="406">
+          <Item class="TrussPart" referent="444">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -16066,7 +17059,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="407">
+          <Item class="Part" referent="445">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -16087,7 +17080,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="408">
+            <Item class="ProximityPrompt" referent="446">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -16100,7 +17093,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="409">
+          <Item class="Part" referent="447">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -16131,7 +17124,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="410">
+          <Item class="Part" referent="448">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -16152,12 +17145,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="411">
+        <Item class="Model" referent="449">
           <Properties>
             <string name="Name">Rooftop15</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="412">
+          <Item class="Part" referent="450">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -16177,7 +17170,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="413">
+          <Item class="Part" referent="451">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -16199,7 +17192,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="414">
+          <Item class="Part" referent="452">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -16225,7 +17218,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="415">
+          <Item class="TrussPart" referent="453">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -16245,7 +17238,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="416">
+          <Item class="Part" referent="454">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -16266,7 +17259,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="417">
+            <Item class="ProximityPrompt" referent="455">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -16279,7 +17272,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="418">
+          <Item class="Part" referent="456">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -16310,7 +17303,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="419">
+          <Item class="Part" referent="457">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -16331,12 +17324,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="420">
+        <Item class="Model" referent="458">
           <Properties>
             <string name="Name">Rooftop16</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="421">
+          <Item class="Part" referent="459">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -16356,7 +17349,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="422">
+          <Item class="Part" referent="460">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -16378,7 +17371,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="423">
+          <Item class="Part" referent="461">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -16404,7 +17397,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="424">
+          <Item class="TrussPart" referent="462">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -16424,7 +17417,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="425">
+          <Item class="Part" referent="463">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -16445,7 +17438,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="426">
+            <Item class="ProximityPrompt" referent="464">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -16458,7 +17451,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="427">
+          <Item class="Part" referent="465">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -16489,7 +17482,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="428">
+          <Item class="Part" referent="466">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -16510,12 +17503,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="429">
+        <Item class="Model" referent="467">
           <Properties>
             <string name="Name">Rooftop17</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="430">
+          <Item class="Part" referent="468">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -16535,7 +17528,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="431">
+          <Item class="Part" referent="469">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -16557,7 +17550,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="432">
+          <Item class="Part" referent="470">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -16583,7 +17576,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="433">
+          <Item class="TrussPart" referent="471">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -16603,7 +17596,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="434">
+          <Item class="Part" referent="472">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -16624,7 +17617,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="435">
+            <Item class="ProximityPrompt" referent="473">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -16637,7 +17630,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="436">
+          <Item class="Part" referent="474">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -16668,7 +17661,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="437">
+          <Item class="Part" referent="475">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -16689,12 +17682,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="438">
+        <Item class="Model" referent="476">
           <Properties>
             <string name="Name">Rooftop18</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="439">
+          <Item class="Part" referent="477">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -16714,7 +17707,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="440">
+          <Item class="Part" referent="478">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -16736,7 +17729,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="441">
+          <Item class="Part" referent="479">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -16762,7 +17755,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="442">
+          <Item class="TrussPart" referent="480">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -16782,7 +17775,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="443">
+          <Item class="Part" referent="481">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -16803,7 +17796,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="444">
+            <Item class="ProximityPrompt" referent="482">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -16816,7 +17809,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="445">
+          <Item class="Part" referent="483">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -16847,7 +17840,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="446">
+          <Item class="Part" referent="484">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -16868,12 +17861,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="447">
+        <Item class="Model" referent="485">
           <Properties>
             <string name="Name">Rooftop19</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="448">
+          <Item class="Part" referent="486">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -16893,7 +17886,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="449">
+          <Item class="Part" referent="487">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -16915,7 +17908,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="450">
+          <Item class="Part" referent="488">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -16941,7 +17934,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="451">
+          <Item class="TrussPart" referent="489">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -16961,7 +17954,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="452">
+          <Item class="Part" referent="490">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -16982,7 +17975,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="453">
+            <Item class="ProximityPrompt" referent="491">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -16995,7 +17988,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="454">
+          <Item class="Part" referent="492">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -17026,7 +18019,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="455">
+          <Item class="Part" referent="493">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -17047,12 +18040,12 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="456">
+        <Item class="Model" referent="494">
           <Properties>
             <string name="Name">Rooftop20</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="457">
+          <Item class="Part" referent="495">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
@@ -17072,7 +18065,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="458">
+          <Item class="Part" referent="496">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -17094,7 +18087,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="459">
+          <Item class="Part" referent="497">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -17120,7 +18113,7 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="460">
+          <Item class="TrussPart" referent="498">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
@@ -17140,7 +18133,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="461">
+          <Item class="Part" referent="499">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -17161,7 +18154,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="462">
+            <Item class="ProximityPrompt" referent="500">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -17174,7 +18167,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="463">
+          <Item class="Part" referent="501">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -17205,7 +18198,7 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="464">
+          <Item class="Part" referent="502">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
@@ -17227,11 +18220,11 @@ end)
           </Item>
         </Item>
       </Item>
-      <Item class="Folder" referent="465">
+      <Item class="Folder" referent="503">
         <Properties>
           <string name="Name">DuelRing</string>
         </Properties>
-        <Item class="Part" referent="466">
+        <Item class="Part" referent="504">
           <Properties>
             <string name="Name">RingFloor</string>
             <bool name="Anchored">true</bool>
@@ -17261,7 +18254,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="467">
+        <Item class="Part" referent="505">
           <Properties>
             <string name="Name">RingInner</string>
             <bool name="Anchored">true</bool>
@@ -17291,7 +18284,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="468">
+        <Item class="Part" referent="506">
           <Properties>
             <string name="Name">Tower1</string>
             <bool name="Anchored">true</bool>
@@ -17311,7 +18304,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="469">
+        <Item class="Part" referent="507">
           <Properties>
             <string name="Name">DuelPad1</string>
             <bool name="Anchored">true</bool>
@@ -17333,7 +18326,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="470">
+        <Item class="Part" referent="508">
           <Properties>
             <string name="Name">Tower2</string>
             <bool name="Anchored">true</bool>
@@ -17353,7 +18346,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="471">
+        <Item class="Part" referent="509">
           <Properties>
             <string name="Name">DuelPad2</string>
             <bool name="Anchored">true</bool>
@@ -17376,7 +18369,7 @@ end)
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="472">
+      <Item class="Part" referent="510">
         <Properties>
           <string name="Name">CutsBoard</string>
           <bool name="Anchored">true</bool>
@@ -17396,7 +18389,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="473">
+      <Item class="Part" referent="511">
         <Properties>
           <string name="Name">CutsBoardPostL</string>
           <bool name="Anchored">true</bool>
@@ -17416,7 +18409,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="474">
+      <Item class="Part" referent="512">
         <Properties>
           <string name="Name">CutsBoardPostR</string>
           <bool name="Anchored">true</bool>

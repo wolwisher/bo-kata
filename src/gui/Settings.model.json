@@ -1,0 +1,980 @@
+{
+ "className": "ScreenGui",
+ "properties": {
+  "Enabled": false,
+  "ResetOnSpawn": false,
+  "ZIndexBehavior": "Sibling",
+  "DisplayOrder": 5
+ },
+ "children": [
+  {
+   "name": "Panel",
+   "className": "Frame",
+   "properties": {
+    "AnchorPoint": {
+     "Vector2": [
+      0.5,
+      0.5
+     ]
+    },
+    "Position": {
+     "UDim2": [
+      [
+       0.5,
+       0
+      ],
+      [
+       0.5,
+       0
+      ]
+     ]
+    },
+    "Size": {
+     "UDim2": [
+      [
+       0.9,
+       0
+      ],
+      [
+       0.82,
+       0
+      ]
+     ]
+    },
+    "BackgroundColor3": [
+     0.1,
+     0.12,
+     0.18
+    ],
+    "BackgroundTransparency": 0.05
+   },
+   "children": [
+    {
+     "name": "Corner",
+     "className": "UICorner",
+     "properties": {
+      "CornerRadius": {
+       "UDim": [
+        0,
+        16
+       ]
+      }
+     }
+    },
+    {
+     "name": "SizeLimit",
+     "className": "UISizeConstraint",
+     "properties": {
+      "MaxSize": {
+       "Vector2": [
+        720,
+        560
+       ]
+      }
+     }
+    },
+    {
+     "name": "Title",
+     "className": "TextLabel",
+     "properties": {
+      "Position": {
+       "UDim2": [
+        [
+         0,
+         16
+        ],
+        [
+         0,
+         10
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         1,
+         -96
+        ],
+        [
+         0,
+         40
+        ]
+       ]
+      },
+      "BackgroundTransparency": 1,
+      "Font": "GothamBlack",
+      "Text": "Settings",
+      "TextScaled": true,
+      "TextXAlignment": "Left",
+      "TextColor3": [
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "name": "Close",
+     "className": "TextButton",
+     "properties": {
+      "AnchorPoint": {
+       "Vector2": [
+        1,
+        0
+       ]
+      },
+      "Position": {
+       "UDim2": [
+        [
+         1,
+         -10
+        ],
+        [
+         0,
+         8
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         0,
+         48
+        ],
+        [
+         0,
+         48
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.95,
+       0.35,
+       0.3
+      ],
+      "Font": "GothamBold",
+      "Text": "X",
+      "TextScaled": true,
+      "TextColor3": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Padding",
+       "className": "UIPadding",
+       "properties": {
+        "PaddingTop": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingBottom": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingLeft": {
+         "UDim": [
+          0,
+          6
+         ]
+        },
+        "PaddingRight": {
+         "UDim": [
+          0,
+          6
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "Message",
+     "className": "TextLabel",
+     "properties": {
+      "Position": {
+       "UDim2": [
+        [
+         0,
+         16
+        ],
+        [
+         0,
+         54
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         1,
+         -32
+        ],
+        [
+         0,
+         24
+        ]
+       ]
+      },
+      "BackgroundTransparency": 1,
+      "Font": "GothamMedium",
+      "Text": "",
+      "TextScaled": true,
+      "TextXAlignment": "Left",
+      "TextColor3": [
+       1,
+       0.85,
+       0.4
+      ]
+     }
+    },
+    {
+     "name": "Row1",
+     "className": "Frame",
+     "properties": {
+      "Position": {
+       "UDim2": [
+        [
+         0,
+         12
+        ],
+        [
+         0,
+         84
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         1,
+         -24
+        ],
+        [
+         0,
+         52
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.16,
+       0.18,
+       0.26
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Name",
+       "className": "TextLabel",
+       "properties": {
+        "Position": {
+         "UDim2": [
+          [
+           0,
+           12
+          ],
+          [
+           0,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           1,
+           -130
+          ],
+          [
+           1,
+           0
+          ]
+         ]
+        },
+        "BackgroundTransparency": 1,
+        "Font": "GothamBold",
+        "Text": "Setting",
+        "TextScaled": true,
+        "TextXAlignment": "Left",
+        "TextColor3": [
+         1,
+         1,
+         1
+        ]
+       }
+      },
+      {
+       "name": "Toggle",
+       "className": "TextButton",
+       "properties": {
+        "AnchorPoint": {
+         "Vector2": [
+          1,
+          0.5
+         ]
+        },
+        "Position": {
+         "UDim2": [
+          [
+           1,
+           -8
+          ],
+          [
+           0.5,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           0,
+           100
+          ],
+          [
+           0,
+           44
+          ]
+         ]
+        },
+        "BackgroundColor3": [
+         0.45,
+         0.9,
+         0.55
+        ],
+        "Font": "GothamBold",
+        "Text": "ON",
+        "TextScaled": true,
+        "TextColor3": [
+         0.1,
+         0.1,
+         0.1
+        ]
+       },
+       "children": [
+        {
+         "name": "Corner",
+         "className": "UICorner",
+         "properties": {
+          "CornerRadius": {
+           "UDim": [
+            0,
+            10
+           ]
+          }
+         }
+        },
+        {
+         "name": "Padding",
+         "className": "UIPadding",
+         "properties": {
+          "PaddingTop": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingBottom": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingLeft": {
+           "UDim": [
+            0,
+            6
+           ]
+          },
+          "PaddingRight": {
+           "UDim": [
+            0,
+            6
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Row2",
+     "className": "Frame",
+     "properties": {
+      "Position": {
+       "UDim2": [
+        [
+         0,
+         12
+        ],
+        [
+         0,
+         144
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         1,
+         -24
+        ],
+        [
+         0,
+         52
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.16,
+       0.18,
+       0.26
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Name",
+       "className": "TextLabel",
+       "properties": {
+        "Position": {
+         "UDim2": [
+          [
+           0,
+           12
+          ],
+          [
+           0,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           1,
+           -130
+          ],
+          [
+           1,
+           0
+          ]
+         ]
+        },
+        "BackgroundTransparency": 1,
+        "Font": "GothamBold",
+        "Text": "Setting",
+        "TextScaled": true,
+        "TextXAlignment": "Left",
+        "TextColor3": [
+         1,
+         1,
+         1
+        ]
+       }
+      },
+      {
+       "name": "Toggle",
+       "className": "TextButton",
+       "properties": {
+        "AnchorPoint": {
+         "Vector2": [
+          1,
+          0.5
+         ]
+        },
+        "Position": {
+         "UDim2": [
+          [
+           1,
+           -8
+          ],
+          [
+           0.5,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           0,
+           100
+          ],
+          [
+           0,
+           44
+          ]
+         ]
+        },
+        "BackgroundColor3": [
+         0.45,
+         0.9,
+         0.55
+        ],
+        "Font": "GothamBold",
+        "Text": "ON",
+        "TextScaled": true,
+        "TextColor3": [
+         0.1,
+         0.1,
+         0.1
+        ]
+       },
+       "children": [
+        {
+         "name": "Corner",
+         "className": "UICorner",
+         "properties": {
+          "CornerRadius": {
+           "UDim": [
+            0,
+            10
+           ]
+          }
+         }
+        },
+        {
+         "name": "Padding",
+         "className": "UIPadding",
+         "properties": {
+          "PaddingTop": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingBottom": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingLeft": {
+           "UDim": [
+            0,
+            6
+           ]
+          },
+          "PaddingRight": {
+           "UDim": [
+            0,
+            6
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Row3",
+     "className": "Frame",
+     "properties": {
+      "Position": {
+       "UDim2": [
+        [
+         0,
+         12
+        ],
+        [
+         0,
+         204
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         1,
+         -24
+        ],
+        [
+         0,
+         52
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.16,
+       0.18,
+       0.26
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Name",
+       "className": "TextLabel",
+       "properties": {
+        "Position": {
+         "UDim2": [
+          [
+           0,
+           12
+          ],
+          [
+           0,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           1,
+           -130
+          ],
+          [
+           1,
+           0
+          ]
+         ]
+        },
+        "BackgroundTransparency": 1,
+        "Font": "GothamBold",
+        "Text": "Setting",
+        "TextScaled": true,
+        "TextXAlignment": "Left",
+        "TextColor3": [
+         1,
+         1,
+         1
+        ]
+       }
+      },
+      {
+       "name": "Toggle",
+       "className": "TextButton",
+       "properties": {
+        "AnchorPoint": {
+         "Vector2": [
+          1,
+          0.5
+         ]
+        },
+        "Position": {
+         "UDim2": [
+          [
+           1,
+           -8
+          ],
+          [
+           0.5,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           0,
+           100
+          ],
+          [
+           0,
+           44
+          ]
+         ]
+        },
+        "BackgroundColor3": [
+         0.45,
+         0.9,
+         0.55
+        ],
+        "Font": "GothamBold",
+        "Text": "ON",
+        "TextScaled": true,
+        "TextColor3": [
+         0.1,
+         0.1,
+         0.1
+        ]
+       },
+       "children": [
+        {
+         "name": "Corner",
+         "className": "UICorner",
+         "properties": {
+          "CornerRadius": {
+           "UDim": [
+            0,
+            10
+           ]
+          }
+         }
+        },
+        {
+         "name": "Padding",
+         "className": "UIPadding",
+         "properties": {
+          "PaddingTop": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingBottom": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingLeft": {
+           "UDim": [
+            0,
+            6
+           ]
+          },
+          "PaddingRight": {
+           "UDim": [
+            0,
+            6
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Row4",
+     "className": "Frame",
+     "properties": {
+      "Position": {
+       "UDim2": [
+        [
+         0,
+         12
+        ],
+        [
+         0,
+         264
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         1,
+         -24
+        ],
+        [
+         0,
+         52
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.16,
+       0.18,
+       0.26
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Name",
+       "className": "TextLabel",
+       "properties": {
+        "Position": {
+         "UDim2": [
+          [
+           0,
+           12
+          ],
+          [
+           0,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           1,
+           -130
+          ],
+          [
+           1,
+           0
+          ]
+         ]
+        },
+        "BackgroundTransparency": 1,
+        "Font": "GothamBold",
+        "Text": "Setting",
+        "TextScaled": true,
+        "TextXAlignment": "Left",
+        "TextColor3": [
+         1,
+         1,
+         1
+        ]
+       }
+      },
+      {
+       "name": "Toggle",
+       "className": "TextButton",
+       "properties": {
+        "AnchorPoint": {
+         "Vector2": [
+          1,
+          0.5
+         ]
+        },
+        "Position": {
+         "UDim2": [
+          [
+           1,
+           -8
+          ],
+          [
+           0.5,
+           0
+          ]
+         ]
+        },
+        "Size": {
+         "UDim2": [
+          [
+           0,
+           100
+          ],
+          [
+           0,
+           44
+          ]
+         ]
+        },
+        "BackgroundColor3": [
+         0.45,
+         0.9,
+         0.55
+        ],
+        "Font": "GothamBold",
+        "Text": "ON",
+        "TextScaled": true,
+        "TextColor3": [
+         0.1,
+         0.1,
+         0.1
+        ]
+       },
+       "children": [
+        {
+         "name": "Corner",
+         "className": "UICorner",
+         "properties": {
+          "CornerRadius": {
+           "UDim": [
+            0,
+            10
+           ]
+          }
+         }
+        },
+        {
+         "name": "Padding",
+         "className": "UIPadding",
+         "properties": {
+          "PaddingTop": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingBottom": {
+           "UDim": [
+            0.18,
+            0
+           ]
+          },
+          "PaddingLeft": {
+           "UDim": [
+            0,
+            6
+           ]
+          },
+          "PaddingRight": {
+           "UDim": [
+            0,
+            6
+           ]
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

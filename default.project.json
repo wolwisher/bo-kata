@@ -19,6 +19,7 @@
         },
         "DuelRequest": { "$className": "RemoteEvent" },
         "DecorRequest": { "$className": "RemoteFunction" },
+        "SettingsRequest": { "$className": "RemoteEvent" },
         "TutorialEvent": {
           "$className": "RemoteEvent"
         }
@@ -87,6 +88,9 @@
       },
       "DecorHud": {
         "$path": "src/gui/DecorHud.model.json"
+      },
+      "Settings": {
+        "$path": "src/gui/Settings.model.json"
       }
     }
   }

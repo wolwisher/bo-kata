@@ -73,6 +73,14 @@ for _, quest in Config.Quests.Pool do
 	check("quest " .. quest.Id .. " goal > 0", quest.Goal > 0)
 end
 
+-- E11-3 settings
+check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
+for _, key in Config.Settings.Order do
+	check("setting " .. key .. " has a default", typeof(Config.Settings.Defaults[key]) == "boolean")
+	check("setting " .. key .. " has a label", typeof(Config.Settings.Labels[key]) == "string")
+end
+check("music volume", Config.Music.Volume >= 0 and Config.Music.Volume <= 1)
+
 print(string.format("config: %d passed, %d failed", passed, failed))
 if failed > 0 then
 	error("config checks failed")

@@ -37,6 +37,7 @@ export type Data = {
 	DecorOwned: { [string]: number }, -- E6-2 item id -> how many bought
 	Decor: { Placement }, -- E6-2 what is on the roof
 	FestivalDay: number, -- E10-4 UTC day of the last Festival Pass gift
+	Settings: { [string]: boolean }, -- E11-3
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -64,6 +65,7 @@ local TEMPLATE: Data = {
 	DecorOwned = {},
 	Decor = {},
 	FestivalDay = -1,
+	Settings = {},
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -120,6 +122,10 @@ local function publish(player: Player)
 		end
 	end
 	player:SetAttribute("Quests", HttpService:JSONEncode(quests))
+	for _, key in Config.Settings.Order do -- E11-3: Set_<key>, read by the clients
+		local value = data.Settings[key]
+		player:SetAttribute("Set_" .. key, if typeof(value) == "boolean" then value else Config.Settings.Defaults[key])
+	end
 end
 
 -- Fix anything a config change could have broken (removed kites/strings, bad numbers).
@@ -157,6 +163,15 @@ local function sanitize(data: Data)
 		data.Coins = 0
 	end
 	data.Coins = math.floor(data.Coins)
+	-- E11-3: only known settings, only true/false
+	if typeof(data.Settings) ~= "table" then
+		data.Settings = {}
+	end
+	for key, value in data.Settings do
+		if Config.Settings.Defaults[key] == nil or typeof(value) ~= "boolean" then
+			data.Settings[key] = nil
+		end
+	end
 	-- E6-2: keep only known items on valid, unique cells, never more placed than owned.
 	for id, count in data.DecorOwned do
 		if not Config.Decor.Items[id] or typeof(count) ~= "number" or count <= 0 then
@@ -615,6 +630,16 @@ function DataService.Start()
 	ProfileStore.SetConstant("AUTO_SAVE_PERIOD", Config.Data.AutoSaveSeconds)
 	store = ProfileStore.New(Config.Data.StoreName, TEMPLATE)
 	kiteEvents = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("KiteEvents") :: RemoteEvent
+
+	-- E11-3 settings: ("key", true/false) from the settings menu
+	local settingsRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SettingsRequest") :: RemoteEvent
+	settingsRemote.OnServerEvent:Connect(function(player: Player, key: any, value: any)
+		local data = dataOf(player)
+		if data and typeof(key) == "string" and Config.Settings.Defaults[key] ~= nil and typeof(value) == "boolean" then
+			data.Settings[key] = value
+			publish(player)
+		end
+	end)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do

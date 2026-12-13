@@ -128,9 +128,18 @@ bar = node("Bar", "Frame", {"Visible": False, "AnchorPoint": V2(0.5, 1), "Positi
 decor_hud = node("DecorHud", "ScreenGui", {"Enabled": True, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 6}, [bar])
 decor_hud.pop("name")
 
+# E11-3 settings: four rows with an ON/OFF toggle each.
+settings_rows = [node(f"Row{i}", "Frame", {"Position": U2(0, 12, 0, 84 + (i - 1) * 60), "Size": U2(1, -24, 0, 52),
+    "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+    label("Name", U2(0, 12, 0, 0), U2(1, -130, 1, 0), "Setting"),
+    button("Toggle", U2(1, -8, 0.5, 0), U2(0, 100, 0, 44), "ON", (0.45, 0.9, 0.55), anchor=(1, 0.5))]) for i in (1, 2, 3, 4)]
+settings = node("Settings", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [panel("Settings", settings_rows)])
+settings.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
 for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud),
-                   ("Decor", decor), ("DecorHud", decor_hud)):
+                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor and DecorHud layouts")
+print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud and Settings layouts")

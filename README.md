@@ -34,7 +34,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `StarterPlayer.StarterPlayerScripts.Client.Menus` | `src/client/Menus.client.luau` | Shop, Kite Book, coin counter |
 | `StarterGui.HUD` | `src/gui/HUD.model.json` | HUD layout (edit in Studio or in the JSON) |
 | `StarterPlayer.StarterPlayerScripts.Client.Tutorial` | `src/client/Tutorial.client.luau` | Guided first flight |
-| `StarterGui.Shop` / `KiteBook` / `Capsule` / `Duel` / `DuelHud` / `Decor` / `DecorHud` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
+| `StarterGui.Shop` / `KiteBook` / `Capsule` / `Duel` / `DuelHud` / `Decor` / `DecorHud` / `Settings` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
 | `StarterGui.Tutorial` | `src/gui/Tutorial.model.json` | Tutorial panel with Skip / Next |
 | `ServerStorage.Debug.ForceWindChange` | project file | BindableEvent to force a wind change while testing |
 | `Workspace.City` | `src/map/City.model.json` (made by `tools/gen_city.py`) | 20 rooftops with launch pads, ladders and zip lines, streets |
@@ -85,6 +85,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E10-3** Rewarded ads: an optional FREE (WATCH AD) button in the capsule panel gives a capsule, 3 times a day. It is granted through ProcessReceipt and hidden until `Config.Monetization.RewardedAd.ProductId` is set.
 - **E6-2** Rooftop decor: DECOR menu with 7 items (Tulsi Pot … Shamiana Canopy). PLACE, then tap a cell on your roof (green = free). ROTATE, REMOVE and KITE (Kite Stands show kites from your collection). Placements save with your data, and the pad, ladder and zip line stay clear.
 - **E10-4** Festival Pass (monthly subscription): while active, a daily gift of 150 coins and a capsule, plus a Festival tag on your rooftop sign. Shown in the shop once `Config.Monetization.FestivalPass.SubscriptionId` is set.
+- **E11-3** Settings (⚙ on the HUD): music, sound effects, camera shake, and kite trails/glow (off helps slower phones). Saved with your data. Background music plays `Config.Music.Id` once you paste an audio id.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 
@@ -148,6 +149,12 @@ python3 tools/check_names.py
 
 ```bash
 python3 tools/test_config.py luau
+```
+
+Or run everything at once (generators, build, type check, tests, UI and name checks):
+
+```bash
+tools/check_all.sh /path/to/folder/with/rojo-luau-luau-lsp
 ```
 
 Saving in Studio: ProfileStore uses an in-memory mock unless you turn on *Game Settings → Security → Enable Studio Access to API Services* (needs the place published).
