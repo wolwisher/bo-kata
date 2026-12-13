@@ -233,5 +233,16 @@ do
 	check("set progress", p.Common.Have == 1 and p.Common.Total == 2 and p.Rare.Have == 1 and p.Rare.Total == 1)
 end
 
+do
+	local Progression = require("../src/shared/Progression")
+	local t = 1700000000
+	local id = Progression.SeasonId(t, 4)
+	local ends = Progression.SeasonEnds(t, 4)
+	check("pass season boundaries", ends > t and Progression.SeasonId(ends, 4) == id + 1 and Progression.SeasonId(ends - 1, 4) == id)
+	local r1, p1 = Progression.SeasonTier(450, 200, 20)
+	local r2, p2 = Progression.SeasonTier(1e9, 200, 20)
+	check("pass tiers", r1 == 2 and math.abs(p1 - 0.25) < 1e-9 and r2 == 20 and p2 == 1)
+end
+
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("tests failed") end

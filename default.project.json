@@ -102,6 +102,9 @@
       },
       "Gift": {
         "$path": "src/gui/Gift.model.json"
+      },
+      "Pass": {
+        "$path": "src/gui/Pass.model.json"
       }
     }
   }

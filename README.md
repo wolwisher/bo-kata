@@ -92,6 +92,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E14-4** Cut streaks: cut kites in a row without being cut for bonus coins (+10 on the 2nd, up to +60). From 3 the whole server hears about it and your rooftop sign shows 🔥N; whoever cuts you ends it. New achievement: On Fire (5 in a row). Duel cuts don't count. Tune in `Config.CutStreak`.
 - **E14-5** Collection sets: own every kite of a rarity at once for a one-time reward (Common 200 coins … Mythic 10,000 coins and 3 capsules). The Kite Book shows each set's progress. Rewards in `Config.Collections`.
 - **E7-3 (first step)** Kite gifts: in the Kite Book tap 🎁 GIFT, pick a kite, then SEND it to anyone on the server. Up to 5 a day; both players need level 3; not the starter kite. All checked on the server. (A two-sided trade window is still to come.)
+- **E14-6** Patang Pass (🎫 on the HUD): a 4-week season. All XP you earn also fills 20 tiers that pay at once (coins, capsules on tiers 5/10/15) and tier 20 gives the Megh Malhar kite, which isn't in the shop, capsules or sets. Tune in `Config.Pass`.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

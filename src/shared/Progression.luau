@@ -98,6 +98,24 @@ function Progression.DailyCalendar(streak: number, rules: DailyRules): { DailyTi
 	return tiles
 end
 
+-- E14-6 seasons: blocks of `weeks` weeks of week ids.
+function Progression.SeasonId(unixTime: number, weeks: number): number
+	return math.floor(Progression.WeekId(unixTime) / weeks)
+end
+
+function Progression.SeasonEnds(unixTime: number, weeks: number): number
+	return ((Progression.SeasonId(unixTime, weeks) + 1) * weeks) * WEEK + FIRST_MONDAY
+end
+
+-- Tiers reached with this much pass XP (capped), and progress 0..1 toward the next one.
+function Progression.SeasonTier(xp: number, tierXP: number, tiers: number): (number, number)
+	local reached = math.min(tiers, math.floor(math.max(0, xp) / tierXP))
+	if reached >= tiers then
+		return tiers, 1
+	end
+	return reached, (math.max(0, xp) - reached * tierXP) / tierXP
+end
+
 -- E14-5: per rarity, how many of its kites are owned and how many there are.
 function Progression.SetProgress(
 	owns: (string) -> boolean,

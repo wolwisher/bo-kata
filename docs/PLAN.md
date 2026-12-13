@@ -78,6 +78,7 @@ Thirteen epics, 38 stories. Build every MVP story before launch. v1.1 stories sh
 | E14-3 | Retention | As a player, I want to show off an achievement as a title so others see what I've done | WEAR on an unlocked achievement; title on the rooftop sign | v1.1 |
 | E14-4 | Retention | As a player, I want cut streaks so a hot run feels special | Bonus coins per streak cut; server-wide callouts; 🔥 on the sign; ended by being cut | v1.1 |
 | E14-5 | Retention | As a collector, I want a reward for completing a rarity set | Set progress in the Kite Book; one-time coins and capsules per rarity | v1.1 |
+| E14-6 | Retention | As a player, I want a season track with a kite I can't get anywhere else | 20 tiers over 4 weeks from XP; exclusive kite at tier 20 | v1.1 |
 
 ## Building it in Roblox Studio
 

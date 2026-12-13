@@ -103,6 +103,15 @@ for _, rarity in Config.Rarities.Order do
 	check("collection reward for " .. rarity, reward ~= nil and reward.Coins > 0 and reward.Capsules >= 0)
 end
 check("gift limits", Config.Gifts.PerDay >= 1 and Config.Gifts.MinLevel >= 1 and Config.Gifts.Cooldown >= 0)
+check("pass length and tier xp", Config.Pass.Weeks >= 1 and Config.Pass.TierXP > 0 and #Config.Pass.Tiers >= 5)
+for i, tier in Config.Pass.Tiers do
+	if tier.Kite then
+		local kite = Config.Kites.List[tier.Kite]
+		check("pass tier " .. i .. " kite exists and is pass-only", kite ~= nil and kite.PassOnly == true and kite.Price == nil)
+	else
+		check("pass tier " .. i .. " pays", (tier.Coins or 0) > 0 or (tier.Capsules or 0) > 0)
+	end
+end
 check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
 for _, key in Config.Settings.Order do
 	check("setting " .. key .. " has a default", typeof(Config.Settings.Defaults[key]) == "boolean")

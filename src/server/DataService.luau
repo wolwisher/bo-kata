@@ -43,6 +43,7 @@ export type Data = {
 	Title: string, -- E14-3 achievement id worn as a title, or ""
 	Sets: { [string]: boolean }, -- E14-5 rarities whose set reward was paid
 	Gifts: { Day: number, Count: number }, -- E7-3 gifts sent today
+	Pass: { Id: number, XP: number, Paid: number }, -- E14-6 Patang Pass this season
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -76,6 +77,7 @@ local TEMPLATE: Data = {
 	Title = "",
 	Sets = {},
 	Gifts = { Day = -1, Count = 0 },
+	Pass = { Id = -1, XP = 0, Paid = 0 },
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -105,6 +107,15 @@ function DataService.AdsLeft(player: Player): number
 	return math.max(0, cap - data.Ads.Count)
 end
 
+-- E14-6 the player's Patang Pass for this season (reset when a new one starts).
+local function passState(data: Data): { Id: number, XP: number, Paid: number }
+	local id = Progression.SeasonId(os.time(), Config.Pass.Weeks)
+	if typeof(data.Pass) ~= "table" or data.Pass.Id ~= id or typeof(data.Pass.XP) ~= "number" or typeof(data.Pass.Paid) ~= "number" then
+		data.Pass = { Id = id, XP = 0, Paid = 0 }
+	end
+	return data.Pass
+end
+
 local function publish(player: Player)
 	local data = dataOf(player)
 	if not data or not player.Parent then
@@ -123,6 +134,8 @@ local function publish(player: Player)
 	player:SetAttribute("Cuts", data.Stats.Cuts or 0) -- E8-3 leaderstats
 	player:SetAttribute("AdsLeft", DataService.AdsLeft(player))
 	player:SetAttribute("GiftsLeft", DataService.GiftsLeft(player)) -- E7-3
+	local pass = passState(data) -- E14-6
+	player:SetAttribute("Pass", HttpService:JSONEncode({ XP = pass.XP, Paid = pass.Paid, Ends = Progression.SeasonEnds(os.time(), Config.Pass.Weeks) }))
 	player:SetAttribute("DecorOwned", HttpService:JSONEncode(data.DecorOwned))
 	player:SetAttribute("Decor", HttpService:JSONEncode(data.Decor))
 	player:SetAttribute("LoginStreak", data.Login.Streak)
@@ -347,6 +360,35 @@ function DataService.AddXP(player: Player, amount: number)
 	end
 	local level, xp, gained = Progression.AddXP(data.Level, data.XP, amount, Config.Levels)
 	data.Level, data.XP = level, xp
+	-- E14-6 Patang Pass: the same XP fills the pass; pay every tier just reached
+	local P = Config.Pass
+	local pass = passState(data)
+	pass.XP += math.floor(amount + 0.5)
+	local reached = Progression.SeasonTier(pass.XP, P.TierXP, #P.Tiers)
+	while pass.Paid < reached do
+		pass.Paid += 1
+		local tier = P.Tiers[pass.Paid]
+		local text = ""
+		if tier.Kite then
+			local kite = Config.Kites.List[tier.Kite]
+			if kite and (data.KiteCounts[tier.Kite] or 0) <= 0 then
+				data.KiteCounts[tier.Kite] = 1
+				text = kite.DisplayName .. " kite!"
+			else
+				data.Coins += P.DuplicateCoins
+				text = P.DuplicateCoins .. " coins"
+			end
+		elseif tier.Capsules then
+			data.Capsules += tier.Capsules
+			text = tier.Capsules .. (if tier.Capsules == 1 then " capsule" else " capsules")
+		else
+			data.Coins += tier.Coins or 0
+			text = (tier.Coins or 0) .. " coins"
+		end
+		if kiteEvents then
+			kiteEvents:FireClient(player, "PassTier", pass.Paid, text)
+		end
+	end
 	publish(player)
 	if gained > 0 and kiteEvents then
 		kiteEvents:FireClient(player, "LevelUp", level)
@@ -371,7 +413,7 @@ local function checkSets(player: Player, data: Data)
 		return DataService.OwnsKiteIn(data, id)
 	end, Config.Kites.Order, function(id: string): string?
 		local kite = Config.Kites.List[id]
-		return if kite then kite.Rarity else nil
+		return if kite and not kite.PassOnly then kite.Rarity else nil -- E14-6 pass kites aren't in sets
 	end)
 	for _, rarity in Config.Rarities.Order do
 		local p = progress[rarity]

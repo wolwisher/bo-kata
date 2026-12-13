@@ -18,9 +18,11 @@ local rng = Random.new()
 -- Kites in each rarity tier, for capsule rolls.
 local kitesByTier: { [string]: { string } } = {}
 for _, id in Config.Kites.Order do
-	local tier = Config.Kites.List[id].Rarity
-	kitesByTier[tier] = kitesByTier[tier] or {}
-	table.insert(kitesByTier[tier], id)
+	local kite = Config.Kites.List[id]
+	if not kite.PassOnly then -- E14-6 pass kites never drop from capsules
+		kitesByTier[kite.Rarity] = kitesByTier[kite.Rarity] or {}
+		table.insert(kitesByTier[kite.Rarity], id)
+	end
 end
 
 local ShopService = {}

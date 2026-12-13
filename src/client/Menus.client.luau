@@ -238,7 +238,7 @@ local function refreshBook()
 		else
 			swatch.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 			nameLabel.Text = "???"
-			countLabel.Text = kite.Rarity
+			countLabel.Text = if kite.PassOnly then "Patang Pass" else kite.Rarity
 			card.AutoButtonColor = false
 		end
 		card.Parent = bookGrid
@@ -249,7 +249,7 @@ local function refreshBook()
 		return kiteCount(id) > 0
 	end, Config.Kites.Order, function(id: string): string?
 		local kite = Config.Kites.List[id]
-		return if kite then kite.Rarity else nil
+		return if kite and not kite.PassOnly then kite.Rarity else nil -- E14-6 pass kites aren't in sets
 	end)
 	local parts = {}
 	for _, rarity in Config.Rarities.Order do

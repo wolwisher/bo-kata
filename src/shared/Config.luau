@@ -163,6 +163,7 @@ Config.Kites = {
 		"PeacockGuddi", "SunsetShera",
 		"GoldenBasant", "ThunderBaaz",
 		"AandhiDragon", "PhoenixBasant",
+		"MeghMalhar",
 	},
 	List = {
 		PlainPatang = { DisplayName = "Plain Patang", Rarity = "Common", Color = Color3.fromRGB(235, 64, 52), Accent = Color3.fromRGB(255, 255, 255), Price = 0 },
@@ -177,7 +178,9 @@ Config.Kites = {
 		ThunderBaaz = { DisplayName = "Thunder Baaz", Rarity = "Legendary", Color = Color3.fromRGB(70, 90, 220), Accent = Color3.fromRGB(180, 230, 255), Price = nil },
 		AandhiDragon = { DisplayName = "Aandhi Dragon", Rarity = "Mythic", Color = Color3.fromRGB(120, 20, 40), Accent = Color3.fromRGB(255, 120, 30), Price = nil },
 		PhoenixBasant = { DisplayName = "Phoenix Basant", Rarity = "Mythic", Color = Color3.fromRGB(255, 80, 20), Accent = Color3.fromRGB(255, 220, 60), Price = nil },
-	} :: { [string]: { DisplayName: string, Rarity: string, Color: Color3, Accent: Color3, Price: number? } },
+		-- E14-6 Patang Pass reward: not in the shop, capsules or collection sets
+		MeghMalhar = { DisplayName = "Megh Malhar", Rarity = "Epic", Color = Color3.fromRGB(70, 90, 140), Accent = Color3.fromRGB(170, 220, 255), Price = nil, PassOnly = true },
+	} :: { [string]: { DisplayName: string, Rarity: string, Color: Color3, Accent: Color3, Price: number?, PassOnly: boolean? } },
 }
 
 -- Coins, E4-1. Every payout lives here.
@@ -440,6 +443,20 @@ Config.Daily = {
 	CapsuleDay = 7, -- this day of each week also gives capsules
 	Capsules = 1,
 	ShowSeconds = 12, -- the calendar closes itself after this long
+}
+
+-- E14-6 Patang Pass: a 4-week season (starts Monday 00:00 UTC). All XP you earn also fills 20 tiers that pay
+-- at once. The last tier is a kite you can't get anywhere else (coins instead if you already have one).
+Config.Pass = {
+	Weeks = 4,
+	TierXP = 200,
+	DuplicateCoins = 1000,
+	Tiers = {
+		{ Coins = 50 }, { Coins = 60 }, { Coins = 70 }, { Coins = 80 }, { Capsules = 1 },
+		{ Coins = 90 }, { Coins = 100 }, { Coins = 110 }, { Coins = 120 }, { Capsules = 2 },
+		{ Coins = 130 }, { Coins = 140 }, { Coins = 150 }, { Coins = 160 }, { Capsules = 2 },
+		{ Coins = 180 }, { Coins = 200 }, { Coins = 220 }, { Coins = 250 }, { Kite = "MeghMalhar" },
+	} :: { { Coins: number?, Capsules: number?, Kite: string? } },
 }
 
 -- E7-3 (first step) kite gifts: give a copy of a kite you own to another player on the server.

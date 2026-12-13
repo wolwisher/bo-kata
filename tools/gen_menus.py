@@ -190,9 +190,30 @@ gift = node("Gift", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZInd
     [panel("Gift a kite", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), gift_row])])
 gift.pop("name")
 
+# E14-6 Patang Pass: tier, progress bar, next reward and five tiles (filled by src/client/Pass.client.luau).
+def pass_tile(i):
+    return node(f"Tile{i}", "Frame", {"Position": U2((i - 1) / 5, 4, 0, 0), "Size": U2(1 / 5, -8, 1, 0),
+        "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+        label("Number", U2(0, 4, 0, 6), U2(1, -8, 0.3, 0), "1", align="Center"),
+        label("Reward", U2(0, 4, 0.4, 0), U2(1, -8, 0.5, 0), "50", align="Center", color=(1, 0.85, 0.4))])
+pass_panel = panel("Patang Pass", [
+    label("Tier", U2(0, 16, 0, 86), U2(0.5, -16, 0, 28), "Tier 0 / 20", "GothamBlack"),
+    label("Ends", U2(1, -16, 0, 90), U2(0.5, -16, 0, 22), "Ends in 28d", "GothamMedium", align="Right",
+          color=(0.8, 0.85, 0.95), extra={"AnchorPoint": V2(1, 0)}),
+    node("Bar", "Frame", {"Position": U2(0, 16, 0, 122), "Size": U2(1, -32, 0, 14), "BorderSizePixel": 0,
+         "BackgroundColor3": [0.3, 0.32, 0.4]}, [corner(7),
+         node("Fill", "Frame", {"Size": U2(0, 0, 1, 0), "BorderSizePixel": 0, "BackgroundColor3": [0.5, 0.8, 1]}, [corner(7)])]),
+    label("Next", U2(0, 16, 0, 144), U2(1, -32, 0, 24), "Next: 50 coins", "GothamMedium", color=(1, 0.85, 0.4)),
+    node("Tiles", "Frame", {"Position": U2(0, 12, 0, 178), "Size": U2(1, -24, 0, 100), "BackgroundTransparency": 1},
+         [pass_tile(i) for i in range(1, 6)]),
+])
+pass_gui = node("Pass", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [pass_panel])
+pass_gui.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
 for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule), ("Duel", duel), ("DuelHud", duel_hud),
-                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings), ("Daily", daily), ("Awards", awards), ("Gift", gift)):
+                   ("Decor", decor), ("DecorHud", decor_hud), ("Settings", settings), ("Daily", daily), ("Awards", awards), ("Gift", gift), ("Pass", pass_gui)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud, Settings, Daily, Awards and Gift layouts")
+print("wrote Shop, KiteBook, Capsule, Duel, DuelHud, Decor, DecorHud, Settings, Daily, Awards, Gift and Pass layouts")

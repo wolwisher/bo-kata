@@ -190,6 +190,8 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		local kite = Config.Kites.List[tostring(b)]
 		showBanner("🎁 Gift!", Color3.fromRGB(255, 160, 200))
 		showFeed(nameOf(a) .. " gave you " .. (if kite then kite.DisplayName else "a kite") .. "! Find it in your Kite Book.")
+	elseif kind == "PassTier" then -- E14-6
+		showFeed("🎫 Patang Pass tier " .. tostring(a) .. "!  " .. tostring(b))
 	elseif kind == "SetDone" then -- E14-5
 		showBanner("📖 All " .. tostring(a) .. " kites!", Color3.fromRGB(255, 215, 90))
 		showFeed("Collection complete!  +" .. tostring(b) .. " coins")
