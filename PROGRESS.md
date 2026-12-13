@@ -69,5 +69,5 @@
 - `luau tests/run.luau`: 58 unit tests (Geometry, PechRules, Progression incl. capsule odds, weeks and event windows, DecorGrid, daily streak, achievements), all passing
 - `python3 tools/check_ui.py`: all buttons >= 44 px (9 layouts)
 - `python3 tools/check_names.py`: every WaitForChild/FindFirstChild name exists in the built place, and direct chains resolve under the right parent
-- `python3 tools/test_config.py <luau>`: 227 Config consistency checks (orders vs lists, rarities, capsule odds = 100 and every tier has a kite, strings, products, event window)
+- `python3 tools/test_config.py <luau>`: 234 Config consistency checks (orders vs lists, rarities, capsule odds = 100 and every tier has a kite, strings, products, event window)
 - No circular requires between server modules (checked with a script)
