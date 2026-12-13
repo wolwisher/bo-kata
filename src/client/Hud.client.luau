@@ -15,6 +15,16 @@ local windLabel = windPanel:WaitForChild("Label") :: TextLabel
 local status = hud:WaitForChild("Status") :: TextLabel
 local pullButton = hud:WaitForChild("Pull") :: TextButton
 local launchButton = hud:WaitForChild("Launch") :: TextButton
+local levelFrame = hud:WaitForChild("Level")
+local levelLabel = levelFrame:WaitForChild("Label") :: TextLabel
+local levelFill = levelFrame:WaitForChild("Bar"):WaitForChild("Fill") :: Frame
+local questFrame = hud:WaitForChild("Quests")
+local questLabels = {
+	questFrame:WaitForChild("Q1") :: TextLabel,
+	questFrame:WaitForChild("Q2") :: TextLabel,
+	questFrame:WaitForChild("Q3") :: TextLabel,
+}
+local HttpService = game:GetService("HttpService")
 
 local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
@@ -59,6 +69,45 @@ player:GetAttributeChangedSignal("KiteLineLength"):Connect(function()
 	status.Text = statusText()
 end)
 refreshState()
+
+-- E8-1: level and XP bar.
+local function refreshLevel()
+	local level = player:GetAttribute("Level")
+	local xp = player:GetAttribute("XP")
+	local need = player:GetAttribute("XPToNext")
+	levelLabel.Text = "Lv " .. (if typeof(level) == "number" then tostring(level) else "1")
+	local fraction = if typeof(xp) == "number" and typeof(need) == "number" and need > 0 then xp / need else 0
+	levelFill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+end
+
+-- E8-2: today's quests.
+local function refreshQuests()
+	local raw = player:GetAttribute("Quests")
+	local ok, quests = pcall(function()
+		return if typeof(raw) == "string" then HttpService:JSONDecode(raw) else {}
+	end)
+	if not ok or typeof(quests) ~= "table" then
+		quests = {}
+	end
+	for i, label in questLabels do
+		local q = quests[i]
+		if q then
+			local progress = math.floor(q.Progress)
+			label.Text = (if q.Done then "✓ " else "") .. q.Text .. "  " .. progress .. "/" .. q.Goal
+			label.TextColor3 = if q.Done then Color3.fromRGB(130, 230, 130) else Color3.new(1, 1, 1)
+		else
+			label.Text = ""
+		end
+	end
+	questFrame.Visible = #quests > 0
+end
+
+for _, attribute in { "Level", "XP", "XPToNext" } do
+	player:GetAttributeChangedSignal(attribute):Connect(refreshLevel)
+end
+player:GetAttributeChangedSignal("Quests"):Connect(refreshQuests)
+refreshLevel()
+refreshQuests()
 
 local function formatTime(seconds: number): string
 	seconds = math.max(0, math.floor(seconds))

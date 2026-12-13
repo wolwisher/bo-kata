@@ -124,6 +124,8 @@ local function refreshShop()
 		local detail = string.format("String · Sharpness %.2f · Health %d", dor.Sharpness, dor.Health)
 		if id == equippedString then
 			addShopRow(order, dor.Color, dor.DisplayName, detail, "EQUIPPED", false, function() end)
+		elseif not ownedStrings[id] and (tonumber(player:GetAttribute("Level")) or 1) < dor.Level then
+			addShopRow(order, dor.Color, dor.DisplayName, detail, "Lv " .. dor.Level, false, function() end)
 		elseif ownedStrings[id] then
 			addShopRow(order, dor.Color, dor.DisplayName, detail, "EQUIP", true, function()
 				request("Equip", "String", id, shopMessage)
@@ -235,7 +237,7 @@ local function refreshCoins()
 	coinsLabel.Text = "Coins " .. coins()
 end
 
-for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId" } do
+for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId", "Level" } do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		refreshCoins()
 		refreshShop()

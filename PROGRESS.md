@@ -1,9 +1,11 @@
 # Progress and project memory
 
 ## Status (2026-12-13)
-- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2.
+- Done: project layout per docs/PLAN.md, E1-1 to E1-4, E2-1 to E2-4, E3-1 to E3-3, E6-1, E4-1 to E4-3, E5-1, E5-2, E8-1, E8-2, E11-1, E11-2, E12-1, E12-2.
 - Not yet verified in a live Studio play session (built, type-checked, unit-tested and simulated offline only).
-- Next up (PLAN.md week 6): E8-1 levels, E8-2 daily quests, E11-1 tutorial, E11-2 mobile UI check, E12-2 analytics.
+- Next up (PLAN.md week 7): E10-1 game passes, E10-2 developer products. Need real pass/product IDs from Creator Hub
+  (the owner must create them); code will read IDs from Config and do nothing while they are 0.
+- Not code (owner's tasks): E13-1 icon/thumbnails/trailer, E13-2 clips, publishing steps, maturity questionnaire.
 
 ## Open items
 - No GitHub remote yet: the work is committed locally only. Needs a repo to push to.
@@ -28,6 +30,10 @@
   Data reaches clients only as attributes (Coins, KiteCounts JSON, StringsOwned JSON, EquippedKite, StringId).
 - Ownership rule: a cut kite leaves its owner's inventory; the looter gets it; if unlooted it returns to the owner.
   The starter kite (PlainPatang) is unlimited, so nobody is ever without a kite.
+- All gameplay rewards go through DataService.Record(player, "Launch"|"Pech"|"Cut"|"Loot"|"FlightMinute").
+- Quests: deterministic pick per (UserId, UTC day) with a Park–Miller generator, so a rejoin shows the same 3.
+- Tutorial progress detection reads local-only attributes LocalPulling / LocalSteer set by KiteInput (not trusted,
+  only used to advance tutorial text).
 - Decor is left out of the shop until E6-2 (placement) exists.
 - ProfileStore's file reports strict-mode type warnings in luau-lsp (upstream typing); own code is analysed with Vendor ignored.
 - Cut sound uses the built-in rbxasset://sounds/swordslash.wav as a placeholder (Config.Effects.CutSoundId).
@@ -45,4 +51,5 @@
 ## Tooling used offline
 - Rojo 7.4.4 (`rojo build`, `rojo sourcemap`)
 - luau-lsp 1.70.1 `analyze` with Roblox `globalTypes.d.luau`: clean
-- `luau tests/run.luau`: 13 unit tests for Geometry and PechRules, all passing
+- `luau tests/run.luau`: 25 unit tests for Geometry, PechRules and Progression, all passing
+- `python3 tools/check_ui.py`: all buttons >= 44 px

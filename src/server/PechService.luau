@@ -68,6 +68,8 @@ local function startFight(a: Player, b: Player, point: Vector3)
 	setFightAttributes(a, b, fight.fa)
 	setFightAttributes(b, a, fight.fb)
 	kiteEvents:FireAllClients("PechStart", a.UserId, b.UserId, point)
+	DataService.Record(a, "Pech")
+	DataService.Record(b, "Pech")
 end
 
 local function endFight(fight: Fight, winner: Player?, loser: Player?)
@@ -85,8 +87,7 @@ local function endFight(fight: Fight, winner: Player?, loser: Player?)
 		local position = KiteService.Cut(loser)
 		if position then
 			kiteEvents:FireAllClients("Cut", winner.UserId, loser.UserId, position)
-			DataService.AddCoins(winner, Config.Economy.CutReward, "Cut")
-			DataService.AddStat(winner, "Cuts", 1)
+			DataService.Record(winner, "Cut")
 		end
 	else
 		kiteEvents:FireAllClients("PechEnd", fight.a.UserId, fight.b.UserId)

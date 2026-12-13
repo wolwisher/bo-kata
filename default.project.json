@@ -16,6 +16,9 @@
         },
         "ShopRequest": {
           "$className": "RemoteFunction"
+        },
+        "TutorialEvent": {
+          "$className": "RemoteEvent"
         }
       },
       "KiteModels": {
@@ -59,6 +62,9 @@
       },
       "KiteBook": {
         "$path": "src/gui/KiteBook.model.json"
+      },
+      "Tutorial": {
+        "$path": "src/gui/Tutorial.model.json"
       }
     }
   }

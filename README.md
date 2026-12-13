@@ -15,12 +15,16 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `ServerScriptService.Server.RooftopService` | `src/server/RooftopService.luau` | Gives each player a rooftop, spawns them on it |
 | `ServerScriptService.Server.DataService` | `src/server/DataService.luau` | Saving with ProfileStore: coins, kites, strings, stats |
 | `ServerScriptService.Server.ShopService` | `src/server/ShopService.luau` | Server-checked buying and equipping |
+| `ServerScriptService.Server.TutorialService` | `src/server/TutorialService.luau` | Records tutorial funnel steps and completion |
+| `ServerScriptService.Server.Analytics` | `src/server/Analytics.luau` | Creator Hub analytics events (funnel, custom, economy) |
 | `ServerScriptService.Server.Vendor.ProfileStore` | `src/server/Vendor/ProfileStore.luau` | ProfileStore (Apache 2.0, see `third_party/`) |
 | `ReplicatedStorage.Shared.Config` | `src/shared/Config.luau` | Every tunable number |
 | `ReplicatedStorage.Shared.Geometry` | `src/shared/Geometry.luau` | Segment-to-segment distance (unit-tested) |
+| `ReplicatedStorage.Shared.Progression` | `src/shared/Progression.luau` | Level curve, daily quest pick, UTC day (unit-tested) |
 | `ReplicatedStorage.Remotes.KiteInput` | project file | RemoteEvent, client → server: intent only |
 | `ReplicatedStorage.Remotes.KiteEvents` | project file | RemoteEvent, server → clients: pech start/end, cuts, loot, coins |
 | `ReplicatedStorage.Remotes.ShopRequest` | project file | RemoteFunction: buy / equip requests |
+| `ReplicatedStorage.Remotes.TutorialEvent` | project file | RemoteEvent: tutorial step / finish reports |
 | `ReplicatedStorage.KiteModels.Diamond` | `src/kites/Diamond.model.json` | Kite template the server clones |
 | `StarterPlayer.StarterPlayerScripts.Client.KiteInput` | `src/client/KiteInput.client.luau` | Phone / PC / gamepad input |
 | `StarterPlayer.StarterPlayerScripts.Client.Hud` | `src/client/Hud.client.luau` | Wind arrow, status line |
@@ -28,7 +32,9 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `StarterPlayer.StarterPlayerScripts.Client.ZipLines` | `src/client/ZipLines.client.luau` | Rides zip lines |
 | `StarterPlayer.StarterPlayerScripts.Client.Menus` | `src/client/Menus.client.luau` | Shop, Kite Book, coin counter |
 | `StarterGui.HUD` | `src/gui/HUD.model.json` | HUD layout (edit in Studio or in the JSON) |
+| `StarterPlayer.StarterPlayerScripts.Client.Tutorial` | `src/client/Tutorial.client.luau` | Guided first flight |
 | `StarterGui.Shop` / `StarterGui.KiteBook` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
+| `StarterGui.Tutorial` | `src/gui/Tutorial.model.json` | Tutorial panel with Skip / Next |
 | `ServerStorage.Debug.ForceWindChange` | project file | BindableEvent to force a wind change while testing |
 | `Workspace.City` | `src/map/City.model.json` (made by `tools/gen_city.py`) | 20 rooftops with launch pads, ladders and zip lines, streets |
 
@@ -61,6 +67,12 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E4-3** ProfileStore saves coins, kites, strings and stats on leave and every 2 minutes, and reloads on join.
 - **E5-1** 12 kites in 5 tiers. Common: plain tail; Rare: longer tail; Epic: glow; Legendary: glow + sparkles; Mythic: rainbow tail + flame.
 - **E5-2** Kite Book shows every kite: owned ones in colour (tap to equip), missing ones as dark "???" silhouettes.
+- **E8-1** Levels from XP (cuts 40, loots 25, flight minute 10, launches 2, quests). XP bar on the HUD. Mango Dor unlocks at level 3, Thunder Dor at 6.
+- **E8-2** 3 daily quests per player from a pool of 8, the same all day, new ones at 00:00 UTC. Rewards paid automatically.
+- **E11-1** 5-step guided first flight (launch, pull, steer, pech, loot) with SKIP. Completion is saved; the 50-coin reward needs a real launch seen by the server.
+- **E11-2** `tools/check_ui.py` checks every button is at least 44 px on a 667×375 phone screen.
+- **E12-1** Coins, kites, XP and quests only change on the server; clients send intent and read attributes.
+- **E12-2** Analytics: onboarding funnel (tutorial steps), custom events (TutorialDone, TutorialSkipped, FirstCut, FirstLoot, FirstPurchase, LevelUp), coin economy sources/sinks.
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 
 ## Server authority
@@ -83,6 +95,10 @@ python3 tools/gen_city.py
 
 ```bash
 python3 tools/gen_menus.py
+```
+
+```bash
+python3 tools/check_ui.py
 ```
 
 Saving in Studio: ProfileStore uses an in-memory mock unless you turn on *Game Settings → Security → Enable Studio Access to API Services* (needs the place published).

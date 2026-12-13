@@ -458,6 +458,7 @@ local function launch(player: Player)
 	)
 
 	setPlayerState(player, "Flying")
+	DataService.Record(player, "Launch")
 end
 
 --------------------------------------------------------------------------------
@@ -569,8 +570,7 @@ local function payFlightTime(player: Player, state: KiteState, dt: number)
 	local every = Config.Economy.FlightRewardEverySeconds
 	if state.flightTime >= every then
 		state.flightTime -= every
-		DataService.AddCoins(player, Config.Economy.FlightReward, "Flight")
-		DataService.AddStat(player, "FlightSeconds", every)
+		DataService.Record(player, "FlightMinute")
 	end
 end
 
@@ -670,8 +670,7 @@ local function claim(loose: LooseKite, player: Player)
 		table.remove(looseKites, index)
 	end
 	DataService.AddKite(player, loose.kiteId)
-	DataService.AddCoins(player, Config.Economy.LootReward, "Loot")
-	DataService.AddStat(player, "Loots", 1)
+	DataService.Record(player, "Loot")
 	local position = loose.kite.Position
 	loose.kite:Destroy()
 	if kiteEvents then

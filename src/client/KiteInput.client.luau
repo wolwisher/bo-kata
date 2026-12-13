@@ -41,6 +41,7 @@ local function refreshPull()
 	local pulling = next(pullSources) ~= nil
 	pullButton.BackgroundColor3 = if pulling then pullHeldColor else pullColor
 	pressScale.Scale = if pulling then UI.PullPressedScale else 1
+	player:SetAttribute("LocalPulling", pulling) -- local only, read by the tutorial
 	if pulling ~= sentPulling then
 		sentPulling = pulling
 		kiteInput:FireServer("Pull", pulling)
@@ -72,6 +73,7 @@ local function refreshSteer()
 		keySteer += direction
 	end
 	local steer = math.clamp(keySteer + dragSteer, -1, 1)
+	player:SetAttribute("LocalSteer", steer) -- local only, read by the tutorial
 	local changedEnough = math.abs(steer - sentSteer) >= UI.SteerSendStep
 	local toRest = steer == 0 and sentSteer ~= 0
 	local toFull = math.abs(steer) == 1 and steer ~= sentSteer

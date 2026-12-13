@@ -127,7 +127,7 @@ RunService:BindToRenderStep("BoKataShake", Enum.RenderPriority.Camera.Value + 1,
 	camera.CFrame = camera.CFrame * CFrame.new(offset)
 end)
 
-kiteEvents.OnClientEvent:Connect(function(kind: string, a: number, b: number, position: Vector3?)
+kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position: Vector3?)
 	if kind == "Cut" then
 		local winnerId, loserId = a, b
 		if winnerId == player.UserId then
@@ -143,6 +143,13 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: number, b: number, po
 			playCutSound(position)
 			showFeed(nameOf(winnerId) .. " cut " .. nameOf(loserId) .. "'s kite! Bo kata!")
 		end
+	elseif kind == "LevelUp" then
+		if a then
+			showBanner("Level " .. tostring(a) .. "!", Color3.fromRGB(120, 210, 255))
+			showFeed("Level up! Check the shop for new strings.")
+		end
+	elseif kind == "QuestDone" then
+		showFeed("Quest done: " .. tostring(a) .. "  +" .. tostring(b) .. " coins")
 	elseif kind == "Loot" then
 		local looterId, fromId = a, b
 		if looterId == player.UserId then

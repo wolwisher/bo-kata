@@ -29,7 +29,7 @@ local function buyKite(player: Player, id: string): Result
 	if price == nil or id == Config.Kites.Starter then
 		return fail("This kite isn't sold in the shop")
 	end
-	if not DataService.TrySpend(player, price) then
+	if not DataService.TrySpend(player, price, "Kite:" .. id) then
 		return fail("Not enough coins")
 	end
 	DataService.AddKite(player, id)
@@ -44,7 +44,10 @@ local function buyString(player: Player, id: string): Result
 	if DataService.OwnsString(player, id) then
 		return fail("You already own this string")
 	end
-	if not DataService.TrySpend(player, dor.Price) then
+	if DataService.GetLevel(player) < dor.Level then
+		return fail("Unlocks at level " .. dor.Level)
+	end
+	if not DataService.TrySpend(player, dor.Price, "String:" .. id) then
 		return fail("Not enough coins")
 	end
 	DataService.AddString(player, id)

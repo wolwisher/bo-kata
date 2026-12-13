@@ -15,6 +15,7 @@ end
 
 local Geometry = require("../src/shared/Geometry")
 local PechRules = require("../src/server/PechRules")
+local Progression = require("../src/shared/Progression")
 
 local passed, failed = 0, 0
 local function check(name, ok, detail)
@@ -77,6 +78,48 @@ do
 	local _, _, a = fight(plain, plain, hold, never)
 	check("grip drains to zero when holding", near(a.grip, 0), tostring(a.grip))
 end
+
+-- Progression ----------------------------------------------------------------
+do
+	local lr = { BaseXP = 100, PerLevelXP = 60, MaxLevel = 50 }
+	check("xp to level 2", Progression.XPToNext(1, lr) == 100)
+	check("xp to level 3", Progression.XPToNext(2, lr) == 160)
+	local level, xp, gained = Progression.AddXP(1, 0, 99, lr)
+	check("no level up below threshold", level == 1 and xp == 99 and gained == 0)
+	level, xp, gained = Progression.AddXP(1, 99, 1, lr)
+	check("level up exactly at threshold", level == 2 and xp == 0 and gained == 1)
+	level, xp, gained = Progression.AddXP(1, 0, 100 + 160 + 50, lr)
+	check("multi-level gain keeps leftover", level == 3 and xp == 50 and gained == 2, level .. " " .. xp)
+	level, xp = Progression.AddXP(49, 0, 1e9, lr)
+	check("capped at max level", level == 50 and xp == 0)
+	level, xp = Progression.AddXP(5, 10, -500, lr)
+	check("negative xp ignored", level == 5 and xp == 10)
+
+	check("utc day boundary", Progression.UtcDay(86399) == 0 and Progression.UtcDay(86400) == 1)
+	local a = Progression.PickDaily(8, 3, 12345, 20435)
+	local b = Progression.PickDaily(8, 3, 12345, 20435)
+	check("daily pick is stable", a[1] == b[1] and a[2] == b[2] and a[3] == b[3])
+	local distinct = a[1] ~= a[2] and a[2] ~= a[3] and a[1] ~= a[3]
+	local inRange = true
+	for _, i in a do inRange = inRange and i >= 1 and i <= 8 end
+	check("daily pick: 3 different quests in range", distinct and inRange)
+	local changed = 0
+	for day = 20435, 20464 do
+		local c = Progression.PickDaily(8, 3, 12345, day)
+		local d = Progression.PickDaily(8, 3, 12345, day + 1)
+		if c[1] ~= d[1] or c[2] ~= d[2] or c[3] ~= d[3] then changed += 1 end
+	end
+	check("daily pick changes from day to day", changed >= 25, tostring(changed) .. "/30")
+	local counts = {}
+	for user = 1, 2000 do
+		for _, i in Progression.PickDaily(8, 3, user, 20435) do counts[i] = (counts[i] or 0) + 1 end
+	end
+	local fair = true
+	for i = 1, 8 do fair = fair and (counts[i] or 0) > 600 and (counts[i] or 0) < 900 end
+	check("every quest gets picked about equally", fair)
+end
+
+-- Button sizes (E11-2) are checked by tools/check_ui.py.
 
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("tests failed") end

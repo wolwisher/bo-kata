@@ -11,7 +11,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
 local ProfileStore = require(script.Parent:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local Analytics = require(script.Parent:WaitForChild("Analytics"))
 
 local DataService = {}
 
@@ -21,8 +23,17 @@ export type Data = {
 	StringsOwned: { [string]: boolean },
 	EquippedKite: string,
 	EquippedString: string,
-	Stats: { Cuts: number, Loots: number, FlightSeconds: number },
+	Stats: { [string]: number }, -- Cuts, Loots, FlightSeconds, Launches, Pechs
+	Level: number,
+	XP: number,
+	Quests: { Day: number, List: { QuestState } },
+	TutorialDone: boolean,
+	Firsts: { [string]: boolean },
 }
+
+export type QuestState = { Id: string, Progress: number, Done: boolean }
+
+export type GameEvent = "Launch" | "Pech" | "Cut" | "Loot" | "FlightMinute"
 
 local TEMPLATE: Data = {
 	Coins = Config.Economy.StartingCoins,
@@ -30,8 +41,18 @@ local TEMPLATE: Data = {
 	StringsOwned = { [Config.Strings.Default] = true },
 	EquippedKite = Config.Kites.Starter,
 	EquippedString = Config.Strings.Default,
-	Stats = { Cuts = 0, Loots = 0, FlightSeconds = 0 },
+	Stats = { Cuts = 0, Loots = 0, FlightSeconds = 0, Launches = 0, Pechs = 0 },
+	Level = 1,
+	XP = 0,
+	Quests = { Day = -1, List = {} },
+	TutorialDone = false,
+	Firsts = {},
 }
+
+local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
+for _, quest in Config.Quests.Pool do
+	questById[quest.Id] = quest
+end
 
 local store: any -- ProfileStore's generic types don't fit strict mode cleanly
 local profiles: { [Player]: any } = {}
@@ -52,6 +73,18 @@ local function publish(player: Player)
 	player:SetAttribute("StringsOwned", HttpService:JSONEncode(data.StringsOwned))
 	player:SetAttribute("EquippedKite", data.EquippedKite)
 	player:SetAttribute("StringId", data.EquippedString)
+	player:SetAttribute("Level", data.Level)
+	player:SetAttribute("XP", data.XP)
+	player:SetAttribute("XPToNext", Progression.XPToNext(data.Level, Config.Levels))
+	player:SetAttribute("TutorialDone", data.TutorialDone)
+	local quests = {}
+	for _, q in data.Quests.List do
+		local def = questById[q.Id]
+		if def then
+			table.insert(quests, { Text = def.Text, Goal = def.Goal, Progress = q.Progress, Done = q.Done, Coins = def.Coins })
+		end
+	end
+	player:SetAttribute("Quests", HttpService:JSONEncode(quests))
 end
 
 -- Fix anything a config change could have broken (removed kites/strings, bad numbers).
@@ -72,6 +105,18 @@ local function sanitize(data: Data)
 	end
 	if not data.StringsOwned[data.EquippedString] then
 		data.EquippedString = Config.Strings.Default
+	end
+	if typeof(data.Level) ~= "number" or data.Level < 1 then
+		data.Level = 1
+	end
+	data.Level = math.min(math.floor(data.Level), Config.Levels.MaxLevel)
+	if typeof(data.XP) ~= "number" or data.XP < 0 then
+		data.XP = 0
+	end
+	for i = #data.Quests.List, 1, -1 do
+		if not questById[data.Quests.List[i].Id] then
+			table.remove(data.Quests.List, i)
+		end
 	end
 	if typeof(data.Coins) ~= "number" or data.Coins ~= data.Coins or data.Coins < 0 then
 		data.Coins = 0
@@ -128,19 +173,55 @@ function DataService.AddCoins(player: Player, amount: number, reason: string)
 	end
 	data.Coins = math.max(0, data.Coins + math.floor(amount))
 	publish(player)
+	Analytics.Coins(player, math.floor(amount), data.Coins, reason)
 	if kiteEvents and amount > 0 then
 		kiteEvents:FireClient(player, "Coins", amount, reason)
 	end
 end
 
 -- Spend coins if the player has enough. Returns true if spent.
-function DataService.TrySpend(player: Player, amount: number): boolean
+function DataService.TrySpend(player: Player, amount: number, sku: string): boolean
 	local data = dataOf(player)
 	if not data or amount < 0 or data.Coins < amount then
 		return false
 	end
 	data.Coins -= amount
 	publish(player)
+	Analytics.Coins(player, -amount, data.Coins, "Shop", sku)
+	if amount > 0 then
+		DataService.MarkFirst(player, "FirstPurchase")
+	end
+	return true
+end
+
+function DataService.GetLevel(player: Player): number
+	local data = dataOf(player)
+	return if data then data.Level else 1
+end
+
+-- E8-1: add XP; tells the client about level-ups.
+function DataService.AddXP(player: Player, amount: number)
+	local data = dataOf(player)
+	if not data or amount <= 0 then
+		return
+	end
+	local level, xp, gained = Progression.AddXP(data.Level, data.XP, amount, Config.Levels)
+	data.Level, data.XP = level, xp
+	publish(player)
+	if gained > 0 and kiteEvents then
+		kiteEvents:FireClient(player, "LevelUp", level)
+		Analytics.Custom(player, "LevelUp", level)
+	end
+end
+
+-- E12-2: log a one-time milestone ("FirstCut", "FirstLoot", "FirstPurchase"). True the first time.
+function DataService.MarkFirst(player: Player, key: string): boolean
+	local data = dataOf(player)
+	if not data or data.Firsts[key] then
+		return false
+	end
+	data.Firsts[key] = true
+	Analytics.Custom(player, key)
 	return true
 end
 
@@ -200,13 +281,109 @@ function DataService.EquipString(player: Player, stringId: string): boolean
 	return true
 end
 
-function DataService.AddStat(player: Player, stat: "Cuts" | "Loots" | "FlightSeconds", amount: number)
+local function addStat(data: Data, stat: string, amount: number)
+	data.Stats[stat] = (data.Stats[stat] or 0) + amount
+end
+
+--------------------------------------------------------------------------------
+-- Daily quests, E8-2
+--------------------------------------------------------------------------------
+
+-- Give the player today's quests if the UTC day has changed since their last set.
+local function refreshQuestDay(player: Player, data: Data)
+	local today = Progression.UtcDay(os.time())
+	if data.Quests.Day == today then
+		return
+	end
+	local list = {}
+	for _, index in Progression.PickDaily(#Config.Quests.Pool, Config.Quests.PerDay, player.UserId, today) do
+		table.insert(list, { Id = Config.Quests.Pool[index].Id, Progress = 0, Done = false })
+	end
+	data.Quests = { Day = today, List = list }
+	publish(player)
+end
+
+local function questProgress(player: Player, data: Data, stat: string, amount: number)
+	refreshQuestDay(player, data)
+	local changed = false
+	for _, q in data.Quests.List do
+		local def = questById[q.Id]
+		if def and def.Stat == stat and not q.Done then
+			q.Progress = math.min(def.Goal, q.Progress + amount)
+			changed = true
+			if q.Progress >= def.Goal then
+				q.Done = true
+				DataService.AddCoins(player, def.Coins, "Quest")
+				DataService.AddXP(player, def.XP)
+				if kiteEvents then
+					kiteEvents:FireClient(player, "QuestDone", def.Text, def.Coins)
+				end
+			end
+		end
+	end
+	if changed then
+		publish(player)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Gameplay events: one place for coins, XP, stats, quests and first-time analytics.
+--------------------------------------------------------------------------------
+
+function DataService.Record(player: Player, event: GameEvent)
 	local data = dataOf(player)
 	if not data then
 		return
 	end
-	local stats = data.Stats :: { [string]: number }
-	stats[stat] = (stats[stat] or 0) + amount
+	local E, Lv = Config.Economy, Config.Levels
+	if event == "Launch" then
+		addStat(data, "Launches", 1)
+		DataService.AddXP(player, Lv.LaunchXP)
+		questProgress(player, data, "Launches", 1)
+	elseif event == "Pech" then
+		addStat(data, "Pechs", 1)
+		questProgress(player, data, "Pechs", 1)
+	elseif event == "Cut" then
+		addStat(data, "Cuts", 1)
+		DataService.AddCoins(player, E.CutReward, "Cut")
+		DataService.AddXP(player, Lv.CutXP)
+		DataService.MarkFirst(player, "FirstCut")
+		questProgress(player, data, "Cuts", 1)
+	elseif event == "Loot" then
+		addStat(data, "Loots", 1)
+		DataService.AddCoins(player, E.LootReward, "Loot")
+		DataService.AddXP(player, Lv.LootXP)
+		DataService.MarkFirst(player, "FirstLoot")
+		questProgress(player, data, "Loots", 1)
+	elseif event == "FlightMinute" then
+		addStat(data, "FlightSeconds", E.FlightRewardEverySeconds)
+		DataService.AddCoins(player, E.FlightReward, "Flight")
+		DataService.AddXP(player, Lv.FlightXP)
+		questProgress(player, data, "FlightMinutes", E.FlightRewardEverySeconds / 60)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Tutorial, E11-1
+--------------------------------------------------------------------------------
+
+-- Marks the tutorial finished (or skipped). The reward is paid once, only for finishing, and only
+-- if the server saw the player launch a kite (so it can't be claimed by a fake message).
+function DataService.CompleteTutorial(player: Player, skipped: boolean)
+	local data = dataOf(player)
+	if not data or data.TutorialDone then
+		return
+	end
+	data.TutorialDone = true
+	publish(player)
+	if skipped then
+		Analytics.Custom(player, "TutorialSkipped")
+		return
+	end
+	Analytics.Custom(player, "TutorialDone")
+	if (data.Stats.Launches or 0) >= 1 then
+		DataService.AddCoins(player, Config.Tutorial.RewardCoins, "Tutorial")
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -240,6 +417,7 @@ local function onPlayerAdded(player: Player)
 	end
 	sanitize(profile.Data :: Data)
 	profiles[player] = profile
+	refreshQuestDay(player, profile.Data :: Data)
 	publish(player)
 	player:SetAttribute("DataLoaded", true)
 end
@@ -257,6 +435,16 @@ function DataService.Start()
 		local profile = profiles[player]
 		if profile then
 			profile:EndSession() -- saves
+		end
+	end)
+
+	-- New quests at 00:00 UTC for everyone online.
+	task.spawn(function()
+		while true do
+			task.wait(Config.Quests.CheckInterval)
+			for player, profile in profiles do
+				refreshQuestDay(player, profile.Data :: Data)
+			end
 		end
 	end)
 end

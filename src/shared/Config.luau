@@ -122,10 +122,10 @@ Config.Steer = {
 Config.Strings = {
 	Default = "PlainDor",
 	List = {
-		PlainDor = { DisplayName = "Plain Dor", Sharpness = 1.0, Health = 100, Color = Color3.fromRGB(245, 245, 235), Price = 0 },
-		MangoDor = { DisplayName = "Mango Dor", Sharpness = 1.15, Health = 110, Color = Color3.fromRGB(255, 190, 40), Price = 400 },
-		ThunderDor = { DisplayName = "Thunder Dor", Sharpness = 1.3, Health = 125, Color = Color3.fromRGB(120, 170, 255), Price = 1200 },
-	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3, Price: number } },
+		PlainDor = { DisplayName = "Plain Dor", Sharpness = 1.0, Health = 100, Color = Color3.fromRGB(245, 245, 235), Price = 0, Level = 1 },
+		MangoDor = { DisplayName = "Mango Dor", Sharpness = 1.15, Health = 110, Color = Color3.fromRGB(255, 190, 40), Price = 400, Level = 3 },
+		ThunderDor = { DisplayName = "Thunder Dor", Sharpness = 1.3, Health = 125, Color = Color3.fromRGB(120, 170, 255), Price = 1200, Level = 6 },
+	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3, Price: number, Level: number } },
 	Order = { "PlainDor", "MangoDor", "ThunderDor" },
 }
 
@@ -177,6 +177,42 @@ Config.Economy = {
 	FlightRewardEverySeconds = 60,
 	-- A cut kite is lost by its owner; if nobody loots it before it disappears, it goes back to them.
 	LooseReturnsToOwner = true,
+}
+
+-- Levels, E8-1. XP needed to go from level n to n+1 = BaseXP + PerLevelXP * (n - 1).
+-- Strings unlock at the Level set in Config.Strings.
+Config.Levels = {
+	BaseXP = 100,
+	PerLevelXP = 60,
+	MaxLevel = 50,
+	CutXP = 40,
+	LootXP = 25,
+	FlightXP = 10, -- every Config.Economy.FlightRewardEverySeconds of flying
+	LaunchXP = 2,
+}
+
+-- Daily quests, E8-2. Three per player per UTC day, reset at 00:00 UTC.
+-- Stat names match what the server counts: Cuts, Loots, FlightMinutes, Pechs, Launches.
+Config.Quests = {
+	PerDay = 3,
+	CheckInterval = 30, -- seconds between "has the UTC day changed?" checks
+	Pool = {
+		{ Id = "Cut2", Text = "Cut 2 kites", Stat = "Cuts", Goal = 2, Coins = 60, XP = 60 },
+		{ Id = "Cut5", Text = "Cut 5 kites", Stat = "Cuts", Goal = 5, Coins = 150, XP = 150 },
+		{ Id = "Loot2", Text = "Loot 2 kites", Stat = "Loots", Goal = 2, Coins = 50, XP = 50 },
+		{ Id = "Loot4", Text = "Loot 4 kites", Stat = "Loots", Goal = 4, Coins = 110, XP = 110 },
+		{ Id = "Fly5", Text = "Fly for 5 minutes", Stat = "FlightMinutes", Goal = 5, Coins = 40, XP = 40 },
+		{ Id = "Fly15", Text = "Fly for 15 minutes", Stat = "FlightMinutes", Goal = 15, Coins = 100, XP = 100 },
+		{ Id = "Pech3", Text = "Start 3 pechs", Stat = "Pechs", Goal = 3, Coins = 45, XP = 45 },
+		{ Id = "Launch5", Text = "Launch 5 times", Stat = "Launches", Goal = 5, Coins = 30, XP = 30 },
+	} :: { { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } },
+}
+
+-- Tutorial, E11-1: a ~60 s guided first flight with a skip button. Reward paid once.
+Config.Tutorial = {
+	RewardCoins = 50,
+	InfoStepSeconds = 7, -- how long the read-only steps stay up
+	PullSecondsNeeded = 1.5,
 }
 
 -- Saving, E4-3 (ProfileStore). Saves on leave and every AutoSaveSeconds.
