@@ -80,7 +80,7 @@ check("daily capsule day is in the week", Config.Daily.CapsuleDay >= 1 and Confi
 check("daily popup closes itself", Config.Daily.ShowSeconds > 0)
 do
 	local A = Config.Achievements
-	local stats = { Cuts = true, Loots = true, Launches = true, Pechs = true, FlightSeconds = true, LoginStreak = true }
+	local stats = { Cuts = true, Loots = true, Launches = true, Pechs = true, FlightSeconds = true, LoginStreak = true, BestCutStreak = true }
 	local seen = {}
 	for _, id in A.Order do
 		local def = A.List[id]
@@ -97,6 +97,7 @@ do
 		check("achievement " .. id .. " is in Order", seen[id] == true)
 	end
 end
+check("cut streak rules", Config.CutStreak.From >= 2 and Config.CutStreak.PerCut > 0 and Config.CutStreak.MaxBonus >= Config.CutStreak.PerCut and Config.CutStreak.AnnounceFrom >= Config.CutStreak.From)
 check("settings fit the 4 menu rows", #Config.Settings.Order >= 1 and #Config.Settings.Order <= 4)
 for _, key in Config.Settings.Order do
 	check("setting " .. key .. " has a default", typeof(Config.Settings.Defaults[key]) == "boolean")

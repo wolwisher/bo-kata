@@ -98,6 +98,14 @@ function Progression.DailyCalendar(streak: number, rules: DailyRules): { DailyTi
 	return tiles
 end
 
+-- E14-4: bonus coins for the Nth cut in a row.
+function Progression.CutStreakBonus(streak: number, rules: { From: number, PerCut: number, MaxBonus: number }): number
+	if streak < rules.From then
+		return 0
+	end
+	return math.min(rules.MaxBonus, rules.PerCut * (streak - rules.From + 1))
+end
+
 export type AchievementDef = { Name: string, Text: string, Stat: string, Goal: number, Coins: number, Capsules: number }
 
 -- E14-2: achievements reached by these stats and not yet claimed, in display order.

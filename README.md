@@ -89,6 +89,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E14-1** Daily streak: log in on following UTC days for a growing reward (50 coins on day 1, up to 200 on day 7 plus a capsule), shown on a 7-day calendar. Missing a day starts again at day 1. Daily coins aren't doubled by storms or passes. Tune it in `Config.Daily`.
 - **E14-2** Achievements (🏆 on the HUD): 13 lifetime milestones (cuts, loots, launches, pech fights, flight time, daily streak) with progress bars. Each pays coins once, the big ones a capsule too. Players who already passed a goal get it on their next join. List in `Config.Achievements`.
 - **E14-3** Titles: tap WEAR on any unlocked achievement to show its name under yours on your rooftop sign (« Sky Sniper »). Checked on the server: only unlocked ones.
+- **E14-4** Cut streaks: cut kites in a row without being cut for bonus coins (+10 on the 2nd, up to +60). From 3 the whole server hears about it and your rooftop sign shows 🔥N; whoever cuts you ends it. New achievement: On Fire (5 in a row). Duel cuts don't count. Tune in `Config.CutStreak`.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

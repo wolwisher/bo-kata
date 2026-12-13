@@ -554,8 +554,18 @@ Config.Daily = {
 	ShowSeconds = 12, -- the calendar closes itself after this long
 }
 
+-- E14-4 cut streaks: cuts in a row without being cut. From the 2nd cut each one pays bonus coins; from
+-- AnnounceFrom the whole server hears about it and the rooftop sign shows 🔥N. Getting cut ends it.
+-- Duel cuts don't count.
+Config.CutStreak = {
+	From = 2, -- first streak cut that pays a bonus
+	PerCut = 10, -- bonus grows by this per cut
+	MaxBonus = 60,
+	AnnounceFrom = 3,
+}
+
 -- E14-2 achievements: one-time rewards for lifetime milestones. Stat is a key of the saved Stats
--- (Cuts, Loots, Launches, Pechs, FlightSeconds) or LoginStreak (the daily streak, E14-1).
+-- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak) or LoginStreak (the daily streak, E14-1).
 Config.Achievements = {
 	Order = {
 		"FirstCut", "SkySniper", "Ustaad",
@@ -563,7 +573,7 @@ Config.Achievements = {
 		"UpAndAway", "SkyRegular",
 		"Tangled", "PechMaster",
 		"Breezy", "CloudWalker", "SkyLegend",
-		"Regular",
+		"Regular", "OnFire",
 	},
 	List = {
 		FirstCut = { Name = "Bo Kata!", Text = "Cut your first kite", Stat = "Cuts", Goal = 1, Coins = 50, Capsules = 0 },
@@ -579,6 +589,7 @@ Config.Achievements = {
 		CloudWalker = { Name = "Cloud Walker", Text = "Fly for 1 hour", Stat = "FlightSeconds", Goal = 3600, Coins = 500, Capsules = 0 },
 		SkyLegend = { Name = "Sky Legend", Text = "Fly for 10 hours", Stat = "FlightSeconds", Goal = 36000, Coins = 2000, Capsules = 1 },
 		Regular = { Name = "Regular", Text = "Reach a 7-day streak", Stat = "LoginStreak", Goal = 7, Coins = 300, Capsules = 0 },
+		OnFire = { Name = "On Fire", Text = "Cut 5 kites in a row", Stat = "BestCutStreak", Goal = 5, Coins = 400, Capsules = 1 },
 	},
 }
 
@@ -829,6 +840,14 @@ function Progression.DailyCalendar(streak: number, rules: DailyRules): { DailyTi
 		})
 	end
 	return tiles
+end
+
+-- E14-4: bonus coins for the Nth cut in a row.
+function Progression.CutStreakBonus(streak: number, rules: { From: number, PerCut: number, MaxBonus: number }): number
+	if streak < rules.From then
+		return 0
+	end
+	return math.min(rules.MaxBonus, rules.PerCut * (streak - rules.From + 1))
 end
 
 export type AchievementDef = { Name: string, Text: string, Stat: string, Goal: number, Coins: number, Capsules: number }
@@ -1399,6 +1418,24 @@ local function checkAchievements(player: Player, data: Data)
 			kiteEvents:FireClient(player, "Achievement", def.Name, def.Coins)
 		end
 	end
+end
+
+-- E14-4: keep the best cut streak (a lifetime stat) and pay the streak bonus.
+function DataService.RecordCutStreak(player: Player, streak: number)
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	if streak > (data.Stats.BestCutStreak or 0) then
+		data.Stats.BestCutStreak = streak
+	end
+	local bonus = Progression.CutStreakBonus(streak, Config.CutStreak)
+	if bonus > 0 then
+		DataService.AddCoins(player, bonus, "Cut") -- publishes
+	else
+		publish(player)
+	end
+	checkAchievements(player, data)
 end
 
 --------------------------------------------------------------------------------
@@ -3883,6 +3920,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Geometry = require(Shared:WaitForChild("Geometry"))
+local Progression = require(Shared:WaitForChild("Progression"))
 local KiteService = require(script.Parent:WaitForChild("KiteService"))
 local PechRules = require(script.Parent:WaitForChild("PechRules"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -3967,6 +4005,19 @@ local function endFight(fight: Fight, winner: Player?, loser: Player?)
 			else
 				DataService.Record(winner, "Cut")
 				LeaderboardService.AddCut(winner)
+				-- E14-4 cut streaks
+				local S = Config.CutStreak
+				local ended = tonumber(loser:GetAttribute("CutStreak")) or 0
+				loser:SetAttribute("CutStreak", 0)
+				local streak = (tonumber(winner:GetAttribute("CutStreak")) or 0) + 1
+				winner:SetAttribute("CutStreak", streak)
+				DataService.RecordCutStreak(winner, streak)
+				if streak >= S.AnnounceFrom then
+					kiteEvents:FireAllClients("CutStreak", winner.UserId, streak, Progression.CutStreakBonus(streak, S))
+				end
+				if ended >= S.AnnounceFrom then
+					kiteEvents:FireAllClients("StreakEnded", winner.UserId, loser.UserId, ended)
+				end
 			end
 		end
 	else
@@ -4145,7 +4196,9 @@ local function setSign(roof: BasePart, player: Player?)
 	end
 	local label = (sign :: Instance):FindFirstChild("Label")
 	if label and label:IsA("TextLabel") then
-		local text = player.DisplayName .. "'s rooftop" .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
+		local streak = tonumber(player:GetAttribute("CutStreak")) or 0 -- E14-4
+		local fire = if streak >= Config.CutStreak.AnnounceFrom then "🔥" .. streak .. " " else ""
+		local text = fire .. player.DisplayName .. "'s rooftop" .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
 		local title = player:GetAttribute("Title") -- E14-3: achievement title on a second line
 		local hasTitle = typeof(title) == "string" and title ~= ""
 		if hasTitle then
@@ -4288,7 +4341,7 @@ end
 function RooftopService.Start()
 	local function onPlayerAdded(player: Player)
 		-- E10-4: the sign shows Festival Pass holders; E14-3: and the title the player wears.
-		for _, attribute in { "Pass_Festival", "Title" } do
+		for _, attribute in { "Pass_Festival", "Title", "CutStreak" } do
 			player:GetAttributeChangedSignal(attribute):Connect(function()
 				local roof = RooftopService.GetRoof(player)
 				if roof then
@@ -15866,6 +15919,22 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 			showFeed("Everyone wins: +" .. a .. " coins and " .. tostring(b) .. " kite capsule")
 		else
 			showFeed("Goal reached! (You already got this week's Basant reward)")
+		end
+	elseif kind == "CutStreak" then -- E14-4 (for streak events the 4th value is a number, not a position)
+		local who, streak, bonus = a, b, position
+		if who == player.UserId then
+			showFeed(string.format("🔥 %d cut streak!  +%s bonus coins", tonumber(streak) or 0, tostring(bonus)))
+		else
+			showFeed(string.format("🔥 %s is on a %d cut streak!", nameOf(who), tonumber(streak) or 0))
+		end
+	elseif kind == "StreakEnded" then
+		local by, from, streak = a, b, position
+		if by == player.UserId then
+			showFeed(string.format("You ended %s's %d cut streak!", nameOf(from), tonumber(streak) or 0))
+		elseif from ~= player.UserId then
+			showFeed(string.format("%s ended %s's %d cut streak!", nameOf(by), nameOf(from), tonumber(streak) or 0))
+		else
+			showFeed(string.format("Your %d cut streak is over", tonumber(streak) or 0))
 		end
 	elseif kind == "Achievement" then -- E14-2
 		showBanner("🏆 " .. tostring(a), Color3.fromRGB(255, 215, 90))

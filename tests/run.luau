@@ -213,5 +213,12 @@ do
 	check("achievement progress", Progression.AchievementProgress({ Cuts = 5 }, list.B) == 0.5 and Progression.AchievementProgress({ Cuts = 50 }, list.B) == 1)
 end
 
+do
+	local Progression = require("../src/shared/Progression")
+	local R = { From = 2, PerCut = 10, MaxBonus = 60 }
+	check("cut streak bonus", Progression.CutStreakBonus(1, R) == 0 and Progression.CutStreakBonus(2, R) == 10
+		and Progression.CutStreakBonus(4, R) == 30 and Progression.CutStreakBonus(20, R) == 60)
+end
+
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("tests failed") end

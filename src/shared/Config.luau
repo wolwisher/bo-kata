@@ -442,8 +442,18 @@ Config.Daily = {
 	ShowSeconds = 12, -- the calendar closes itself after this long
 }
 
+-- E14-4 cut streaks: cuts in a row without being cut. From the 2nd cut each one pays bonus coins; from
+-- AnnounceFrom the whole server hears about it and the rooftop sign shows 🔥N. Getting cut ends it.
+-- Duel cuts don't count.
+Config.CutStreak = {
+	From = 2, -- first streak cut that pays a bonus
+	PerCut = 10, -- bonus grows by this per cut
+	MaxBonus = 60,
+	AnnounceFrom = 3,
+}
+
 -- E14-2 achievements: one-time rewards for lifetime milestones. Stat is a key of the saved Stats
--- (Cuts, Loots, Launches, Pechs, FlightSeconds) or LoginStreak (the daily streak, E14-1).
+-- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak) or LoginStreak (the daily streak, E14-1).
 Config.Achievements = {
 	Order = {
 		"FirstCut", "SkySniper", "Ustaad",
@@ -451,7 +461,7 @@ Config.Achievements = {
 		"UpAndAway", "SkyRegular",
 		"Tangled", "PechMaster",
 		"Breezy", "CloudWalker", "SkyLegend",
-		"Regular",
+		"Regular", "OnFire",
 	},
 	List = {
 		FirstCut = { Name = "Bo Kata!", Text = "Cut your first kite", Stat = "Cuts", Goal = 1, Coins = 50, Capsules = 0 },
@@ -467,6 +477,7 @@ Config.Achievements = {
 		CloudWalker = { Name = "Cloud Walker", Text = "Fly for 1 hour", Stat = "FlightSeconds", Goal = 3600, Coins = 500, Capsules = 0 },
 		SkyLegend = { Name = "Sky Legend", Text = "Fly for 10 hours", Stat = "FlightSeconds", Goal = 36000, Coins = 2000, Capsules = 1 },
 		Regular = { Name = "Regular", Text = "Reach a 7-day streak", Stat = "LoginStreak", Goal = 7, Coins = 300, Capsules = 0 },
+		OnFire = { Name = "On Fire", Text = "Cut 5 kites in a row", Stat = "BestCutStreak", Goal = 5, Coins = 400, Capsules = 1 },
 	},
 }
 

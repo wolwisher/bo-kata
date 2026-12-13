@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Geometry = require(Shared:WaitForChild("Geometry"))
+local Progression = require(Shared:WaitForChild("Progression"))
 local KiteService = require(script.Parent:WaitForChild("KiteService"))
 local PechRules = require(script.Parent:WaitForChild("PechRules"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -96,6 +97,19 @@ local function endFight(fight: Fight, winner: Player?, loser: Player?)
 			else
 				DataService.Record(winner, "Cut")
 				LeaderboardService.AddCut(winner)
+				-- E14-4 cut streaks
+				local S = Config.CutStreak
+				local ended = tonumber(loser:GetAttribute("CutStreak")) or 0
+				loser:SetAttribute("CutStreak", 0)
+				local streak = (tonumber(winner:GetAttribute("CutStreak")) or 0) + 1
+				winner:SetAttribute("CutStreak", streak)
+				DataService.RecordCutStreak(winner, streak)
+				if streak >= S.AnnounceFrom then
+					kiteEvents:FireAllClients("CutStreak", winner.UserId, streak, Progression.CutStreakBonus(streak, S))
+				end
+				if ended >= S.AnnounceFrom then
+					kiteEvents:FireAllClients("StreakEnded", winner.UserId, loser.UserId, ended)
+				end
 			end
 		end
 	else

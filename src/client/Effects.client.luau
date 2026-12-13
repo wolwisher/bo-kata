@@ -170,6 +170,22 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 		else
 			showFeed("Goal reached! (You already got this week's Basant reward)")
 		end
+	elseif kind == "CutStreak" then -- E14-4 (for streak events the 4th value is a number, not a position)
+		local who, streak, bonus = a, b, position
+		if who == player.UserId then
+			showFeed(string.format("🔥 %d cut streak!  +%s bonus coins", tonumber(streak) or 0, tostring(bonus)))
+		else
+			showFeed(string.format("🔥 %s is on a %d cut streak!", nameOf(who), tonumber(streak) or 0))
+		end
+	elseif kind == "StreakEnded" then
+		local by, from, streak = a, b, position
+		if by == player.UserId then
+			showFeed(string.format("You ended %s's %d cut streak!", nameOf(from), tonumber(streak) or 0))
+		elseif from ~= player.UserId then
+			showFeed(string.format("%s ended %s's %d cut streak!", nameOf(by), nameOf(from), tonumber(streak) or 0))
+		else
+			showFeed(string.format("Your %d cut streak is over", tonumber(streak) or 0))
+		end
 	elseif kind == "Achievement" then -- E14-2
 		showBanner("🏆 " .. tostring(a), Color3.fromRGB(255, 215, 90))
 		showFeed("Achievement unlocked!  +" .. tostring(b) .. " coins")

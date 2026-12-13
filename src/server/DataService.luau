@@ -423,6 +423,24 @@ local function checkAchievements(player: Player, data: Data)
 	end
 end
 
+-- E14-4: keep the best cut streak (a lifetime stat) and pay the streak bonus.
+function DataService.RecordCutStreak(player: Player, streak: number)
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	if streak > (data.Stats.BestCutStreak or 0) then
+		data.Stats.BestCutStreak = streak
+	end
+	local bonus = Progression.CutStreakBonus(streak, Config.CutStreak)
+	if bonus > 0 then
+		DataService.AddCoins(player, bonus, "Cut") -- publishes
+	else
+		publish(player)
+	end
+	checkAchievements(player, data)
+end
+
 --------------------------------------------------------------------------------
 -- Daily quests, E8-2
 --------------------------------------------------------------------------------
