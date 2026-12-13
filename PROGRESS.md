@@ -54,10 +54,16 @@
 - Wind replicates to clients only as attributes on ReplicatedStorage (`WindDirection`, `WindSpeed`,
   `WindTargetDirection`, `WindTargetSpeed`, `WindNextChange`), for the HUD.
 - Player attributes: `KiteState` (Idle / Flying / Crashed / Cut / NotInZone), `KiteLineLength`, `StringId`, `PechWith`,
-  `StringHealth`, `Grip`, `RooftopId`, `Coins`, `KiteCounts`, `StringsOwned`, `EquippedKite`, `DataLoaded`.
+  `StringHealth`, `Grip`, `RooftopId`, `Coins`, `KiteCounts`, `StringsOwned`, `EquippedKite`, `DataLoaded`, `Level`, `XP`,
+  `XPToNext`, `Quests`, `Capsules`, `Cuts`, `AdsLeft`, `DecorOwned`, `Decor`, `TeamId`, `DuelPad`, `DuelWith`, `DuelEnds`,
+  `TempString`, `Pass_*`. Local only: `LocalPulling`, `LocalSteer`, `EditingDecor`.
+- ReplicatedStorage attributes also: `Storm`, `StormEnds`, `Basant`, `BasantStarts`, `BasantEnds`, `BasantProgress`,
+  `BasantGoal`, `BasantDone`.
 
 ## Tooling used offline
 - Rojo 7.4.4 (`rojo build`, `rojo sourcemap`)
 - luau-lsp 1.70.1 `analyze` with Roblox `globalTypes.d.luau`: clean
-- `luau tests/run.luau`: 25 unit tests for Geometry, PechRules and Progression, all passing
-- `python3 tools/check_ui.py`: all buttons >= 44 px
+- `luau tests/run.luau`: 48 unit tests (Geometry, PechRules, Progression incl. capsule odds, weeks and event windows, DecorGrid), all passing
+- `python3 tools/check_ui.py`: all buttons >= 44 px (9 layouts)
+- `python3 tools/check_names.py`: every WaitForChild/FindFirstChild name exists in the built place, and direct chains resolve under the right parent
+- No circular requires between server modules (checked with a script)
