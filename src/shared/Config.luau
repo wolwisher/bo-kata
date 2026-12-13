@@ -155,12 +155,35 @@ Config.Pech = {
 
 -- Cut kites, E2-3 (drift) and the start of E3-1 (slow fall with a marker everyone sees).
 Config.Loose = {
-	FallSpeed = 6, -- studs/s downward
+	FallSpeed = 7, -- studs/s downward
 	WindDriftFraction = 0.35, -- fraction of the wind it drifts with
 	Responsiveness = 2, -- how quickly it settles into that drift (1/s)
 	TumbleSpeed = 1.5, -- rad/s spin when cut
-	Lifetime = 45, -- seconds before an unclaimed loose kite is removed
+	Lifetime = 120, -- seconds before an unclaimed loose kite is removed (it can fall from ~260 studs)
+	LandRayLength = 2, -- it lands on the first roof or street within this distance below it
 	MarkerMaxDistance = 1500,
+}
+
+-- Looting, E3-2: first claim wins, checked on the server.
+Config.Loot = {
+	PromptDistance = 10, -- ProximityPrompt range (studs)
+	HoldDuration = 0.2,
+	ServerDistanceSlack = 4, -- extra studs the server allows, for lag
+}
+
+-- Rooftops, E6-1: every player gets a free rooftop on join and launches from its pad.
+Config.Rooftop = {
+	Tag = "Rooftop", -- roof parts, with a RooftopId attribute
+	LaunchFromOwnRoofOnly = true,
+	SpawnHeightAboveRoof = 4,
+	SignHeight = 9, -- owner name sign above the pad
+}
+
+-- Zip lines, E3-3 (parts tagged ZipLine with Start/End attributes; ridden on the client).
+Config.ZipLine = {
+	Tag = "ZipLine",
+	Speed = 50, -- studs/s
+	DropAtEnd = 3, -- studs below the cable end where the rider is released
 }
 
 Config.Respawn = {

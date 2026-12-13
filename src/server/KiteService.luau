@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local WindService = require(script.Parent:WaitForChild("WindService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local K = Config.Kite
 local L = Config.Line
@@ -47,6 +48,8 @@ type LooseKite = {
 	force: VectorForce,
 	expiresAt: number,
 	landed: boolean,
+	claimed: boolean,
+	fromUserId: number,
 }
 
 type InputBucket = { tokens: number, last: number }
@@ -67,6 +70,12 @@ looseFolder.Name = "LooseKites"
 looseFolder.Parent = workspace
 
 local rng = Random.new()
+local kiteEvents: RemoteEvent? = nil
+
+-- Loose kites land on roofs and streets, not on kites or characters.
+local landParams = RaycastParams.new()
+landParams.FilterType = Enum.RaycastFilterType.Exclude
+landParams.FilterDescendantsInstances = { kitesFolder, looseFolder }
 
 --------------------------------------------------------------------------------
 -- Helpers
@@ -85,9 +94,13 @@ local function getAliveCharacter(player: Player): (Model?, BasePart?, Humanoid?)
 	return character, root, humanoid
 end
 
-local function isInLaunchZone(position: Vector3): boolean
+-- On a launch pad, and (when Config.Rooftop.LaunchFromOwnRoofOnly) the pad of the player's own rooftop.
+local function isInLaunchZone(player: Player, position: Vector3): boolean
+	local ownRoof = player:GetAttribute("RooftopId")
 	for _, zone in CollectionService:GetTagged(LA.ZoneTag) do
-		if zone:IsA("BasePart") and zone:IsDescendantOf(workspace) then
+		local zoneRoof = zone:GetAttribute("RooftopId")
+		local allowed = not Config.Rooftop.LaunchFromOwnRoofOnly or ownRoof == nil or zoneRoof == ownRoof
+		if allowed and zone:IsA("BasePart") and zone:IsDescendantOf(workspace) then
 			local rel = zone.CFrame:PointToObjectSpace(position)
 			local half = zone.Size / 2
 			if
@@ -286,7 +299,7 @@ local function launch(player: Player)
 	if not character or not root then
 		return
 	end
-	if not isInLaunchZone(root.Position) then
+	if not isInLaunchZone(player, root.Position) then
 		setPlayerState(player, "NotInZone")
 		resetStateLater(player, "NotInZone", LA.NotInZoneMessageTime)
 		return
@@ -507,8 +520,9 @@ local function stepLoose(loose: LooseKite, now: number): boolean
 	if loose.landed then
 		return true
 	end
-	if kite.Position.Y < K.CrashHeight then
-		-- On the ground: stop it so it waits to be looted.
+	local below = workspace:Raycast(kite.Position, Vector3.new(0, -LO.LandRayLength, 0), landParams)
+	if below or kite.Position.Y < K.CrashHeight then
+		-- On a roof or the street: stop it so it waits to be looted.
 		loose.landed = true
 		loose.force.Enabled = false
 		kite.AssemblyLinearVelocity = Vector3.zero
@@ -567,6 +581,52 @@ function KiteService.GetStringStats(player: Player)
 	return stringStatsFor(player)
 end
 
+-- E3-2: the first player to trigger the prompt keeps the kite. Checked on the server.
+local function claim(loose: LooseKite, player: Player)
+	if loose.claimed or not loose.kite:IsDescendantOf(workspace) then
+		return
+	end
+	local _, root = getAliveCharacter(player)
+	if not root then
+		return
+	end
+	local maxDistance = Config.Loot.PromptDistance + Config.Loot.ServerDistanceSlack
+	if (root.Position - loose.kite.Position).Magnitude > maxDistance then
+		return
+	end
+	loose.claimed = true
+	local index = table.find(looseKites, loose)
+	if index then
+		table.remove(looseKites, index)
+	end
+	InventoryService.AddKite(player, {
+		model = K.ModelName,
+		color = loose.kite.Color,
+		source = "Looted",
+		fromUserId = loose.fromUserId,
+		at = os.time(),
+	})
+	local position = loose.kite.Position
+	loose.kite:Destroy()
+	if kiteEvents then
+		kiteEvents:FireAllClients("Loot", player.UserId, loose.fromUserId, position)
+	end
+end
+
+local function addLootPrompt(loose: LooseKite)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "LootPrompt"
+	prompt.ActionText = "Grab kite"
+	prompt.ObjectText = "Loose kite"
+	prompt.MaxActivationDistance = Config.Loot.PromptDistance
+	prompt.HoldDuration = Config.Loot.HoldDuration
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = loose.kite
+	prompt.Triggered:Connect(function(player: Player)
+		claim(loose, player)
+	end)
+end
+
 -- E2-3: cut a player's string. The kite drifts loose, glowing, with a marker for everyone.
 -- Returns the loose kite's position, or nil if the player had no kite.
 function KiteService.Cut(player: Player): Vector3?
@@ -586,7 +646,16 @@ function KiteService.Cut(player: Player): Vector3?
 		kite.AssemblyAngularVelocity = spin.Unit * LO.TumbleSpeed
 	end
 	addMarker(kite)
-	table.insert(looseKites, { kite = kite, force = state.force, expiresAt = os.clock() + LO.Lifetime, landed = false })
+	local loose: LooseKite = {
+		kite = kite,
+		force = state.force,
+		expiresAt = os.clock() + LO.Lifetime,
+		landed = false,
+		claimed = false,
+		fromUserId = player.UserId,
+	}
+	table.insert(looseKites, loose)
+	addLootPrompt(loose)
 
 	-- E2-4: a spare kite is ready after Config.Respawn.AfterCut seconds.
 	cooldownUntil[player] = os.clock() + Config.Respawn.AfterCut
@@ -634,6 +703,7 @@ end
 function KiteService.Start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local kiteInput = remotes:WaitForChild("KiteInput") :: RemoteEvent
+	kiteEvents = remotes:WaitForChild("KiteEvents") :: RemoteEvent
 	kiteInput.OnServerEvent:Connect(onInput)
 
 	local function onPlayerAdded(player: Player)
@@ -648,6 +718,7 @@ function KiteService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		removeKite(player, "Idle")
+		InventoryService.Remove(player)
 		buckets[player] = nil
 		cooldownUntil[player] = nil
 	end)

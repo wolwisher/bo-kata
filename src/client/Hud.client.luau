@@ -33,16 +33,16 @@ local function statusText(): string
 		end
 		return "Line " .. lengthText .. " · hold Mouse/F to climb · Z/C or drag to steer · E to land"
 	elseif state == "NotInZone" then
-		return "Stand on the yellow launch pad to launch"
+		return "Go to the yellow pad on YOUR rooftop to launch"
 	elseif state == "Cut" then
 		return "Your kite was cut! Spare kite ready in a moment"
 	elseif state == "Crashed" then
 		return "Your kite crashed! Launch again from the pad"
 	end
 	if touchOnly then
-		return "Stand on the yellow pad and tap LAUNCH"
+		return "Stand on your rooftop's yellow pad and tap LAUNCH"
 	end
-	return "Stand on the yellow pad and press E (or LAUNCH)"
+	return "Stand on your rooftop's yellow pad and press E (or LAUNCH)"
 end
 
 local function refreshState()

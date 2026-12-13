@@ -12,6 +12,8 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `ServerScriptService.Server.KiteService` | `src/server/KiteService.luau` | Launch, string, lift, line control, steering, cut/loose kites |
 | `ServerScriptService.Server.PechService` | `src/server/PechService.luau` | String-crossing checks and fights |
 | `ServerScriptService.Server.PechRules` | `src/server/PechRules.luau` | Pure fight rules (unit-tested) |
+| `ServerScriptService.Server.RooftopService` | `src/server/RooftopService.luau` | Gives each player a rooftop, spawns them on it |
+| `ServerScriptService.Server.InventoryService` | `src/server/InventoryService.luau` | Kites a player owns (in memory until E4-3 saving) |
 | `ReplicatedStorage.Shared.Config` | `src/shared/Config.luau` | Every tunable number |
 | `ReplicatedStorage.Shared.Geometry` | `src/shared/Geometry.luau` | Segment-to-segment distance (unit-tested) |
 | `ReplicatedStorage.Remotes.KiteInput` | project file | RemoteEvent, client → server: intent only |
@@ -19,10 +21,11 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `ReplicatedStorage.KiteModels.Diamond` | `src/kites/Diamond.model.json` | Kite template the server clones |
 | `StarterPlayer.StarterPlayerScripts.Client.KiteInput` | `src/client/KiteInput.client.luau` | Phone / PC / gamepad input |
 | `StarterPlayer.StarterPlayerScripts.Client.Hud` | `src/client/Hud.client.luau` | Wind arrow, status line |
-| `StarterPlayer.StarterPlayerScripts.Client.Effects` | `src/client/Effects.client.luau` | Tension bars, "Bo kata!" banner, sound, camera shake |
+| `StarterPlayer.StarterPlayerScripts.Client.Effects` | `src/client/Effects.client.luau` | Tension bars, "Bo kata!" banner, sound, camera shake, loot messages |
+| `StarterPlayer.StarterPlayerScripts.Client.ZipLines` | `src/client/ZipLines.client.luau` | Rides zip lines |
 | `StarterGui.HUD` | `src/gui/HUD.model.json` | HUD layout (edit in Studio or in the JSON) |
 | `ServerStorage.Debug.ForceWindChange` | project file | BindableEvent to force a wind change while testing |
-| `Workspace.Map` | project file | Ground, launch building, rooftop, yellow `LaunchZone` pad, roof spawn |
+| `Workspace.City` | `src/map/City.model.json` (made by `tools/gen_city.py`) | 20 rooftops with launch pads, ladders and zip lines, streets |
 
 ## Controls
 
@@ -31,6 +34,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | Launch / land | LAUNCH button | E | X |
 | Pull (khech), release to let out (dheel) | hold PULL | hold left mouse or F | hold R2 |
 | Steer | drag sideways on PULL | Z / C, or drag with left mouse held | L1 / R1 |
+| Grab a loose kite / ride a zip line | tap the prompt | E / Q | prompt button |
 
 ## Stories done
 
@@ -42,6 +46,10 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E2-2** Winner from string stats (Sharpness, Health) plus timing: pulling drains grip, letting out restores it, so short timed pulls win.
 - **E2-3** Winner sees "Bo kata!" with sound and camera shake; the cut kite drifts down slowly, glowing, with a marker everyone sees.
 - **E2-4** The loser can launch a spare kite 3 s after the cut.
+- **E3-1** Cut kites fall slowly (7 studs/s), drift with the wind, glow, show a marker to everyone, and land on roofs or streets.
+- **E3-2** "Grab kite" ProximityPrompt; the server checks distance and only the first claim counts.
+- **E3-3** Every rooftop has a ladder and a zip line down to the street (2 fast ways down).
+- **E6-1** Each player gets a free rooftop with their name on a sign, spawns on its pad, and launches from it.
 
 ## Server authority
 
@@ -55,6 +63,10 @@ rojo build default.project.json -o BoKata.rbxlx
 
 ```bash
 luau tests/run.luau
+```
+
+```bash
+python3 tools/gen_city.py
 ```
 
 Or run `rojo serve` and connect with the Rojo Studio plugin for live sync.

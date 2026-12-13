@@ -143,6 +143,17 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: number, b: number, po
 			playCutSound(position)
 			showFeed(nameOf(winnerId) .. " cut " .. nameOf(loserId) .. "'s kite! Bo kata!")
 		end
+	elseif kind == "Loot" then
+		local looterId, fromId = a, b
+		if looterId == player.UserId then
+			local owned = player:GetAttribute("KitesOwned")
+			showBanner("Kite looted!", Color3.fromRGB(120, 230, 120))
+			showFeed("It's yours! Kites owned: " .. (if typeof(owned) == "number" then tostring(owned) else "1"))
+		elseif fromId == player.UserId then
+			showFeed(nameOf(looterId) .. " grabbed your kite!")
+		else
+			showFeed(nameOf(looterId) .. " grabbed " .. nameOf(fromId) .. "'s kite")
+		end
 	elseif kind == "PechStart" then
 		if a == player.UserId or b == player.UserId then
 			showFeed("PECH! Pull in short bursts, let out to get your grip back")

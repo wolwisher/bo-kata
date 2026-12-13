@@ -1,0 +1,132 @@
+--!strict
+-- E6-1: every player gets a free rooftop on join. Their character spawns on it, a sign
+-- shows their name, and (with Config.Rooftop.LaunchFromOwnRoofOnly) they launch from its pad.
+-- Ownership lives in attributes: Player.RooftopId and Roof.OwnerUserId.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local R = Config.Rooftop
+
+local RooftopService = {}
+
+local owners: { [number]: Player } = {} -- RooftopId → owner
+
+local function roofsById(): { [number]: BasePart }
+	local roofs = {}
+	for _, roof in CollectionService:GetTagged(R.Tag) do
+		local id = roof:GetAttribute("RooftopId")
+		if roof:IsA("BasePart") and typeof(id) == "number" then
+			roofs[id] = roof
+		end
+	end
+	return roofs
+end
+
+function RooftopService.GetRoof(player: Player): BasePart?
+	local id = player:GetAttribute("RooftopId")
+	if typeof(id) ~= "number" then
+		return nil
+	end
+	return roofsById()[id]
+end
+
+local function setSign(roof: BasePart, player: Player?)
+	local sign = roof:FindFirstChild("OwnerSign")
+	if not player then
+		if sign then
+			sign:Destroy()
+		end
+		return
+	end
+	if not sign then
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "OwnerSign"
+		gui.Size = UDim2.fromOffset(200, 40)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, R.SignHeight, 0)
+		gui.MaxDistance = 250
+		local label = Instance.new("TextLabel")
+		label.Name = "Label"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 0.3
+		label.BackgroundColor3 = Color3.fromRGB(25, 30, 45)
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.Parent = gui
+		gui.Parent = roof
+		sign = gui
+	end
+	local label = (sign :: Instance):FindFirstChild("Label")
+	if label and label:IsA("TextLabel") then
+		label.Text = player.DisplayName .. "'s rooftop"
+	end
+end
+
+local function moveToRoof(player: Player, character: Model)
+	local roof = RooftopService.GetRoof(player)
+	if not roof then
+		return
+	end
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	local top = roof.Position + Vector3.new(0, roof.Size.Y / 2 + R.SpawnHeightAboveRoof, 0)
+	-- Stand on the launch pad (E1-1: one tap to fly), facing the middle of the roof.
+	local spot = top + Vector3.new(0, 0, 3)
+	character:PivotTo(CFrame.lookAt(spot, Vector3.new(top.X, spot.Y, top.Z)))
+end
+
+local function assign(player: Player)
+	local roofs = roofsById()
+	local ids = {}
+	for id in roofs do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for _, id in ids do
+		if not owners[id] then
+			owners[id] = player
+			player:SetAttribute("RooftopId", id)
+			roofs[id]:SetAttribute("OwnerUserId", player.UserId)
+			setSign(roofs[id], player)
+			return
+		end
+	end
+	warn("[Rooftop] No free rooftop for " .. player.Name)
+end
+
+local function release(player: Player)
+	for id, owner in owners do
+		if owner == player then
+			owners[id] = nil
+			local roof = roofsById()[id]
+			if roof then
+				roof:SetAttribute("OwnerUserId", nil)
+				setSign(roof, nil)
+			end
+		end
+	end
+end
+
+function RooftopService.Start()
+	local function onPlayerAdded(player: Player)
+		assign(player)
+		player.CharacterAdded:Connect(function(character)
+			task.defer(moveToRoof, player, character)
+		end)
+		if player.Character then
+			task.defer(moveToRoof, player, player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+	Players.PlayerRemoving:Connect(release)
+end
+
+return RooftopService

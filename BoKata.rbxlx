@@ -237,12 +237,35 @@ Config.Pech = {
 
 -- Cut kites, E2-3 (drift) and the start of E3-1 (slow fall with a marker everyone sees).
 Config.Loose = {
-	FallSpeed = 6, -- studs/s downward
+	FallSpeed = 7, -- studs/s downward
 	WindDriftFraction = 0.35, -- fraction of the wind it drifts with
 	Responsiveness = 2, -- how quickly it settles into that drift (1/s)
 	TumbleSpeed = 1.5, -- rad/s spin when cut
-	Lifetime = 45, -- seconds before an unclaimed loose kite is removed
+	Lifetime = 120, -- seconds before an unclaimed loose kite is removed (it can fall from ~260 studs)
+	LandRayLength = 2, -- it lands on the first roof or street within this distance below it
 	MarkerMaxDistance = 1500,
+}
+
+-- Looting, E3-2: first claim wins, checked on the server.
+Config.Loot = {
+	PromptDistance = 10, -- ProximityPrompt range (studs)
+	HoldDuration = 0.2,
+	ServerDistanceSlack = 4, -- extra studs the server allows, for lag
+}
+
+-- Rooftops, E6-1: every player gets a free rooftop on join and launches from its pad.
+Config.Rooftop = {
+	Tag = "Rooftop", -- roof parts, with a RooftopId attribute
+	LaunchFromOwnRoofOnly = true,
+	SpawnHeightAboveRoof = 4,
+	SignHeight = 9, -- owner name sign above the pad
+}
+
+-- Zip lines, E3-3 (parts tagged ZipLine with Start/End attributes; ridden on the client).
+Config.ZipLine = {
+	Tag = "ZipLine",
+	Speed = 50, -- studs/s
+	DropAtEnd = 3, -- studs below the cable end where the rider is released
 }
 
 Config.Respawn = {
@@ -365,6 +388,46 @@ return Geometry
       </Properties>
       <Item class="ModuleScript" referent="15">
         <Properties>
+          <string name="Name">InventoryService</string>
+          <string name="Source"><![CDATA[--!strict
+-- Kites a player owns. In memory for now; E4-3 will save this with ProfileStore.
+
+local InventoryService = {}
+
+export type KiteRecord = {
+	model: string,
+	color: Color3,
+	source: string, -- "Looted", later "Shop", "Capsule"...
+	fromUserId: number?,
+	at: number,
+}
+
+local kitesByPlayer: { [Player]: { KiteRecord } } = {}
+
+function InventoryService.AddKite(player: Player, record: KiteRecord)
+	local list = kitesByPlayer[player]
+	if not list then
+		list = {}
+		kitesByPlayer[player] = list
+	end
+	table.insert(list, record)
+	player:SetAttribute("KitesOwned", #list)
+end
+
+function InventoryService.GetKites(player: Player): { KiteRecord }
+	return table.clone(kitesByPlayer[player] or {})
+end
+
+function InventoryService.Remove(player: Player)
+	kitesByPlayer[player] = nil
+end
+
+return InventoryService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
           <string name="Name">KiteService</string>
           <string name="Source"><![CDATA[--!strict
 -- Server-authoritative kites: launch (E1-1), string (Beam + RopeConstraint), lift from the
@@ -386,6 +449,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local WindService = require(script.Parent:WaitForChild("WindService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local K = Config.Kite
 local L = Config.Line
@@ -415,6 +479,8 @@ type LooseKite = {
 	force: VectorForce,
 	expiresAt: number,
 	landed: boolean,
+	claimed: boolean,
+	fromUserId: number,
 }
 
 type InputBucket = { tokens: number, last: number }
@@ -435,6 +501,12 @@ looseFolder.Name = "LooseKites"
 looseFolder.Parent = workspace
 
 local rng = Random.new()
+local kiteEvents: RemoteEvent? = nil
+
+-- Loose kites land on roofs and streets, not on kites or characters.
+local landParams = RaycastParams.new()
+landParams.FilterType = Enum.RaycastFilterType.Exclude
+landParams.FilterDescendantsInstances = { kitesFolder, looseFolder }
 
 --------------------------------------------------------------------------------
 -- Helpers
@@ -453,9 +525,13 @@ local function getAliveCharacter(player: Player): (Model?, BasePart?, Humanoid?)
 	return character, root, humanoid
 end
 
-local function isInLaunchZone(position: Vector3): boolean
+-- On a launch pad, and (when Config.Rooftop.LaunchFromOwnRoofOnly) the pad of the player's own rooftop.
+local function isInLaunchZone(player: Player, position: Vector3): boolean
+	local ownRoof = player:GetAttribute("RooftopId")
 	for _, zone in CollectionService:GetTagged(LA.ZoneTag) do
-		if zone:IsA("BasePart") and zone:IsDescendantOf(workspace) then
+		local zoneRoof = zone:GetAttribute("RooftopId")
+		local allowed = not Config.Rooftop.LaunchFromOwnRoofOnly or ownRoof == nil or zoneRoof == ownRoof
+		if allowed and zone:IsA("BasePart") and zone:IsDescendantOf(workspace) then
 			local rel = zone.CFrame:PointToObjectSpace(position)
 			local half = zone.Size / 2
 			if
@@ -654,7 +730,7 @@ local function launch(player: Player)
 	if not character or not root then
 		return
 	end
-	if not isInLaunchZone(root.Position) then
+	if not isInLaunchZone(player, root.Position) then
 		setPlayerState(player, "NotInZone")
 		resetStateLater(player, "NotInZone", LA.NotInZoneMessageTime)
 		return
@@ -875,8 +951,9 @@ local function stepLoose(loose: LooseKite, now: number): boolean
 	if loose.landed then
 		return true
 	end
-	if kite.Position.Y < K.CrashHeight then
-		-- On the ground: stop it so it waits to be looted.
+	local below = workspace:Raycast(kite.Position, Vector3.new(0, -LO.LandRayLength, 0), landParams)
+	if below or kite.Position.Y < K.CrashHeight then
+		-- On a roof or the street: stop it so it waits to be looted.
 		loose.landed = true
 		loose.force.Enabled = false
 		kite.AssemblyLinearVelocity = Vector3.zero
@@ -935,6 +1012,52 @@ function KiteService.GetStringStats(player: Player)
 	return stringStatsFor(player)
 end
 
+-- E3-2: the first player to trigger the prompt keeps the kite. Checked on the server.
+local function claim(loose: LooseKite, player: Player)
+	if loose.claimed or not loose.kite:IsDescendantOf(workspace) then
+		return
+	end
+	local _, root = getAliveCharacter(player)
+	if not root then
+		return
+	end
+	local maxDistance = Config.Loot.PromptDistance + Config.Loot.ServerDistanceSlack
+	if (root.Position - loose.kite.Position).Magnitude > maxDistance then
+		return
+	end
+	loose.claimed = true
+	local index = table.find(looseKites, loose)
+	if index then
+		table.remove(looseKites, index)
+	end
+	InventoryService.AddKite(player, {
+		model = K.ModelName,
+		color = loose.kite.Color,
+		source = "Looted",
+		fromUserId = loose.fromUserId,
+		at = os.time(),
+	})
+	local position = loose.kite.Position
+	loose.kite:Destroy()
+	if kiteEvents then
+		kiteEvents:FireAllClients("Loot", player.UserId, loose.fromUserId, position)
+	end
+end
+
+local function addLootPrompt(loose: LooseKite)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "LootPrompt"
+	prompt.ActionText = "Grab kite"
+	prompt.ObjectText = "Loose kite"
+	prompt.MaxActivationDistance = Config.Loot.PromptDistance
+	prompt.HoldDuration = Config.Loot.HoldDuration
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = loose.kite
+	prompt.Triggered:Connect(function(player: Player)
+		claim(loose, player)
+	end)
+end
+
 -- E2-3: cut a player's string. The kite drifts loose, glowing, with a marker for everyone.
 -- Returns the loose kite's position, or nil if the player had no kite.
 function KiteService.Cut(player: Player): Vector3?
@@ -954,7 +1077,16 @@ function KiteService.Cut(player: Player): Vector3?
 		kite.AssemblyAngularVelocity = spin.Unit * LO.TumbleSpeed
 	end
 	addMarker(kite)
-	table.insert(looseKites, { kite = kite, force = state.force, expiresAt = os.clock() + LO.Lifetime, landed = false })
+	local loose: LooseKite = {
+		kite = kite,
+		force = state.force,
+		expiresAt = os.clock() + LO.Lifetime,
+		landed = false,
+		claimed = false,
+		fromUserId = player.UserId,
+	}
+	table.insert(looseKites, loose)
+	addLootPrompt(loose)
 
 	-- E2-4: a spare kite is ready after Config.Respawn.AfterCut seconds.
 	cooldownUntil[player] = os.clock() + Config.Respawn.AfterCut
@@ -1002,6 +1134,7 @@ end
 function KiteService.Start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local kiteInput = remotes:WaitForChild("KiteInput") :: RemoteEvent
+	kiteEvents = remotes:WaitForChild("KiteEvents") :: RemoteEvent
 	kiteInput.OnServerEvent:Connect(onInput)
 
 	local function onPlayerAdded(player: Player)
@@ -1016,6 +1149,7 @@ function KiteService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		removeKite(player, "Idle")
+		InventoryService.Remove(player)
 		buckets[player] = nil
 		cooldownUntil[player] = nil
 	end)
@@ -1027,7 +1161,7 @@ return KiteService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="16">
+      <Item class="Script" referent="17">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -1037,14 +1171,16 @@ return KiteService
 local WindService = require(script.Parent:WaitForChild("WindService"))
 local KiteService = require(script.Parent:WaitForChild("KiteService"))
 local PechService = require(script.Parent:WaitForChild("PechService"))
+local RooftopService = require(script.Parent:WaitForChild("RooftopService"))
 
+RooftopService.Start()
 WindService.Start()
 KiteService.Start()
 PechService.Start()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">PechRules</string>
           <string name="Source"><![CDATA[--!strict
@@ -1120,7 +1256,7 @@ return PechRules
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">PechService</string>
           <string name="Source"><![CDATA[--!strict
@@ -1313,7 +1449,145 @@ return PechService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">RooftopService</string>
+          <string name="Source"><![CDATA[--!strict
+-- E6-1: every player gets a free rooftop on join. Their character spawns on it, a sign
+-- shows their name, and (with Config.Rooftop.LaunchFromOwnRoofOnly) they launch from its pad.
+-- Ownership lives in attributes: Player.RooftopId and Roof.OwnerUserId.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local R = Config.Rooftop
+
+local RooftopService = {}
+
+local owners: { [number]: Player } = {} -- RooftopId → owner
+
+local function roofsById(): { [number]: BasePart }
+	local roofs = {}
+	for _, roof in CollectionService:GetTagged(R.Tag) do
+		local id = roof:GetAttribute("RooftopId")
+		if roof:IsA("BasePart") and typeof(id) == "number" then
+			roofs[id] = roof
+		end
+	end
+	return roofs
+end
+
+function RooftopService.GetRoof(player: Player): BasePart?
+	local id = player:GetAttribute("RooftopId")
+	if typeof(id) ~= "number" then
+		return nil
+	end
+	return roofsById()[id]
+end
+
+local function setSign(roof: BasePart, player: Player?)
+	local sign = roof:FindFirstChild("OwnerSign")
+	if not player then
+		if sign then
+			sign:Destroy()
+		end
+		return
+	end
+	if not sign then
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "OwnerSign"
+		gui.Size = UDim2.fromOffset(200, 40)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, R.SignHeight, 0)
+		gui.MaxDistance = 250
+		local label = Instance.new("TextLabel")
+		label.Name = "Label"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 0.3
+		label.BackgroundColor3 = Color3.fromRGB(25, 30, 45)
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.Parent = gui
+		gui.Parent = roof
+		sign = gui
+	end
+	local label = (sign :: Instance):FindFirstChild("Label")
+	if label and label:IsA("TextLabel") then
+		label.Text = player.DisplayName .. "'s rooftop"
+	end
+end
+
+local function moveToRoof(player: Player, character: Model)
+	local roof = RooftopService.GetRoof(player)
+	if not roof then
+		return
+	end
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	local top = roof.Position + Vector3.new(0, roof.Size.Y / 2 + R.SpawnHeightAboveRoof, 0)
+	-- Stand on the launch pad (E1-1: one tap to fly), facing the middle of the roof.
+	local spot = top + Vector3.new(0, 0, 3)
+	character:PivotTo(CFrame.lookAt(spot, Vector3.new(top.X, spot.Y, top.Z)))
+end
+
+local function assign(player: Player)
+	local roofs = roofsById()
+	local ids = {}
+	for id in roofs do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for _, id in ids do
+		if not owners[id] then
+			owners[id] = player
+			player:SetAttribute("RooftopId", id)
+			roofs[id]:SetAttribute("OwnerUserId", player.UserId)
+			setSign(roofs[id], player)
+			return
+		end
+	end
+	warn("[Rooftop] No free rooftop for " .. player.Name)
+end
+
+local function release(player: Player)
+	for id, owner in owners do
+		if owner == player then
+			owners[id] = nil
+			local roof = roofsById()[id]
+			if roof then
+				roof:SetAttribute("OwnerUserId", nil)
+				setSign(roof, nil)
+			end
+		end
+	end
+end
+
+function RooftopService.Start()
+	local function onPlayerAdded(player: Player)
+		assign(player)
+		player.CharacterAdded:Connect(function(character)
+			task.defer(moveToRoof, player, character)
+		end)
+		if player.Character then
+			task.defer(moveToRoof, player, player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+	Players.PlayerRemoving:Connect(release)
+end
+
+return RooftopService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">WindService</string>
           <string name="Source"><![CDATA[--!strict
@@ -1463,33 +1737,33 @@ return WindService
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="20">
+  <Item class="ServerStorage" referent="22">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="21">
+    <Item class="Folder" referent="23">
       <Properties>
         <string name="Name">Debug</string>
       </Properties>
-      <Item class="BindableEvent" referent="22">
+      <Item class="BindableEvent" referent="24">
         <Properties>
           <string name="Name">ForceWindChange</string>
         </Properties>
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="23">
+  <Item class="StarterGui" referent="25">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="24">
+    <Item class="ScreenGui" referent="26">
       <Properties>
         <string name="Name">HUD</string>
         <token name="ScreenInsets">2</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="25">
+      <Item class="Frame" referent="27">
         <Properties>
           <string name="Name">Wind</string>
           <Vector2 name="AnchorPoint">
@@ -1515,7 +1789,7 @@ return WindService
             <YO>56</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="26">
+        <Item class="UICorner" referent="28">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1524,7 +1798,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="27">
+        <Item class="TextLabel" referent="29">
           <Properties>
             <string name="Name">Arrow</string>
             <Vector2 name="AnchorPoint">
@@ -1560,7 +1834,7 @@ return WindService
             <bool name="TextScaled">true</bool>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="28">
+        <Item class="TextLabel" referent="30">
           <Properties>
             <string name="Name">Label</string>
             <float name="BackgroundTransparency">1</float>
@@ -1594,7 +1868,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="29">
+      <Item class="TextLabel" referent="31">
         <Properties>
           <string name="Name">Status</string>
           <Vector2 name="AnchorPoint">
@@ -1634,7 +1908,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="30">
+        <Item class="UICorner" referent="32">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1643,7 +1917,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="31">
+        <Item class="UIPadding" referent="33">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -1665,7 +1939,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="32">
+      <Item class="TextButton" referent="34">
         <Properties>
           <string name="Name">Pull</string>
           <Vector2 name="AnchorPoint">
@@ -1705,7 +1979,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="33">
+        <Item class="UICorner" referent="35">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1714,7 +1988,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIStroke" referent="34">
+        <Item class="UIStroke" referent="36">
           <Properties>
             <string name="Name">Stroke</string>
             <token name="ApplyStrokeMode">1</token>
@@ -1727,7 +2001,7 @@ return WindService
             <float name="Transparency">0.3</float>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="35">
+        <Item class="UIPadding" referent="37">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -1748,14 +2022,14 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIScale" referent="36">
+        <Item class="UIScale" referent="38">
           <Properties>
             <string name="Name">PressScale</string>
             <float name="Scale">1</float>
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="37">
+      <Item class="TextButton" referent="39">
         <Properties>
           <string name="Name">Launch</string>
           <Vector2 name="AnchorPoint">
@@ -1794,7 +2068,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="38">
+        <Item class="UICorner" referent="40">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1803,7 +2077,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIStroke" referent="39">
+        <Item class="UIStroke" referent="41">
           <Properties>
             <string name="Name">Stroke</string>
             <token name="ApplyStrokeMode">1</token>
@@ -1816,7 +2090,7 @@ return WindService
             <float name="Transparency">0.3</float>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="40">
+        <Item class="UIPadding" referent="42">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -1830,7 +2104,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="Frame" referent="41">
+      <Item class="Frame" referent="43">
         <Properties>
           <string name="Name">Pech</string>
           <Vector2 name="AnchorPoint">
@@ -1857,7 +2131,7 @@ return WindService
           </UDim2>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UICorner" referent="42">
+        <Item class="UICorner" referent="44">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1866,7 +2140,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="43">
+        <Item class="TextLabel" referent="45">
           <Properties>
             <string name="Name">Title</string>
             <float name="BackgroundTransparency">1</float>
@@ -1898,7 +2172,7 @@ return WindService
             <bool name="TextScaled">true</bool>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="44">
+        <Item class="TextLabel" referent="46">
           <Properties>
             <string name="Name">YouLabel</string>
             <float name="BackgroundTransparency">1</float>
@@ -1931,7 +2205,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="45">
+        <Item class="Frame" referent="47">
           <Properties>
             <string name="Name">You</string>
             <Color3 name="BackgroundColor3">
@@ -1953,7 +2227,7 @@ return WindService
               <YO>14</YO>
             </UDim2>
           </Properties>
-          <Item class="UICorner" referent="46">
+          <Item class="UICorner" referent="48">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -1962,7 +2236,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="47">
+          <Item class="Frame" referent="49">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -1978,7 +2252,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="48">
+            <Item class="UICorner" referent="50">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -1989,7 +2263,7 @@ return WindService
             </Item>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="49">
+        <Item class="TextLabel" referent="51">
           <Properties>
             <string name="Name">RivalLabel</string>
             <float name="BackgroundTransparency">1</float>
@@ -2022,7 +2296,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="50">
+        <Item class="Frame" referent="52">
           <Properties>
             <string name="Name">Rival</string>
             <Color3 name="BackgroundColor3">
@@ -2044,7 +2318,7 @@ return WindService
               <YO>14</YO>
             </UDim2>
           </Properties>
-          <Item class="UICorner" referent="51">
+          <Item class="UICorner" referent="53">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -2053,7 +2327,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="52">
+          <Item class="Frame" referent="54">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -2069,7 +2343,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="53">
+            <Item class="UICorner" referent="55">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -2080,7 +2354,7 @@ return WindService
             </Item>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="54">
+        <Item class="TextLabel" referent="56">
           <Properties>
             <string name="Name">GripLabel</string>
             <float name="BackgroundTransparency">1</float>
@@ -2113,7 +2387,7 @@ return WindService
             <token name="TextXAlignment">0</token>
           </Properties>
         </Item>
-        <Item class="Frame" referent="55">
+        <Item class="Frame" referent="57">
           <Properties>
             <string name="Name">Grip</string>
             <Color3 name="BackgroundColor3">
@@ -2135,7 +2409,7 @@ return WindService
               <YO>14</YO>
             </UDim2>
           </Properties>
-          <Item class="UICorner" referent="56">
+          <Item class="UICorner" referent="58">
             <Properties>
               <string name="Name">Corner</string>
               <UDim name="CornerRadius">
@@ -2144,7 +2418,7 @@ return WindService
               </UDim>
             </Properties>
           </Item>
-          <Item class="Frame" referent="57">
+          <Item class="Frame" referent="59">
             <Properties>
               <string name="Name">Fill</string>
               <Color3 name="BackgroundColor3">
@@ -2160,7 +2434,7 @@ return WindService
                 <YO>0</YO>
               </UDim2>
             </Properties>
-            <Item class="UICorner" referent="58">
+            <Item class="UICorner" referent="60">
               <Properties>
                 <string name="Name">Corner</string>
                 <UDim name="CornerRadius">
@@ -2172,7 +2446,7 @@ return WindService
           </Item>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="59">
+      <Item class="TextLabel" referent="61">
         <Properties>
           <string name="Name">Banner</string>
           <Vector2 name="AnchorPoint">
@@ -2214,14 +2488,14 @@ return WindService
           <float name="TextStrokeTransparency">0</float>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UIScale" referent="60">
+        <Item class="UIScale" referent="62">
           <Properties>
             <string name="Name">PopScale</string>
             <float name="Scale">1</float>
           </Properties>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="61">
+      <Item class="TextLabel" referent="63">
         <Properties>
           <string name="Name">Feed</string>
           <Vector2 name="AnchorPoint">
@@ -2262,7 +2536,7 @@ return WindService
           <bool name="TextScaled">true</bool>
           <bool name="Visible">false</bool>
         </Properties>
-        <Item class="UICorner" referent="62">
+        <Item class="UICorner" referent="64">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -2274,19 +2548,19 @@ return WindService
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="63">
+  <Item class="StarterPlayer" referent="65">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="64">
+    <Item class="StarterPlayerScripts" referent="66">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="65">
+      <Item class="Folder" referent="67">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="LocalScript" referent="66">
+        <Item class="LocalScript" referent="68">
           <Properties>
             <string name="Name">Effects</string>
             <string name="Source"><![CDATA[--!strict
@@ -2434,6 +2708,17 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: number, b: number, po
 			playCutSound(position)
 			showFeed(nameOf(winnerId) .. " cut " .. nameOf(loserId) .. "'s kite! Bo kata!")
 		end
+	elseif kind == "Loot" then
+		local looterId, fromId = a, b
+		if looterId == player.UserId then
+			local owned = player:GetAttribute("KitesOwned")
+			showBanner("Kite looted!", Color3.fromRGB(120, 230, 120))
+			showFeed("It's yours! Kites owned: " .. (if typeof(owned) == "number" then tostring(owned) else "1"))
+		elseif fromId == player.UserId then
+			showFeed(nameOf(looterId) .. " grabbed your kite!")
+		else
+			showFeed(nameOf(looterId) .. " grabbed " .. nameOf(fromId) .. "'s kite")
+		end
 	elseif kind == "PechStart" then
 		if a == player.UserId or b == player.UserId then
 			showFeed("PECH! Pull in short bursts, let out to get your grip back")
@@ -2443,7 +2728,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="67">
+        <Item class="LocalScript" referent="69">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -2481,16 +2766,16 @@ local function statusText(): string
 		end
 		return "Line " .. lengthText .. " · hold Mouse/F to climb · Z/C or drag to steer · E to land"
 	elseif state == "NotInZone" then
-		return "Stand on the yellow launch pad to launch"
+		return "Go to the yellow pad on YOUR rooftop to launch"
 	elseif state == "Cut" then
 		return "Your kite was cut! Spare kite ready in a moment"
 	elseif state == "Crashed" then
 		return "Your kite crashed! Launch again from the pad"
 	end
 	if touchOnly then
-		return "Stand on the yellow pad and tap LAUNCH"
+		return "Stand on your rooftop's yellow pad and tap LAUNCH"
 	end
-	return "Stand on the yellow pad and press E (or LAUNCH)"
+	return "Stand on your rooftop's yellow pad and press E (or LAUNCH)"
 end
 
 local function refreshState()
@@ -2542,7 +2827,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="68">
+        <Item class="LocalScript" referent="70">
           <Properties>
             <string name="Name">KiteInput</string>
             <string name="Source"><![CDATA[--!strict
@@ -2741,20 +3026,106 @@ end)
 ]]></string>
           </Properties>
         </Item>
+        <Item class="LocalScript" referent="71">
+          <Properties>
+            <string name="Name">ZipLines</string>
+            <string name="Source"><![CDATA[--!strict
+-- E3-3: ride zip lines from rooftops down to the street. Movement of your own character is
+-- client-side in Roblox anyway; nothing here affects rewards or fights.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Z = Config.ZipLine
+
+local player = Players.LocalPlayer
+local riding = false
+
+local function ride(startPos: Vector3, endPos: Vector3)
+	if riding then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (root and root:IsA("BasePart") and humanoid and humanoid.Health > 0) then
+		return
+	end
+	riding = true
+	humanoid.PlatformStand = true
+
+	local path = endPos - startPos
+	local length = path.Magnitude
+	local direction = path / length
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	local facing = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zAxis
+	local hang = Vector3.new(0, -3, 0) -- hang below the cable
+	local travelled = 0
+
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function(dt: number)
+		if humanoid.Health <= 0 or not root:IsDescendantOf(workspace) then
+			connection:Disconnect()
+			riding = false
+			return
+		end
+		travelled = math.min(length, travelled + Z.Speed * dt)
+		local position = startPos + direction * travelled + hang
+		root.CFrame = CFrame.lookAt(position, position + facing)
+		root.AssemblyLinearVelocity = direction * Z.Speed
+		if travelled >= length then
+			connection:Disconnect()
+			root.CFrame = CFrame.lookAt(endPos + Vector3.new(0, -Z.DropAtEnd, 0), endPos + Vector3.new(0, -Z.DropAtEnd, 0) + facing)
+			root.AssemblyLinearVelocity = facing * 10
+			humanoid.PlatformStand = false
+			humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+			riding = false
+		end
+	end)
+end
+
+local function hook(post: Instance)
+	local prompt = post:FindFirstChildOfClass("ProximityPrompt")
+	local startPos = post:GetAttribute("Start")
+	local endPos = post:GetAttribute("End")
+	if not prompt or typeof(startPos) ~= "Vector3" or typeof(endPos) ~= "Vector3" then
+		return
+	end
+	prompt.Triggered:Connect(function(who: Player)
+		if who == player then
+			ride(startPos, endPos)
+		end
+	end)
+end
+
+for _, post in CollectionService:GetTagged(Z.Tag) do
+	hook(post)
+end
+CollectionService:GetInstanceAddedSignal(Z.Tag):Connect(hook)
+
+player.CharacterAdded:Connect(function()
+	riding = false
+end)
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="69">
+  <Item class="Workspace" referent="72">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Folder" referent="70">
+    <Item class="Folder" referent="73">
       <Properties>
-        <string name="Name">Map</string>
+        <string name="Name">City</string>
       </Properties>
-      <Item class="Part" referent="71">
+      <Item class="Part" referent="74">
         <Properties>
           <string name="Name">Ground</string>
           <bool name="Anchored">true</bool>
@@ -2767,95 +3138,36 @@ end)
             <Z>0</Z>
           </Vector3>
           <Vector3 name="size">
-            <X>600</X>
+            <X>400</X>
             <Y>1</Y>
-            <Z>600</Z>
+            <Z>344</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="72">
-        <Properties>
-          <string name="Name">LaunchBuilding</string>
-          <bool name="Anchored">true</bool>
-          <token name="BottomSurface">0</token>
-          <Color3uint8 name="Color3uint8">13080947</Color3uint8>
-          <token name="Material">848</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>20</Y>
-            <Z>0</Z>
-          </Vector3>
-          <Vector3 name="size">
-            <X>40</X>
-            <Y>40</Y>
-            <Z>40</Z>
-          </Vector3>
-          <token name="TopSurface">0</token>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="73">
-        <Properties>
-          <string name="Name">LaunchZone</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">false</bool>
-          <bool name="CanQuery">false</bool>
-          <bool name="CanTouch">false</bool>
-          <Color3uint8 name="Color3uint8">16763955</Color3uint8>
-          <token name="Material">288</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>41.1</Y>
-            <Z>-4</Z>
-          </Vector3>
-          <Vector3 name="size">
-            <X>16</X>
-            <Y>0.2</Y>
-            <Z>16</Z>
-          </Vector3>
-          <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
-          <float name="Transparency">0.6</float>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="74">
-        <Properties>
-          <string name="Name">NeighbourA</string>
-          <bool name="Anchored">true</bool>
-          <Color3uint8 name="Color3uint8">9221068</Color3uint8>
-          <token name="Material">816</token>
-          <Vector3 name="Position">
-            <X>70</X>
-            <Y>14</Y>
-            <Z>40</Z>
-          </Vector3>
-          <Vector3 name="size">
-            <X>30</X>
-            <Y>28</Y>
-            <Z>30</Z>
-          </Vector3>
         </Properties>
       </Item>
       <Item class="Part" referent="75">
         <Properties>
-          <string name="Name">NeighbourB</string>
+          <string name="Name">Streets</string>
           <bool name="Anchored">true</bool>
-          <Color3uint8 name="Color3uint8">15122316</Color3uint8>
-          <token name="Material">848</token>
+          <token name="BottomSurface">0</token>
+          <Color3uint8 name="Color3uint8">5395036</Color3uint8>
+          <token name="Material">1376</token>
           <Vector3 name="Position">
-            <X>-65</X>
-            <Y>17</Y>
-            <Z>-50</Z>
+            <X>0</X>
+            <Y>0.1</Y>
+            <Z>0</Z>
           </Vector3>
           <Vector3 name="size">
-            <X>34</X>
-            <Y>34</Y>
-            <Z>26</Z>
+            <X>306</X>
+            <Y>0.2</Y>
+            <Z>250</Z>
           </Vector3>
+          <token name="TopSurface">0</token>
         </Properties>
       </Item>
       <Item class="SpawnLocation" referent="76">
         <Properties>
-          <string name="Name">RoofSpawn</string>
+          <string name="Name">StreetSpawn</string>
           <bool name="Anchored">true</bool>
           <Color3uint8 name="Color3uint8">3381759</Color3uint8>
           <int name="Duration">0</int>
@@ -2863,36 +3175,3581 @@ end)
           <bool name="Neutral">true</bool>
           <Vector3 name="Position">
             <X>0</X>
-            <Y>41.5</Y>
-            <Z>14</Z>
+            <Y>0.5</Y>
+            <Z>0</Z>
           </Vector3>
           <Vector3 name="size">
-            <X>6</X>
+            <X>8</X>
             <Y>1</Y>
-            <Z>6</Z>
+            <Z>8</Z>
           </Vector3>
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="77">
+      <Item class="Folder" referent="77">
         <Properties>
-          <string name="Name">Rooftop</string>
-          <bool name="Anchored">true</bool>
-          <token name="BottomSurface">0</token>
-          <Color3uint8 name="Color3uint8">14275783</Color3uint8>
-          <token name="Material">816</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>40.5</Y>
-            <Z>0</Z>
-          </Vector3>
-          <Vector3 name="size">
-            <X>40</X>
-            <Y>1</Y>
-            <Z>40</Z>
-          </Vector3>
-          <token name="TopSurface">0</token>
+          <string name="Name">Rooftops</string>
         </Properties>
+        <Item class="Model" referent="78">
+          <Properties>
+            <string name="Name">Rooftop01</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="79">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">15895667</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>17</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>34</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="80">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAA8D8=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>34.5</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="81">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAA8D8=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>35.1</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="82">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-118</X>
+                <Y>18</Y>
+                <Z>-100</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>36</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="83">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACowgAAQEAAAOjBBQAAAFN0YXJ0EQAAv8IAABhCAACHwg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-98</X>
+                <Y>37</Y>
+                <Z>-70</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="84">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="85">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-89.75</X>
+                <Y>20.5</Y>
+                <Z>-48.25</Z>
+                <R00>0.21581</R00>
+                <R01>0.18799</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.65682</R10>
+                <R11>0.75405</R11>
+                <R12>0</R12>
+                <R20>0.7225</R20>
+                <R21>0.62935</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>53.287</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="86">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-84</X>
+                <Y>2</Y>
+                <Z>-29</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="87">
+          <Properties>
+            <string name="Name">Rooftop02</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="88">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">16435041</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>14</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>28</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="89">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAAEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>28.5</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="90">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAAEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>29.1</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="91">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-62</X>
+                <Y>15</Y>
+                <Z>-100</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>30</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="92">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgwQAAQEAAAOjBBQAAAFN0YXJ0EQAAHsIAAABCAACHwg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-42</X>
+                <Y>31</Y>
+                <Z>-70</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="93">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="94">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-33.75</X>
+                <Y>17.5</Y>
+                <Z>-48.25</Z>
+                <R00>0.23207</R00>
+                <R01>0.1675</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.58523</R10>
+                <R11>0.81087</R11>
+                <R12>0</R12>
+                <R20>0.77695</R20>
+                <R21>0.56075</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>49.553</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="95">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-28</X>
+                <Y>2</Y>
+                <Z>-29</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="96">
+          <Properties>
+            <string name="Name">Rooftop03</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="97">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">9226226</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>18</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>36</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="98">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAACEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>36.5</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="99">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAACEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>37.1</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="100">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-6</X>
+                <Y>19</Y>
+                <Z>-100</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>38</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="101">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgQQAAQEAAAOjBBQAAAFN0YXJ0EQAAhEEAACBCAACHwg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>14</X>
+                <Y>39</Y>
+                <Z>-70</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="102">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="103">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>22.25</X>
+                <Y>21.5</Y>
+                <Z>-48.25</Z>
+                <R00>0.21054</R00>
+                <R01>0.19387</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.67739</R10>
+                <R11>0.73562</R11>
+                <R12>0</R12>
+                <R20>0.70485</R20>
+                <R21>0.64905</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>54.621</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="104">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>28</X>
+                <Y>2</Y>
+                <Z>-29</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="105">
+          <Properties>
+            <string name="Name">Rooftop04</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="106">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">11395212</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>22</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>44</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="107">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAEEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>44.5</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="108">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAEEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>45.1</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="109">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>50</X>
+                <Y>23</Y>
+                <Z>-100</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>46</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="110">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACoQgAAQEAAAOjBBQAAAFN0YXJ0EQAAkUIAAEBCAACHwg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>70</X>
+                <Y>47</Y>
+                <Z>-70</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="111">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="112">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>78.25</X>
+                <Y>25.5</Y>
+                <Z>-48.25</Z>
+                <R00>0.19062</R00>
+                <R01>0.21349</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.74592</R10>
+                <R11>0.66604</R11>
+                <R12>0</R12>
+                <R20>0.63818</R20>
+                <R21>0.71472</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>60.328</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="113">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>84</X>
+                <Y>2</Y>
+                <Z>-29</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="114">
+          <Properties>
+            <string name="Name">Rooftop05</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="115">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">15441617</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>12</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>24</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="116">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAFEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>24.5</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="117">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAFEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>25.1</Y>
+                <Z>-84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="118">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>106</X>
+                <Y>13</Y>
+                <Z>-100</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>26</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="119">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAAAMQwAAQEAAAOjBBQAAAFN0YXJ0EQCAAEMAAOBBAACHwg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>126</X>
+                <Y>27</Y>
+                <Z>-70</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="120">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="121">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>134.25</X>
+                <Y>15.5</Y>
+                <Z>-48.25</Z>
+                <R00>0.24301</R00>
+                <R01>0.1512</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.52828</R10>
+                <R11>0.84907</R11>
+                <R12>0</R12>
+                <R20>0.81355</R20>
+                <R21>0.50618</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>47.323</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="122">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>140</X>
+                <Y>2</Y>
+                <Z>-29</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="123">
+          <Properties>
+            <string name="Name">Rooftop06</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="124">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">16443038</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>13</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>26</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="125">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAGEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>26.5</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="126">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAGEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>27.1</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="127">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-118</X>
+                <Y>14</Y>
+                <Z>-44</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>28</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="128">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACowgAAQEAAANhBBQAAAFN0YXJ0EQAAv8IAAPBBAAA4wQ==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-98</X>
+                <Y>29</Y>
+                <Z>-14</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="129">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="130">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-89.75</X>
+                <Y>16.5</Y>
+                <Z>7.75</Z>
+                <R00>0.23756</R00>
+                <R01>0.15963</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.55774</R10>
+                <R11>0.83002</R11>
+                <R12>0</R12>
+                <R20>0.79529</R20>
+                <R21>0.53441</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>48.41</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="131">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-84</X>
+                <Y>2</Y>
+                <Z>27</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="132">
+          <Properties>
+            <string name="Name">Rooftop07</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="133">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">10073074</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>20</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>40</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="134">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAHEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>40.5</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="135">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAHEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>41.1</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="136">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-62</X>
+                <Y>21</Y>
+                <Z>-44</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>42</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="137">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgwQAAQEAAANhBBQAAAFN0YXJ0EQAAHsIAADBCAAA4wQ==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-42</X>
+                <Y>43</Y>
+                <Z>-14</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="138">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="139">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-33.75</X>
+                <Y>23.5</Y>
+                <Z>7.75</Z>
+                <R00>0.20033</R00>
+                <R01>0.20441</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.71421</R10>
+                <R11>0.69994</R11>
+                <R12>0</R12>
+                <R20>0.67066</R20>
+                <R21>0.68433</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>57.406</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="140">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-28</X>
+                <Y>2</Y>
+                <Z>27</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="141">
+          <Properties>
+            <string name="Name">Rooftop08</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="142">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">15905664</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>13</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>26</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="143">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAIEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>26.5</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="144">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAIEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>27.1</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="145">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-6</X>
+                <Y>14</Y>
+                <Z>-44</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>28</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="146">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgQQAAQEAAANhBBQAAAFN0YXJ0EQAAhEEAAPBBAAA4wQ==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>14</X>
+                <Y>29</Y>
+                <Z>-14</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="147">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="148">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>22.25</X>
+                <Y>16.5</Y>
+                <Z>7.75</Z>
+                <R00>0.23756</R00>
+                <R01>0.15963</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.55774</R10>
+                <R11>0.83002</R11>
+                <R12>0</R12>
+                <R20>0.79529</R20>
+                <R21>0.53441</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>48.41</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="149">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>28</X>
+                <Y>2</Y>
+                <Z>27</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="150">
+          <Properties>
+            <string name="Name">Rooftop09</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="151">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">15895667</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>17</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>34</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="152">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAIkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>34.5</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="153">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAIkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>35.1</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="154">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>50</X>
+                <Y>18</Y>
+                <Z>-44</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>36</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="155">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACoQgAAQEAAANhBBQAAAFN0YXJ0EQAAkUIAABhCAAA4wQ==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>70</X>
+                <Y>37</Y>
+                <Z>-14</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="156">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="157">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>78.25</X>
+                <Y>20.5</Y>
+                <Z>7.75</Z>
+                <R00>0.21581</R00>
+                <R01>0.18799</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.65682</R10>
+                <R11>0.75405</R11>
+                <R12>0</R12>
+                <R20>0.7225</R20>
+                <R21>0.62935</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>53.287</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="158">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>84</X>
+                <Y>2</Y>
+                <Z>27</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="159">
+          <Properties>
+            <string name="Name">Rooftop10</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="160">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">16435041</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>21</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>42</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="161">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAJEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>42.5</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="162">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAJEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>43.1</Y>
+                <Z>-28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="163">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>106</X>
+                <Y>22</Y>
+                <Z>-44</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>44</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="164">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAAAMQwAAQEAAANhBBQAAAFN0YXJ0EQCAAEMAADhCAAA4wQ==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>126</X>
+                <Y>45</Y>
+                <Z>-14</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="165">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="166">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>134.25</X>
+                <Y>24.5</Y>
+                <Z>7.75</Z>
+                <R00>0.19541</R00>
+                <R01>0.20912</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.73065</R10>
+                <R11>0.68275</R11>
+                <R12>0</R12>
+                <R20>0.65419</R20>
+                <R21>0.70009</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>58.852</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="167">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>140</X>
+                <Y>2</Y>
+                <Z>27</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="168">
+          <Properties>
+            <string name="Name">Rooftop11</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="169">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">9226226</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>12</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>24</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="170">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAJkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>24.5</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="171">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAJkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>25.1</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="172">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-118</X>
+                <Y>13</Y>
+                <Z>12</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>26</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="173">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACowgAAQEAAAKZCBQAAAFN0YXJ0EQAAv8IAAOBBAAAyQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-98</X>
+                <Y>27</Y>
+                <Z>42</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="174">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="175">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-89.75</X>
+                <Y>15.5</Y>
+                <Z>63.75</Z>
+                <R00>0.24301</R00>
+                <R01>0.1512</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.52828</R10>
+                <R11>0.84907</R11>
+                <R12>0</R12>
+                <R20>0.81355</R20>
+                <R21>0.50618</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>47.323</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="176">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-84</X>
+                <Y>2</Y>
+                <Z>83</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="177">
+          <Properties>
+            <string name="Name">Rooftop12</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="178">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">11395212</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>20</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>40</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="179">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAKEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>40.5</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="180">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAKEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>41.1</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="181">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-62</X>
+                <Y>21</Y>
+                <Z>12</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>42</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="182">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgwQAAQEAAAKZCBQAAAFN0YXJ0EQAAHsIAADBCAAAyQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-42</X>
+                <Y>43</Y>
+                <Z>42</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="183">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="184">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-33.75</X>
+                <Y>23.5</Y>
+                <Z>63.75</Z>
+                <R00>0.20033</R00>
+                <R01>0.20441</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.71421</R10>
+                <R11>0.69994</R11>
+                <R12>0</R12>
+                <R20>0.67066</R20>
+                <R21>0.68433</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>57.406</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="185">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-28</X>
+                <Y>2</Y>
+                <Z>83</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="186">
+          <Properties>
+            <string name="Name">Rooftop13</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="187">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">15441617</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>15</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>30</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="188">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAKkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>30.5</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="189">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAKkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>31.1</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="190">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-6</X>
+                <Y>16</Y>
+                <Z>12</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>32</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="191">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgQQAAQEAAAKZCBQAAAFN0YXJ0EQAAhEEAAAhCAAAyQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>14</X>
+                <Y>33</Y>
+                <Z>42</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="192">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="193">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>22.25</X>
+                <Y>18.5</Y>
+                <Z>63.75</Z>
+                <R00>0.2266</R00>
+                <R01>0.17483</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.61084</R10>
+                <R11>0.79175</R11>
+                <R12>0</R12>
+                <R20>0.75863</R20>
+                <R21>0.58529</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>50.749</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="194">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>28</X>
+                <Y>2</Y>
+                <Z>83</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="195">
+          <Properties>
+            <string name="Name">Rooftop14</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="196">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">16443038</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>12</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>24</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="197">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAALEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>24.5</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="198">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAALEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>25.1</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="199">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>50</X>
+                <Y>13</Y>
+                <Z>12</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>26</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="200">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACoQgAAQEAAAKZCBQAAAFN0YXJ0EQAAkUIAAOBBAAAyQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>70</X>
+                <Y>27</Y>
+                <Z>42</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="201">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="202">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>78.25</X>
+                <Y>15.5</Y>
+                <Z>63.75</Z>
+                <R00>0.24301</R00>
+                <R01>0.1512</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.52828</R10>
+                <R11>0.84907</R11>
+                <R12>0</R12>
+                <R20>0.81355</R20>
+                <R21>0.50618</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>47.323</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="203">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>84</X>
+                <Y>2</Y>
+                <Z>83</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="204">
+          <Properties>
+            <string name="Name">Rooftop15</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="205">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">10073074</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>13</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>26</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="206">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAALkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>26.5</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="207">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAALkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>27.1</Y>
+                <Z>28</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="208">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>106</X>
+                <Y>14</Y>
+                <Z>12</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>28</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="209">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAAAMQwAAQEAAAKZCBQAAAFN0YXJ0EQCAAEMAAPBBAAAyQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>126</X>
+                <Y>29</Y>
+                <Z>42</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="210">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="211">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>134.25</X>
+                <Y>16.5</Y>
+                <Z>63.75</Z>
+                <R00>0.23756</R00>
+                <R01>0.15963</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.55774</R10>
+                <R11>0.83002</R11>
+                <R12>0</R12>
+                <R20>0.79529</R20>
+                <R21>0.53441</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>48.41</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="212">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>140</X>
+                <Y>2</Y>
+                <Z>83</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="213">
+          <Properties>
+            <string name="Name">Rooftop16</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="214">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">15905664</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>18</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>36</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="215">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAMEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>36.5</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="216">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAMEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-112</X>
+                <Y>37.1</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="217">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-118</X>
+                <Y>19</Y>
+                <Z>68</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>38</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="218">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACowgAAQEAAAAtDBQAAAFN0YXJ0EQAAv8IAACBCAADJQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-98</X>
+                <Y>39</Y>
+                <Z>98</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="219">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="220">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-89.75</X>
+                <Y>21.5</Y>
+                <Z>119.75</Z>
+                <R00>0.21054</R00>
+                <R01>0.19387</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.67739</R10>
+                <R11>0.73562</R11>
+                <R12>0</R12>
+                <R20>0.70485</R20>
+                <R21>0.64905</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>54.621</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="221">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-84</X>
+                <Y>2</Y>
+                <Z>139</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="222">
+          <Properties>
+            <string name="Name">Rooftop17</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="223">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">15895667</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>18</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>36</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="224">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAMUA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>36.5</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="225">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAMUA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>-56</X>
+                <Y>37.1</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="226">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-62</X>
+                <Y>19</Y>
+                <Z>68</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>38</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="227">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgwQAAQEAAAAtDBQAAAFN0YXJ0EQAAHsIAACBCAADJQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-42</X>
+                <Y>39</Y>
+                <Z>98</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="228">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="229">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>-33.75</X>
+                <Y>21.5</Y>
+                <Z>119.75</Z>
+                <R00>0.21054</R00>
+                <R01>0.19387</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.67739</R10>
+                <R11>0.73562</R11>
+                <R12>0</R12>
+                <R20>0.70485</R20>
+                <R21>0.64905</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>54.621</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="230">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>-28</X>
+                <Y>2</Y>
+                <Z>139</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="231">
+          <Properties>
+            <string name="Name">Rooftop18</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="232">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">16435041</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>13</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>26</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="233">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAMkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>26.5</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="234">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAMkA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>0</X>
+                <Y>27.1</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="235">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>-6</X>
+                <Y>14</Y>
+                <Z>68</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>28</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="236">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAADgQQAAQEAAAAtDBQAAAFN0YXJ0EQAAhEEAAPBBAADJQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>14</X>
+                <Y>29</Y>
+                <Z>98</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="237">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="238">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>22.25</X>
+                <Y>16.5</Y>
+                <Z>119.75</Z>
+                <R00>0.23756</R00>
+                <R01>0.15963</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.55774</R10>
+                <R11>0.83002</R11>
+                <R12>0</R12>
+                <R20>0.79529</R20>
+                <R21>0.53441</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>48.41</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="239">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>28</X>
+                <Y>2</Y>
+                <Z>139</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="240">
+          <Properties>
+            <string name="Name">Rooftop19</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="241">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">9226226</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>15</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>30</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="242">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAM0A=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>30.5</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="243">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAAM0A=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>56</X>
+                <Y>31.1</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="244">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>50</X>
+                <Y>16</Y>
+                <Z>68</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>32</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="245">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAACoQgAAQEAAAAtDBQAAAFN0YXJ0EQAAkUIAAAhCAADJQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>70</X>
+                <Y>33</Y>
+                <Z>98</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="246">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="247">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>78.25</X>
+                <Y>18.5</Y>
+                <Z>119.75</Z>
+                <R00>0.2266</R00>
+                <R01>0.17483</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.61084</R10>
+                <R11>0.79175</R11>
+                <R12>0</R12>
+                <R20>0.75863</R20>
+                <R21>0.58529</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>50.749</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="248">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>84</X>
+                <Y>2</Y>
+                <Z>139</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Model" referent="249">
+          <Properties>
+            <string name="Name">Rooftop20</string>
+            <bool name="NeedsPivotMigration">false</bool>
+          </Properties>
+          <Item class="Part" referent="250">
+            <Properties>
+              <string name="Name">Building</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">11395212</Color3uint8>
+              <token name="Material">848</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>13</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>26</Y>
+                <Z>30</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="251">
+            <Properties>
+              <string name="Name">Roof</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAANEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">14407372</Color3uint8>
+              <token name="Material">816</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>26.5</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>30</X>
+                <Y>1</Y>
+                <Z>30</Z>
+              </Vector3>
+              <BinaryString name="Tags">Um9vZnRvcA==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="252">
+            <Properties>
+              <string name="Name">LaunchPad</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AQAAAAkAAABSb29mdG9wSWQGAAAAAAAANEA=</BinaryString>
+              <token name="BottomSurface">0</token>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">16763955</Color3uint8>
+              <token name="Material">288</token>
+              <Vector3 name="Position">
+                <X>112</X>
+                <Y>27.1</Y>
+                <Z>84</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>12</X>
+                <Y>0.2</Y>
+                <Z>12</Z>
+              </Vector3>
+              <BinaryString name="Tags">TGF1bmNoWm9uZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+              <float name="Transparency">0.6</float>
+            </Properties>
+          </Item>
+          <Item class="TrussPart" referent="253">
+            <Properties>
+              <string name="Name">Ladder</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">7557688</Color3uint8>
+              <token name="Material">512</token>
+              <Vector3 name="Position">
+                <X>106</X>
+                <Y>14</Y>
+                <Z>68</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>2</X>
+                <Y>28</Y>
+                <Z>2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="254">
+            <Properties>
+              <string name="Name">ZipStart</string>
+              <bool name="Anchored">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAMAAABFbmQRAAAMQwAAQEAAAAtDBQAAAFN0YXJ0EQCAAEMAAPBBAADJQg==</BinaryString>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>126</X>
+                <Y>29</Y>
+                <Z>98</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
+              <token name="TopSurface">0</token>
+            </Properties>
+            <Item class="ProximityPrompt" referent="255">
+              <Properties>
+                <string name="Name">Prompt</string>
+                <string name="ActionText">Zip down</string>
+                <float name="HoldDuration">0</float>
+                <token name="KeyboardKeyCode">113</token>
+                <float name="MaxActivationDistance">10</float>
+                <string name="ObjectText">Zip line</string>
+                <bool name="RequiresLineOfSight">false</bool>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Part" referent="256">
+            <Properties>
+              <string name="Name">ZipCable</string>
+              <bool name="Anchored">true</bool>
+              <CoordinateFrame name="CFrame">
+                <X>134.25</X>
+                <Y>16.5</Y>
+                <Z>119.75</Z>
+                <R00>0.23756</R00>
+                <R01>0.15963</R01>
+                <R02>-0.95817</R02>
+                <R10>-0.55774</R10>
+                <R11>0.83002</R11>
+                <R12>0</R12>
+                <R20>0.79529</R20>
+                <R21>0.53441</R21>
+                <R22>0.28621</R22>
+              </CoordinateFrame>
+              <bool name="CanCollide">false</bool>
+              <bool name="CanQuery">false</bool>
+              <bool name="CanTouch">false</bool>
+              <Color3uint8 name="Color3uint8">3355443</Color3uint8>
+              <token name="Material">1088</token>
+              <token name="shape">2</token>
+              <Vector3 name="size">
+                <X>48.41</X>
+                <Y>0.25</Y>
+                <Z>0.25</Z>
+              </Vector3>
+            </Properties>
+          </Item>
+          <Item class="Part" referent="257">
+            <Properties>
+              <string name="Name">ZipEnd</string>
+              <bool name="Anchored">true</bool>
+              <token name="BottomSurface">0</token>
+              <Color3uint8 name="Color3uint8">5066073</Color3uint8>
+              <token name="Material">1088</token>
+              <Vector3 name="Position">
+                <X>140</X>
+                <Y>2</Y>
+                <Z>139</Z>
+              </Vector3>
+              <Vector3 name="size">
+                <X>1.2</X>
+                <Y>4</Y>
+                <Z>1.2</Z>
+              </Vector3>
+              <token name="TopSurface">0</token>
+            </Properties>
+          </Item>
+        </Item>
       </Item>
     </Item>
   </Item>
