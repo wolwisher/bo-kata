@@ -68,6 +68,9 @@
       },
       "Tutorial": {
         "$path": "src/gui/Tutorial.model.json"
+      },
+      "Capsule": {
+        "$path": "src/gui/Capsule.model.json"
       }
     }
   }

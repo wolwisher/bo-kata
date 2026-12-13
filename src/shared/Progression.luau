@@ -57,4 +57,43 @@ function Progression.PickDaily(poolSize: number, count: number, userId: number, 
 	return picked
 end
 
+-- Weighted pick: `roll` in [0, 1). Returns the key whose share of the total weight the roll lands in.
+-- `order` fixes the iteration order so results are deterministic for a given roll.
+function Progression.WeightedPick(weights: { [string]: number }, order: { string }, roll: number): string?
+	local total = 0
+	for _, key in order do
+		total += math.max(0, weights[key] or 0)
+	end
+	if total <= 0 then
+		return nil
+	end
+	local target = roll * total
+	local running = 0
+	local last: string? = nil
+	for _, key in order do
+		local w = math.max(0, weights[key] or 0)
+		if w > 0 then
+			running += w
+			last = key
+			if target < running then
+				return key
+			end
+		end
+	end
+	return last
+end
+
+-- Percent chance of each key, for showing odds (E5-3).
+function Progression.OddsPercent(weights: { [string]: number }, order: { string }): { [string]: number }
+	local total = 0
+	for _, key in order do
+		total += math.max(0, weights[key] or 0)
+	end
+	local percent = {}
+	for _, key in order do
+		percent[key] = if total > 0 then math.max(0, weights[key] or 0) / total * 100 else 0
+	end
+	return percent
+end
+
 return Progression

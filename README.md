@@ -34,7 +34,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `StarterPlayer.StarterPlayerScripts.Client.Menus` | `src/client/Menus.client.luau` | Shop, Kite Book, coin counter |
 | `StarterGui.HUD` | `src/gui/HUD.model.json` | HUD layout (edit in Studio or in the JSON) |
 | `StarterPlayer.StarterPlayerScripts.Client.Tutorial` | `src/client/Tutorial.client.luau` | Guided first flight |
-| `StarterGui.Shop` / `StarterGui.KiteBook` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
+| `StarterGui.Shop` / `StarterGui.KiteBook` / `StarterGui.Capsule` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
 | `StarterGui.Tutorial` | `src/gui/Tutorial.model.json` | Tutorial panel with Skip / Next |
 | `ServerStorage.Debug.ForceWindChange` | project file | BindableEvent to force a wind change while testing |
 | `Workspace.City` | `src/map/City.model.json` (made by `tools/gen_city.py`) | 20 rooftops with launch pads, ladders and zip lines, streets |
@@ -76,6 +76,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E12-2** Analytics: onboarding funnel (tutorial steps), custom events (TutorialDone, TutorialSkipped, FirstCut, FirstLoot, FirstPurchase, LevelUp), coin economy sources/sinks.
 - **E10-1** Game passes checked on join and when bought: 2x Coins (gameplay coins), VIP Rooftop (tallest free roof, gold string). Extra Kite Slots waits for a slot system.
 - **E10-2** Developer products granted only in `ProcessReceipt`, once per purchase id, and confirmed only after the save: coin packs and Instant Relaunch + Storm Dor for one round.
+- **E5-3** Kite capsules: one per completed daily quest. The odds are shown before opening (Common 60%, Rare 25%, Epic 10%, Legendary 4%, Mythic 1%) and the server makes the roll.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

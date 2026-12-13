@@ -9,10 +9,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
+local Analytics = require(script.Parent:WaitForChild("Analytics"))
+
+local rng = Random.new()
+
+-- Kites in each rarity tier, for capsule rolls.
+local kitesByTier: { [string]: { string } } = {}
+for _, id in Config.Kites.Order do
+	local tier = Config.Kites.List[id].Rarity
+	kitesByTier[tier] = kitesByTier[tier] or {}
+	table.insert(kitesByTier[tier], id)
+end
 
 local ShopService = {}
 
-type Result = { ok: boolean, message: string }
+type Result = { ok: boolean, message: string, kiteId: string? }
 
 local lastRequest: { [Player]: number } = {}
 
@@ -55,6 +67,26 @@ local function buyString(player: Player, id: string): Result
 	return { ok = true, message = "Bought and equipped " .. dor.DisplayName .. "!" }
 end
 
+-- E5-3: open a capsule. The roll happens here on the server, using the odds the client shows.
+local function openCapsule(player: Player): Result
+	if not DataService.TakeCapsule(player) then
+		return fail("No capsules left. Finish daily quests to earn more!")
+	end
+	local tier = Progression.WeightedPick(Config.Capsules.Odds, Config.Rarities.Order, rng:NextNumber()) or "Common"
+	local pool = kitesByTier[tier] or kitesByTier.Common
+	local kiteId = pool[rng:NextInteger(1, #pool)]
+	if kiteId == Config.Kites.Starter and #pool > 1 then
+		-- The starter is unlimited already; give another kite of the same tier instead.
+		repeat
+			kiteId = pool[rng:NextInteger(1, #pool)]
+		until kiteId ~= Config.Kites.Starter
+	end
+	DataService.AddKite(player, kiteId)
+	Analytics.Custom(player, "Capsule_" .. tier)
+	local kite = Config.Kites.List[kiteId]
+	return { ok = true, message = kite.Rarity .. "! You got " .. kite.DisplayName .. "!", kiteId = kiteId }
+end
+
 local function onRequest(player: Player, action: unknown, kind: unknown, id: unknown): Result
 	if typeof(action) ~= "string" or typeof(kind) ~= "string" or typeof(id) ~= "string" then
 		return fail("Bad request")
@@ -68,7 +100,9 @@ local function onRequest(player: Player, action: unknown, kind: unknown, id: unk
 		return fail("Your data is still loading")
 	end
 
-	if action == "Buy" then
+	if action == "OpenCapsule" then
+		return openCapsule(player)
+	elseif action == "Buy" then
 		if kind == "Kite" then
 			return buyKite(player, id)
 		elseif kind == "String" then

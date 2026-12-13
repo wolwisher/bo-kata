@@ -220,6 +220,14 @@ Config.Quests = {
 	} :: { { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } },
 }
 
+-- Capsules, E5-3: free from daily quests. Odds are shown before opening.
+-- Weights are per rarity tier; the kite inside is picked evenly from that tier.
+Config.Capsules = {
+	PerQuest = 1, -- capsules for each completed daily quest
+	Odds = { Common = 60, Rare = 25, Epic = 10, Legendary = 4, Mythic = 1 } :: { [string]: number },
+	OpenCooldown = 1,
+}
+
 -- Tutorial, E11-1: a ~60 s guided first flight with a skip button. Reward paid once.
 Config.Tutorial = {
 	RewardCoins = 50,

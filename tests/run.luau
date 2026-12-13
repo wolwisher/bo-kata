@@ -119,6 +119,29 @@ do
 	check("every quest gets picked about equally", fair)
 end
 
+-- Capsule odds (E5-3) ---------------------------------------------------------
+do
+	local order = { "Common", "Rare", "Epic", "Legendary", "Mythic" }
+	local odds = { Common = 60, Rare = 25, Epic = 10, Legendary = 4, Mythic = 1 }
+	check("roll 0 is Common", Progression.WeightedPick(odds, order, 0) == "Common")
+	check("roll just under 0.6 is Common", Progression.WeightedPick(odds, order, 0.5999) == "Common")
+	check("roll 0.6 is Rare", Progression.WeightedPick(odds, order, 0.6) == "Rare")
+	check("roll 0.995 is Mythic", Progression.WeightedPick(odds, order, 0.995) == "Mythic")
+	check("roll near 1 is Mythic", Progression.WeightedPick(odds, order, 0.99999) == "Mythic")
+	check("zero weights give nil", Progression.WeightedPick({}, order, 0.5) == nil)
+	local pct = Progression.OddsPercent(odds, order)
+	check("odds add to 100%", math.abs(pct.Common + pct.Rare + pct.Epic + pct.Legendary + pct.Mythic - 100) < 1e-9)
+	check("mythic is 1%", math.abs(pct.Mythic - 1) < 1e-9)
+	-- Empirical: 100k evenly spaced rolls land on the stated odds exactly.
+	local counts = {}
+	for i = 0, 99999 do
+		local k = Progression.WeightedPick(odds, order, i / 100000)
+		counts[k] = (counts[k] or 0) + 1
+	end
+	check("rolls match odds", counts.Common == 60000 and counts.Rare == 25000 and counts.Mythic == 1000,
+		string.format("%d %d %d", counts.Common or 0, counts.Rare or 0, counts.Mythic or 0))
+end
+
 -- Button sizes (E11-2) are checked by tools/check_ui.py.
 
 print(string.format("%d passed, %d failed", passed, failed))

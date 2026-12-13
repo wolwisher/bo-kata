@@ -18,6 +18,8 @@ local playerGui = player:WaitForChild("PlayerGui")
 local hud = playerGui:WaitForChild("HUD")
 local shopGui = playerGui:WaitForChild("Shop") :: ScreenGui
 local bookGui = playerGui:WaitForChild("KiteBook") :: ScreenGui
+local capsuleGui = playerGui:WaitForChild("Capsule") :: ScreenGui
+local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
 local coinsLabel = hud:WaitForChild("Coins") :: TextLabel
 local coinPopup = hud:WaitForChild("CoinPopup") :: TextLabel
 
@@ -232,12 +234,80 @@ local function refreshBook()
 end
 
 --------------------------------------------------------------------------------
+-- Capsule (E5-3): odds are shown before opening; the roll happens on the server.
+--------------------------------------------------------------------------------
+
+local capsulePanel, capsuleMessage, capsuleClose = panelParts(capsuleGui)
+local oddsList = capsulePanel:WaitForChild("Odds")
+local oddsTemplate = capsulePanel:WaitForChild("Template") :: TextLabel
+local capsuleCount = capsulePanel:WaitForChild("Count") :: TextLabel
+local capsuleResult = capsulePanel:WaitForChild("Result") :: TextLabel
+local openButton = capsulePanel:WaitForChild("Open") :: TextButton
+
+do
+	local percent = Progression.OddsPercent(Config.Capsules.Odds, Config.Rarities.Order)
+	for index, tier in Config.Rarities.Order do
+		local row = oddsTemplate:Clone()
+		row.Name = tier
+		row.LayoutOrder = index
+		row.Visible = true
+		row.Text = string.format("%s  %g%%", tier, math.floor(percent[tier] * 10 + 0.5) / 10)
+		row.TextColor3 = Config.Rarities.List[tier].Color
+		row.Parent = oddsList
+	end
+end
+
+local function capsules(): number
+	local n = player:GetAttribute("Capsules")
+	return if typeof(n) == "number" then n else 0
+end
+
+local function refreshCapsule()
+	capsuleCount.Text = "You have " .. capsules() .. " capsule" .. (if capsules() == 1 then "" else "s")
+	openButton.AutoButtonColor = capsules() > 0
+	openButton.BackgroundColor3 = if capsules() > 0 then Color3.fromRGB(255, 196, 0) else Color3.fromRGB(120, 125, 140)
+end
+
+local opening = false
+openButton.Activated:Connect(function()
+	if opening or capsules() < 1 then
+		return
+	end
+	opening = true
+	capsuleResult.Text = "Opening..."
+	local ok, result = pcall(function()
+		return shopRequest:InvokeServer("OpenCapsule", "", "")
+	end)
+	if ok and typeof(result) == "table" and result.ok then
+		local kite = Config.Kites.List[result.kiteId]
+		capsuleResult.Text = tostring(result.message)
+		if kite then
+			capsuleResult.TextColor3 = Config.Rarities.List[kite.Rarity].Color
+		end
+		capsuleMessage.Text = ""
+	else
+		capsuleResult.Text = ""
+		showMessage(capsuleMessage, if ok and typeof(result) == "table" then tostring(result.message) else "Try again", false)
+	end
+	task.wait(Config.Capsules.OpenCooldown)
+	opening = false
+end)
+capsuleClose.Activated:Connect(function()
+	capsuleGui.Enabled = false
+end)
+player:GetAttributeChangedSignal("Capsules"):Connect(refreshCapsule)
+refreshCapsule()
+
+--------------------------------------------------------------------------------
 -- Opening, closing, live refresh
 --------------------------------------------------------------------------------
 
 local function open(gui: ScreenGui)
 	shopGui.Enabled = gui == shopGui and not shopGui.Enabled
 	bookGui.Enabled = gui == bookGui and not bookGui.Enabled
+	capsuleGui.Enabled = gui == capsuleGui and not capsuleGui.Enabled
+	capsuleResult.Text = ""
+	capsuleMessage.Text = ""
 	shopMessage.Text = ""
 	bookMessage.Text = ""
 	refreshShop()
@@ -249,6 +319,9 @@ end
 end);
 (hud:WaitForChild("BookButton") :: TextButton).Activated:Connect(function()
 	open(bookGui)
+end);
+(hud:WaitForChild("CapsuleButton") :: TextButton).Activated:Connect(function()
+	open(capsuleGui)
 end)
 shopClose.Activated:Connect(function()
 	shopGui.Enabled = false

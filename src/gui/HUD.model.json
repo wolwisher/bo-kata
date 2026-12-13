@@ -1723,6 +1723,81 @@
           }
         }
       ]
+    },
+    {
+      "name": "CapsuleButton",
+      "className": "TextButton",
+      "properties": {
+        "Position": {
+          "UDim2": [
+            [
+              0,
+              140
+            ],
+            [
+              0,
+              56
+            ]
+          ]
+        },
+        "Size": {
+          "UDim2": [
+            [
+              0,
+              120
+            ],
+            [
+              0,
+              48
+            ]
+          ]
+        },
+        "BackgroundColor3": [
+          0.75,
+          0.55,
+          1
+        ],
+        "Font": "GothamBold",
+        "Text": "CAPSULES",
+        "TextScaled": true,
+        "TextColor3": [
+          0.1,
+          0.1,
+          0.1
+        ]
+      },
+      "children": [
+        {
+          "name": "Corner",
+          "className": "UICorner",
+          "properties": {
+            "CornerRadius": {
+              "UDim": [
+                0,
+                10
+              ]
+            }
+          }
+        },
+        {
+          "name": "Padding",
+          "className": "UIPadding",
+          "properties": {
+            "PaddingTop": {
+              "UDim": [
+                0.2,
+                0
+              ]
+            },
+            "PaddingBottom": {
+              "UDim": [
+                0.2,
+                0
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

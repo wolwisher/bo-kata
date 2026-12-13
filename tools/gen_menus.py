@@ -65,8 +65,22 @@ book = node("KiteBook", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "
         "CellPadding": U2(0, 10, 0, 10), "SortOrder": "LayoutOrder", "HorizontalAlignment": "Center"})), card])])
 book.pop("name")
 
+# Capsule: odds list (filled by the client) and an OPEN button.
+odds_row = node("Template", "TextLabel", {"Visible": False, "Size": U2(1, 0, 0, 26), "BackgroundTransparency": 1,
+    "Font": "GothamBold", "Text": "Common 60%", "TextScaled": True, "TextXAlignment": "Left", "TextColor3": [1, 1, 1]})
+capsule = node("Capsule", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [panel("Kite Capsule", [
+        node("Odds", "Frame", {"Position": U2(0, 16, 0, 84), "Size": U2(0.5, -24, 1, -100), "BackgroundTransparency": 1},
+             [node("Layout", "UIListLayout", {"Padding": UD(0, 6), "SortOrder": "LayoutOrder"})]),
+        odds_row,
+        label("Count", U2(0.5, 8, 0, 90), U2(0.5, -24, 0, 30), "You have 0 capsules", "GothamBold", "Center"),
+        label("Result", U2(0.5, 8, 0, 130), U2(0.5, -24, 0, 60), "", "GothamBlack", "Center", (1, 0.85, 0.3)),
+        button("Open", U2(0.75, 0, 1, -16), U2(0, 180, 0, 56), "OPEN", (1, 0.77, 0), anchor=(0.5, 1)),
+    ])])
+capsule.pop("name")
+
 out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
-for name, tree in (("Shop", shop), ("KiteBook", book)):
+for name, tree in (("Shop", shop), ("KiteBook", book), ("Capsule", capsule)):
     with open(os.path.join(out, name + ".model.json"), "w") as f:
         json.dump(tree, f, indent=1)
-print("wrote Shop.model.json and KiteBook.model.json")
+print("wrote Shop, KiteBook and Capsule layouts")

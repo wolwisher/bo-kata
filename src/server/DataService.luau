@@ -30,6 +30,7 @@ export type Data = {
 	TutorialDone: boolean,
 	Firsts: { [string]: boolean },
 	PurchaseIds: { string },
+	Capsules: number,
 }
 
 export type QuestState = { Id: string, Progress: number, Done: boolean }
@@ -49,6 +50,7 @@ local TEMPLATE: Data = {
 	TutorialDone = false,
 	Firsts = {},
 	PurchaseIds = {},
+	Capsules = 0,
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -79,6 +81,7 @@ local function publish(player: Player)
 	player:SetAttribute("XP", data.XP)
 	player:SetAttribute("XPToNext", Progression.XPToNext(data.Level, Config.Levels))
 	player:SetAttribute("TutorialDone", data.TutorialDone)
+	player:SetAttribute("Capsules", data.Capsules)
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questById[q.Id]
@@ -328,6 +331,7 @@ local function questProgress(player: Player, data: Data, stat: string, amount: n
 				q.Done = true
 				DataService.AddCoins(player, def.Coins, "Quest")
 				DataService.AddXP(player, def.XP)
+				data.Capsules += Config.Capsules.PerQuest -- E5-3
 				if kiteEvents then
 					kiteEvents:FireClient(player, "QuestDone", def.Text, def.Coins)
 				end
@@ -397,6 +401,21 @@ function DataService.CompleteTutorial(player: Player, skipped: boolean)
 	if (data.Stats.Launches or 0) >= 1 then
 		DataService.AddCoins(player, Config.Tutorial.RewardCoins, "Tutorial")
 	end
+end
+
+--------------------------------------------------------------------------------
+-- Capsules, E5-3
+--------------------------------------------------------------------------------
+
+-- Use one capsule if the player has any. Returns true if one was used.
+function DataService.TakeCapsule(player: Player): boolean
+	local data = dataOf(player)
+	if not data or data.Capsules < 1 then
+		return false
+	end
+	data.Capsules -= 1
+	publish(player)
+	return true
 end
 
 --------------------------------------------------------------------------------
