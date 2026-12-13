@@ -3,6 +3,8 @@
 
 local WindService = require(script.Parent:WaitForChild("WindService"))
 local KiteService = require(script.Parent:WaitForChild("KiteService"))
+local PechService = require(script.Parent:WaitForChild("PechService"))
 
 WindService.Start()
 KiteService.Start()
+PechService.Start()

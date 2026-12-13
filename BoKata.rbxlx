@@ -64,15 +64,20 @@
       </Properties>
       <Item class="RemoteEvent" referent="8">
         <Properties>
+          <string name="Name">KiteEvents</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="9">
+        <Properties>
           <string name="Name">KiteInput</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="9">
+    <Item class="Folder" referent="10">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -195,10 +200,68 @@ Config.Launch = {
 	NotInZoneMessageTime = 2,
 }
 
+-- Steering (sideways across the wind). Input is -1..1 from the client; the server applies it.
+Config.Steer = {
+	MaxAccel = 140, -- studs/s² sideways at full steer
+	Deadzone = 0.05,
+	BankDeg = 25, -- how far the kite rolls into a turn (looks only)
+}
+
+-- Strings (dor). Made-up names only, never real glass or metal string.
+-- Sharpness multiplies the damage you deal in a pech; Health is how much your string can take.
+Config.Strings = {
+	Default = "PlainDor",
+	List = {
+		PlainDor = { DisplayName = "Plain Dor", Sharpness = 1.0, Health = 100, Color = Color3.fromRGB(245, 245, 235) },
+		MangoDor = { DisplayName = "Mango Dor", Sharpness = 1.15, Health = 110, Color = Color3.fromRGB(255, 190, 40) },
+		ThunderDor = { DisplayName = "Thunder Dor", Sharpness = 1.3, Health = 125, Color = Color3.fromRGB(120, 170, 255) },
+	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3 } },
+}
+
+-- Pech (string fight), E2-1 and E2-2.
+-- Pulling (khech) deals PullDamage per second scaled by your grip; grip drains while you pull
+-- and recovers while you let out (dheel), which still deals LetOutDamage. Short, well-timed
+-- pulls beat holding the button. Damage is multiplied by your string's Sharpness.
+Config.Pech = {
+	CheckInterval = 0.1, -- seconds between string-crossing checks
+	CrossDistance = 1.2, -- strings closer than this (studs) are crossed
+	MinDistanceFromHand = 8, -- ignore crossings this close to either player's hand
+	PullDamage = 40,
+	LetOutDamage = 10,
+	GripDrainPerSecond = 0.6,
+	GripRecoverPerSecond = 0.45,
+	MaxDuration = 12, -- then the string with less health left is cut; a tie ends with no cut
+	PairCooldown = 3, -- seconds before the same two players can start another pech
+	AttributeInterval = 0.1, -- how often fight bars are written to attributes
+}
+
+-- Cut kites, E2-3 (drift) and the start of E3-1 (slow fall with a marker everyone sees).
+Config.Loose = {
+	FallSpeed = 6, -- studs/s downward
+	WindDriftFraction = 0.35, -- fraction of the wind it drifts with
+	Responsiveness = 2, -- how quickly it settles into that drift (1/s)
+	TumbleSpeed = 1.5, -- rad/s spin when cut
+	Lifetime = 45, -- seconds before an unclaimed loose kite is removed
+	MarkerMaxDistance = 1500,
+}
+
+Config.Respawn = {
+	-- Seconds after your kite is cut before you can launch a spare (E2-4: within 5 s).
+	AfterCut = 3,
+}
+
+Config.Effects = {
+	CutSoundId = "rbxasset://sounds/swordslash.wav", -- swap for a Creator Store sound when you have one
+	CutSoundVolume = 1,
+	BannerTime = 2.5,
+	ShakeTime = 0.6,
+	ShakeMagnitude = 0.6,
+}
+
 Config.Network = {
 	-- Token bucket for client input: refill rate per second and burst size.
-	InputRatePerSecond = 15,
-	InputBurst = 10,
+	InputRatePerSecond = 30,
+	InputBurst = 20,
 }
 
 Config.UI = {
@@ -207,6 +270,12 @@ Config.UI = {
 	PullKeys = { Enum.KeyCode.F, Enum.KeyCode.ButtonR2 },
 	PullMouseButton = Enum.UserInputType.MouseButton1,
 	LaunchKeys = { Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+	SteerLeftKeys = { Enum.KeyCode.Z, Enum.KeyCode.ButtonL1 },
+	SteerRightKeys = { Enum.KeyCode.C, Enum.KeyCode.ButtonR1 },
+	-- Dragging this many pixels sideways (on the PULL button, or with the mouse held) is full steer.
+	DragSteerPixels = 70,
+	-- Only send a new steer value when it changes by at least this much.
+	SteerSendStep = 0.1,
 }
 
 Config.Debug = {
@@ -220,31 +289,95 @@ return Config
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Geometry</string>
+          <string name="Source"><![CDATA[--!strict
+-- Pure geometry helpers (no Roblox services), so they can be unit-tested outside Studio.
+
+local Geometry = {}
+
+-- Closest points between segment p1→q1 and segment p2→q2.
+-- Returns distance, the closest point on each segment, and the 0..1 parameter along each.
+-- (Real-Time Collision Detection, Ericson, 5.1.9.)
+function Geometry.ClosestPointsSegments(
+	p1: Vector3,
+	q1: Vector3,
+	p2: Vector3,
+	q2: Vector3
+): (number, Vector3, Vector3, number, number)
+	local EPS = 1e-9
+	local d1 = q1 - p1
+	local d2 = q2 - p2
+	local r = p1 - p2
+	local a = d1:Dot(d1)
+	local e = d2:Dot(d2)
+	local f = d2:Dot(r)
+	local s, t
+
+	if a <= EPS and e <= EPS then
+		s, t = 0, 0
+	elseif a <= EPS then
+		s = 0
+		t = math.clamp(f / e, 0, 1)
+	else
+		local c = d1:Dot(r)
+		if e <= EPS then
+			t = 0
+			s = math.clamp(-c / a, 0, 1)
+		else
+			local b = d1:Dot(d2)
+			local denom = a * e - b * b
+			if denom > EPS then
+				s = math.clamp((b * f - c * e) / denom, 0, 1)
+			else
+				s = 0 -- parallel: any s works, pick 0
+			end
+			t = (b * s + f) / e
+			if t < 0 then
+				t = 0
+				s = math.clamp(-c / a, 0, 1)
+			elseif t > 1 then
+				t = 1
+				s = math.clamp((b - c) / a, 0, 1)
+			end
+		end
+	end
+
+	local c1 = p1 + d1 * s
+	local c2 = p2 + d2 * t
+	return (c1 - c2).Magnitude, c1, c2, s, t
+end
+
+return Geometry
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="11">
+  <Item class="ServerScriptService" referent="13">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="12">
+    <Item class="Folder" referent="14">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">KiteService</string>
           <string name="Source"><![CDATA[--!strict
--- Server-authoritative kites (E1-1, E1-2, E1-3 lift, E1-4 line control).
+-- Server-authoritative kites: launch (E1-1), string (Beam + RopeConstraint), lift from the
+-- server's wind (E1-3), hold/release line control (E1-2), steering, and cut kites (E2-3).
 --
 -- Physics ownership:
 --   * The kite part is owned by the server (SetNetworkOwner(nil)), so clients cannot move it.
 --   * The line length is a RopeConstraint winch between the kite and an anchored, invisible
 --     "spool" part that the server moves to the player's hand each frame. The spool is anchored,
 --     so the rope never joins the kite to the character's (client-owned) assembly.
---   * Lift and drag come from a VectorForce the server recomputes every Heartbeat from the
---     server's wind and the kite's real velocity.
+--   * Lift, drag and steering come from a VectorForce the server recomputes every Heartbeat.
 --   * The visible string is a Beam from the player's hand to the kite: visual only.
--- The client only sends intent: "Launch", "Land", and "Pull" true/false.
+-- The client only sends intent: "Launch", "Land", "Pull" true/false, "Steer" -1..1.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -257,6 +390,7 @@ local WindService = require(script.Parent:WaitForChild("WindService"))
 local K = Config.Kite
 local L = Config.Line
 local LA = Config.Launch
+local LO = Config.Loose
 
 local KiteService = {}
 
@@ -265,24 +399,40 @@ type KiteState = {
 	spool: Part,
 	grip: Attachment,
 	rope: RopeConstraint,
+	beam: Beam,
 	force: VectorForce,
 	align: AlignOrientation,
 	pulling: boolean,
+	steer: number,
 	launchedAt: number,
 	crashed: boolean,
 	lastLength: number,
 	connections: { RBXScriptConnection },
 }
 
+type LooseKite = {
+	kite: BasePart,
+	force: VectorForce,
+	expiresAt: number,
+	landed: boolean,
+}
+
 type InputBucket = { tokens: number, last: number }
 
+export type Line = { player: Player, hand: Vector3, kite: Vector3 }
+
 local kites: { [Player]: KiteState } = {}
+local looseKites: { LooseKite } = {}
 local buckets: { [Player]: InputBucket } = {}
 local cooldownUntil: { [Player]: number } = {}
 
 local kitesFolder = Instance.new("Folder")
 kitesFolder.Name = "Kites"
 kitesFolder.Parent = workspace
+
+local looseFolder = Instance.new("Folder")
+looseFolder.Name = "LooseKites"
+looseFolder.Parent = workspace
 
 local rng = Random.new()
 
@@ -345,6 +495,15 @@ local function setPlayerState(player: Player, state: string)
 	player:SetAttribute("KiteState", state)
 end
 
+-- Reset a temporary state back to Idle after a delay, unless something else happened since.
+local function resetStateLater(player: Player, state: string, delay: number)
+	task.delay(delay, function()
+		if player.Parent and not kites[player] and player:GetAttribute("KiteState") == state then
+			setPlayerState(player, "Idle")
+		end
+	end)
+end
+
 local function allowInput(player: Player): boolean
 	local now = os.clock()
 	local bucket = buckets[player]
@@ -359,6 +518,12 @@ local function allowInput(player: Player): boolean
 	end
 	bucket.tokens -= 1
 	return true
+end
+
+local function stringStatsFor(player: Player)
+	local id = player:GetAttribute("StringId")
+	local list = Config.Strings.List
+	return (if typeof(id) == "string" then list[id] else nil) or list[Config.Strings.Default]
 end
 
 --------------------------------------------------------------------------------
@@ -398,26 +563,36 @@ local function buildKite(player: Player, spawnCFrame: CFrame): (BasePart, Attach
 	return kite, bridle :: Attachment
 end
 
-local function removeKite(player: Player, reason: string?)
+-- Stop tracking a player's kite and clean up its parts. Pass keepKite to leave the kite
+-- part in the world (a cut kite becomes loose).
+local function detach(player: Player, keepKite: boolean): KiteState?
 	local state = kites[player]
 	if not state then
-		return
+		return nil
 	end
 	kites[player] = nil
 	for _, connection in state.connections do
 		connection:Disconnect()
 	end
-	state.kite:Destroy()
 	state.spool:Destroy()
+	if not keepKite then
+		state.kite:Destroy()
+	end
+	if player.Parent then
+		player:SetAttribute("KiteLineLength", nil)
+	end
+	return state
+end
+
+local function removeKite(player: Player, reason: string?)
+	if not detach(player, false) then
+		return
+	end
+	local state = reason or "Idle"
 	cooldownUntil[player] = os.clock() + LA.Cooldown
 	if player.Parent then
-		setPlayerState(player, reason or "Idle")
-		player:SetAttribute("KiteLineLength", nil)
-		task.delay(LA.Cooldown, function()
-			if player.Parent and not kites[player] and player:GetAttribute("KiteState") == reason then
-				setPlayerState(player, "Idle")
-			end
-		end)
+		setPlayerState(player, state)
+		resetStateLater(player, state, LA.Cooldown)
 	end
 end
 
@@ -438,6 +613,36 @@ local function crashKite(player: Player)
 	end)
 end
 
+local function addMarker(kite: BasePart)
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "LooseMarker"
+	marker.AlwaysOnTop = true
+	marker.Size = UDim2.fromOffset(44, 44)
+	marker.StudsOffset = Vector3.new(0, 3, 0)
+	marker.MaxDistance = LO.MarkerMaxDistance
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = "▼"
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBlack
+	label.TextColor3 = Color3.fromRGB(255, 230, 80)
+	label.TextStrokeTransparency = 0.2
+	label.Parent = marker
+	marker.Parent = kite
+
+	local glow = Instance.new("PointLight")
+	glow.Name = "LooseGlow"
+	glow.Color = kite.Color
+	glow.Brightness = 2
+	glow.Range = 12
+	glow.Parent = kite
+end
+
+--------------------------------------------------------------------------------
+-- Launch
+--------------------------------------------------------------------------------
+
 local function launch(player: Player)
 	if kites[player] then
 		return
@@ -451,11 +656,7 @@ local function launch(player: Player)
 	end
 	if not isInLaunchZone(root.Position) then
 		setPlayerState(player, "NotInZone")
-		task.delay(LA.NotInZoneMessageTime, function()
-			if player.Parent and player:GetAttribute("KiteState") == "NotInZone" then
-				setPlayerState(player, "Idle")
-			end
-		end)
+		resetStateLater(player, "NotInZone", LA.NotInZoneMessageTime)
 		return
 	end
 
@@ -484,9 +685,10 @@ local function launch(player: Player)
 	rope.Attachment0 = spoolAttachment
 	rope.Attachment1 = bridle
 	rope.Visible = false
+	-- Start taut so the kite climbs on the line straight away (E1-1).
 	rope.Length = math.max(L.MinLength, (spawnPos - gripPos).Magnitude)
 	rope.WinchEnabled = true
-	rope.WinchTarget = L.MaxLength
+	rope.WinchTarget = rope.Length
 	rope.WinchSpeed = L.LetOutSpeed
 	rope.WinchForce = L.WinchForce
 	rope.WinchResponsiveness = L.WinchResponsiveness
@@ -515,7 +717,7 @@ local function launch(player: Player)
 	beam.Attachment1 = bridle
 	beam.Width0 = L.Width
 	beam.Width1 = L.Width
-	beam.Color = ColorSequence.new(L.Color)
+	beam.Color = ColorSequence.new(stringStatsFor(player).Color)
 	beam.FaceCamera = true
 	beam.Segments = L.Segments
 	beam.LightInfluence = 1
@@ -531,9 +733,11 @@ local function launch(player: Player)
 		spool = spool,
 		grip = grip,
 		rope = rope,
+		beam = beam,
 		force = force,
 		align = align,
 		pulling = false,
+		steer = 0,
 		launchedAt = os.clock(),
 		crashed = false,
 		lastLength = -1,
@@ -599,7 +803,7 @@ local function stepKite(player: Player, state: KiteState)
 	local distance = offset.Magnitude
 	local elevation = if distance > 1e-3 then math.deg(math.asin(math.clamp(offset.Y / distance, -1, 1))) else 0
 
-	-- E1-4: hold to pull (reel in), release to let out.
+	-- E1-2: hold to pull (reel in), release to let out.
 	local rope = state.rope
 	if state.pulling then
 		rope.WinchTarget = L.MinLength
@@ -644,9 +848,16 @@ local function stepKite(player: Player, state: KiteState)
 		end
 	end
 
+	-- Steering: sideways across the wind (right of the wind direction is positive).
+	if math.abs(state.steer) > Config.Steer.Deadzone then
+		local right = Vector3.new(-faceDir.Z, 0, faceDir.X)
+		accel += right * (state.steer * Config.Steer.MaxAccel)
+	end
+
 	state.force.Force = accel * kite.AssemblyMass
-	-- Face upwind, pitched back by the angle of attack, rolled into a diamond.
-	state.align.CFrame = CFrame.lookAt(pos, pos - faceDir) * AOA * ROLL
+	-- Face upwind, pitched back by the angle of attack, banked when steering, rolled into a diamond.
+	local bank = CFrame.Angles(0, 0, -state.steer * math.rad(Config.Steer.BankDeg))
+	state.align.CFrame = CFrame.lookAt(pos, pos - faceDir) * AOA * bank * ROLL
 
 	local length = math.floor(rope.Length + 0.5)
 	if length ~= state.lastLength then
@@ -655,10 +866,103 @@ local function stepKite(player: Player, state: KiteState)
 	end
 end
 
+local function stepLoose(loose: LooseKite, now: number): boolean
+	local kite = loose.kite
+	if now >= loose.expiresAt or not kite:IsDescendantOf(workspace) then
+		kite:Destroy()
+		return false
+	end
+	if loose.landed then
+		return true
+	end
+	if kite.Position.Y < K.CrashHeight then
+		-- On the ground: stop it so it waits to be looted.
+		loose.landed = true
+		loose.force.Enabled = false
+		kite.AssemblyLinearVelocity = Vector3.zero
+		kite.AssemblyAngularVelocity = Vector3.zero
+		kite.Anchored = true
+		return true
+	end
+	-- Slow fall that drifts with the wind: steer the velocity toward a target, cancel gravity.
+	local target = WindService.GetWindAt(kite.Position) * LO.WindDriftFraction - UP * LO.FallSpeed
+	local correction = (target - kite.AssemblyLinearVelocity) * LO.Responsiveness
+	loose.force.Force = (UP * workspace.Gravity + correction) * kite.AssemblyMass
+	return true
+end
+
 local function onHeartbeat()
 	for player, state in kites do
 		stepKite(player, state)
 	end
+	local now = os.clock()
+	local i = 1
+	while i <= #looseKites do
+		if stepLoose(looseKites[i], now) then
+			i += 1
+		else
+			table.remove(looseKites, i)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Public API (used by PechService)
+--------------------------------------------------------------------------------
+
+-- Every flying, uncrashed kite's string as a segment from hand to kite.
+function KiteService.GetLines(): { Line }
+	local lines: { Line } = {}
+	for player, state in kites do
+		if not state.crashed then
+			table.insert(lines, { player = player, hand = state.grip.WorldPosition, kite = state.kite.Position })
+		end
+	end
+	return lines
+end
+
+function KiteService.IsFlying(player: Player): boolean
+	local state = kites[player]
+	return state ~= nil and not state.crashed
+end
+
+function KiteService.IsPulling(player: Player): boolean
+	local state = kites[player]
+	return state ~= nil and state.pulling
+end
+
+function KiteService.GetStringStats(player: Player)
+	return stringStatsFor(player)
+end
+
+-- E2-3: cut a player's string. The kite drifts loose, glowing, with a marker for everyone.
+-- Returns the loose kite's position, or nil if the player had no kite.
+function KiteService.Cut(player: Player): Vector3?
+	local state = detach(player, true)
+	if not state then
+		return nil
+	end
+	local kite = state.kite
+	state.rope:Destroy()
+	state.beam:Destroy()
+	state.align:Destroy()
+	kite.Name = "LooseKite"
+	kite:SetAttribute("CutFromUserId", player.UserId)
+	kite.Parent = looseFolder
+	local spin = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1))
+	if spin.Magnitude > 1e-3 then
+		kite.AssemblyAngularVelocity = spin.Unit * LO.TumbleSpeed
+	end
+	addMarker(kite)
+	table.insert(looseKites, { kite = kite, force = state.force, expiresAt = os.clock() + LO.Lifetime, landed = false })
+
+	-- E2-4: a spare kite is ready after Config.Respawn.AfterCut seconds.
+	cooldownUntil[player] = os.clock() + Config.Respawn.AfterCut
+	if player.Parent then
+		setPlayerState(player, "Cut")
+		resetStateLater(player, "Cut", Config.Respawn.AfterCut)
+	end
+	return kite.Position
 end
 
 --------------------------------------------------------------------------------
@@ -679,6 +983,14 @@ local function onInput(player: Player, action: unknown, value: unknown)
 		local state = kites[player]
 		if state then
 			state.pulling = value
+		end
+	elseif action == "Steer" then
+		if typeof(value) ~= "number" or value ~= value then -- reject NaN
+			return
+		end
+		local state = kites[player]
+		if state then
+			state.steer = math.clamp(value, -1, 1)
 		end
 	elseif action == "Launch" then
 		launch(player)
@@ -715,7 +1027,7 @@ return KiteService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="14">
+      <Item class="Script" referent="16">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -724,13 +1036,284 @@ return KiteService
 
 local WindService = require(script.Parent:WaitForChild("WindService"))
 local KiteService = require(script.Parent:WaitForChild("KiteService"))
+local PechService = require(script.Parent:WaitForChild("PechService"))
 
 WindService.Start()
 KiteService.Start()
+PechService.Start()
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">PechRules</string>
+          <string name="Source"><![CDATA[--!strict
+-- Pure pech (string fight) rules, E2-2. No Roblox services, so they can be unit-tested.
+-- The winner comes from string stats (Sharpness, Health) plus pull/release timing:
+--   * Pulling (khech) deals PullDamage/s × grip. Grip drains while you pull.
+--   * Letting out (dheel) deals LetOutDamage/s and recovers grip.
+-- So short, well-timed pulls beat holding the button down.
+
+local PechRules = {}
+
+export type Fighter = {
+	health: number,
+	maxHealth: number,
+	grip: number, -- 0..1
+	sharpness: number,
+	pulling: boolean,
+}
+
+export type Rules = {
+	PullDamage: number,
+	LetOutDamage: number,
+	GripDrainPerSecond: number,
+	GripRecoverPerSecond: number,
+	MaxDuration: number,
+}
+
+export type Outcome = "A" | "B" | "None"
+
+function PechRules.NewFighter(stringHealth: number, sharpness: number): Fighter
+	return { health = stringHealth, maxHealth = stringHealth, grip = 1, sharpness = sharpness, pulling = false }
+end
+
+local function damagePerSecond(f: Fighter, rules: Rules): number
+	local base = if f.pulling then rules.PullDamage * f.grip else rules.LetOutDamage
+	return base * f.sharpness
+end
+
+local function updateGrip(f: Fighter, dt: number, rules: Rules)
+	if f.pulling then
+		f.grip = math.max(0, f.grip - rules.GripDrainPerSecond * dt)
+	else
+		f.grip = math.min(1, f.grip + rules.GripRecoverPerSecond * dt)
+	end
+end
+
+-- Advance the fight by dt seconds. Both fighters act at the same time.
+function PechRules.Step(a: Fighter, b: Fighter, dt: number, rules: Rules)
+	local toB = damagePerSecond(a, rules) * dt
+	local toA = damagePerSecond(b, rules) * dt
+	updateGrip(a, dt, rules)
+	updateGrip(b, dt, rules)
+	a.health = math.max(0, a.health - toA)
+	b.health = math.max(0, b.health - toB)
+end
+
+-- nil while the fight goes on; otherwise who won ("A", "B") or "None" for a draw.
+function PechRules.Outcome(a: Fighter, b: Fighter, elapsed: number, rules: Rules): Outcome?
+	local fa = a.health / a.maxHealth
+	local fb = b.health / b.maxHealth
+	if fa > 0 and fb > 0 and elapsed < rules.MaxDuration then
+		return nil
+	end
+	if fa < fb then
+		return "B"
+	elseif fb < fa then
+		return "A"
+	end
+	return "None"
+end
+
+return PechRules
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
+        <Properties>
+          <string name="Name">PechService</string>
+          <string name="Source"><![CDATA[--!strict
+-- Pech (string fight) on the server: E2-1 detection, E2-2 winner, E2-3 cut.
+-- Every Config.Pech.CheckInterval seconds, each pair of strings is tested with a
+-- segment-to-segment distance check. Crossed strings start a fight; PechRules decides it.
+-- Fight bars reach clients only through player attributes (display only):
+--   PechWith (opponent UserId, 0 = none), StringHealth (0..1), Grip (0..1).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Geometry = require(Shared:WaitForChild("Geometry"))
+local KiteService = require(script.Parent:WaitForChild("KiteService"))
+local PechRules = require(script.Parent:WaitForChild("PechRules"))
+
+local P = Config.Pech
+
+local PechService = {}
+
+type Fight = {
+	a: Player,
+	b: Player,
+	fa: PechRules.Fighter,
+	fb: PechRules.Fighter,
+	startedAt: number,
+	lastAttributes: number,
+}
+
+local fights: { Fight } = {}
+local fightOf: { [Player]: Fight } = {}
+local pairCooldown: { [string]: number } = {}
+local kiteEvents: RemoteEvent
+
+local function pairKey(a: Player, b: Player): string
+	local x, y = a.UserId, b.UserId
+	if x > y then
+		x, y = y, x
+	end
+	return x .. ":" .. y
+end
+
+local function setFightAttributes(player: Player, opponent: Player?, fighter: PechRules.Fighter?)
+	if not player.Parent then
+		return
+	end
+	player:SetAttribute("PechWith", if opponent then opponent.UserId else 0)
+	player:SetAttribute("StringHealth", if fighter then fighter.health / fighter.maxHealth else nil)
+	player:SetAttribute("Grip", if fighter then fighter.grip else nil)
+end
+
+local function startFight(a: Player, b: Player, point: Vector3)
+	local sa = KiteService.GetStringStats(a)
+	local sb = KiteService.GetStringStats(b)
+	local fight: Fight = {
+		a = a,
+		b = b,
+		fa = PechRules.NewFighter(sa.Health, sa.Sharpness),
+		fb = PechRules.NewFighter(sb.Health, sb.Sharpness),
+		startedAt = os.clock(),
+		lastAttributes = 0,
+	}
+	table.insert(fights, fight)
+	fightOf[a] = fight
+	fightOf[b] = fight
+	setFightAttributes(a, b, fight.fa)
+	setFightAttributes(b, a, fight.fb)
+	kiteEvents:FireAllClients("PechStart", a.UserId, b.UserId, point)
+end
+
+local function endFight(fight: Fight, winner: Player?, loser: Player?)
+	local index = table.find(fights, fight)
+	if index then
+		table.remove(fights, index)
+	end
+	fightOf[fight.a] = nil
+	fightOf[fight.b] = nil
+	pairCooldown[pairKey(fight.a, fight.b)] = os.clock() + P.PairCooldown
+	setFightAttributes(fight.a, nil, nil)
+	setFightAttributes(fight.b, nil, nil)
+
+	if winner and loser then
+		local position = KiteService.Cut(loser)
+		if position then
+			kiteEvents:FireAllClients("Cut", winner.UserId, loser.UserId, position)
+		end
+	else
+		kiteEvents:FireAllClients("PechEnd", fight.a.UserId, fight.b.UserId)
+	end
+end
+
+-- E2-1: look for newly crossed strings.
+local function checkCrossings()
+	local lines = KiteService.GetLines()
+	local now = os.clock()
+	for i = 1, #lines - 1 do
+		local la = lines[i]
+		if not fightOf[la.player] then
+			for j = i + 1, #lines do
+				local lb = lines[j]
+				if not fightOf[lb.player] and not fightOf[la.player] then
+					local cooldown = pairCooldown[pairKey(la.player, lb.player)]
+					if not cooldown or now >= cooldown then
+						local distance, pointA, pointB = Geometry.ClosestPointsSegments(la.hand, la.kite, lb.hand, lb.kite)
+						if
+							distance <= P.CrossDistance
+							and (pointA - la.hand).Magnitude >= P.MinDistanceFromHand
+							and (pointB - lb.hand).Magnitude >= P.MinDistanceFromHand
+						then
+							startFight(la.player, lb.player, (pointA + pointB) / 2)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- E2-2: advance every fight and settle the finished ones.
+local function stepFights(dt: number)
+	local now = os.clock()
+	for index = #fights, 1, -1 do
+		local fight = fights[index]
+		local aFlying = fight.a.Parent ~= nil and KiteService.IsFlying(fight.a)
+		local bFlying = fight.b.Parent ~= nil and KiteService.IsFlying(fight.b)
+		if not (aFlying and bFlying) then
+			endFight(fight, nil, nil)
+			continue
+		end
+
+		fight.fa.pulling = KiteService.IsPulling(fight.a)
+		fight.fb.pulling = KiteService.IsPulling(fight.b)
+		PechRules.Step(fight.fa, fight.fb, dt, P)
+
+		local outcome = PechRules.Outcome(fight.fa, fight.fb, now - fight.startedAt, P)
+		if outcome == "A" then
+			endFight(fight, fight.a, fight.b)
+		elseif outcome == "B" then
+			endFight(fight, fight.b, fight.a)
+		elseif outcome == "None" then
+			endFight(fight, nil, nil)
+		elseif now - fight.lastAttributes >= P.AttributeInterval then
+			fight.lastAttributes = now
+			setFightAttributes(fight.a, fight.b, fight.fa)
+			setFightAttributes(fight.b, fight.a, fight.fb)
+		end
+	end
+end
+
+function PechService.Start()
+	kiteEvents = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("KiteEvents") :: RemoteEvent
+
+	local function onPlayerAdded(player: Player)
+		if player:GetAttribute("StringId") == nil then
+			player:SetAttribute("StringId", Config.Strings.Default)
+		end
+		player:SetAttribute("PechWith", 0)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		local fight = fightOf[player]
+		if fight then
+			endFight(fight, nil, nil)
+		end
+		for key in pairCooldown do
+			if pairCooldown[key] < os.clock() then
+				pairCooldown[key] = nil
+			end
+		end
+	end)
+
+	local sinceCheck = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		stepFights(dt)
+		sinceCheck += dt
+		if sinceCheck >= P.CheckInterval then
+			sinceCheck = 0
+			checkCrossings()
+		end
+	end)
+end
+
+return PechService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">WindService</string>
           <string name="Source"><![CDATA[--!strict
@@ -880,33 +1463,33 @@ return WindService
       </Item>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="16">
+  <Item class="ServerStorage" referent="20">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="17">
+    <Item class="Folder" referent="21">
       <Properties>
         <string name="Name">Debug</string>
       </Properties>
-      <Item class="BindableEvent" referent="18">
+      <Item class="BindableEvent" referent="22">
         <Properties>
           <string name="Name">ForceWindChange</string>
         </Properties>
       </Item>
     </Item>
   </Item>
-  <Item class="StarterGui" referent="19">
+  <Item class="StarterGui" referent="23">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="ScreenGui" referent="20">
+    <Item class="ScreenGui" referent="24">
       <Properties>
         <string name="Name">HUD</string>
         <token name="ScreenInsets">2</token>
         <bool name="ResetOnSpawn">false</bool>
         <token name="ZIndexBehavior">1</token>
       </Properties>
-      <Item class="Frame" referent="21">
+      <Item class="Frame" referent="25">
         <Properties>
           <string name="Name">Wind</string>
           <Vector2 name="AnchorPoint">
@@ -932,7 +1515,7 @@ return WindService
             <YO>56</YO>
           </UDim2>
         </Properties>
-        <Item class="UICorner" referent="22">
+        <Item class="UICorner" referent="26">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -941,7 +1524,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="23">
+        <Item class="TextLabel" referent="27">
           <Properties>
             <string name="Name">Arrow</string>
             <Vector2 name="AnchorPoint">
@@ -977,7 +1560,7 @@ return WindService
             <bool name="TextScaled">true</bool>
           </Properties>
         </Item>
-        <Item class="TextLabel" referent="24">
+        <Item class="TextLabel" referent="28">
           <Properties>
             <string name="Name">Label</string>
             <float name="BackgroundTransparency">1</float>
@@ -1011,7 +1594,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextLabel" referent="25">
+      <Item class="TextLabel" referent="29">
         <Properties>
           <string name="Name">Status</string>
           <Vector2 name="AnchorPoint">
@@ -1051,7 +1634,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="26">
+        <Item class="UICorner" referent="30">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1060,7 +1643,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="27">
+        <Item class="UIPadding" referent="31">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -1082,7 +1665,7 @@ return WindService
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="28">
+      <Item class="TextButton" referent="32">
         <Properties>
           <string name="Name">Pull</string>
           <Vector2 name="AnchorPoint">
@@ -1122,7 +1705,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="29">
+        <Item class="UICorner" referent="33">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1131,7 +1714,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIStroke" referent="30">
+        <Item class="UIStroke" referent="34">
           <Properties>
             <string name="Name">Stroke</string>
             <token name="ApplyStrokeMode">1</token>
@@ -1144,7 +1727,7 @@ return WindService
             <float name="Transparency">0.3</float>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="31">
+        <Item class="UIPadding" referent="35">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -1165,14 +1748,14 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIScale" referent="32">
+        <Item class="UIScale" referent="36">
           <Properties>
             <string name="Name">PressScale</string>
             <float name="Scale">1</float>
           </Properties>
         </Item>
       </Item>
-      <Item class="TextButton" referent="33">
+      <Item class="TextButton" referent="37">
         <Properties>
           <string name="Name">Launch</string>
           <Vector2 name="AnchorPoint">
@@ -1211,7 +1794,7 @@ return WindService
           </Color3>
           <bool name="TextScaled">true</bool>
         </Properties>
-        <Item class="UICorner" referent="34">
+        <Item class="UICorner" referent="38">
           <Properties>
             <string name="Name">Corner</string>
             <UDim name="CornerRadius">
@@ -1220,7 +1803,7 @@ return WindService
             </UDim>
           </Properties>
         </Item>
-        <Item class="UIStroke" referent="35">
+        <Item class="UIStroke" referent="39">
           <Properties>
             <string name="Name">Stroke</string>
             <token name="ApplyStrokeMode">1</token>
@@ -1233,7 +1816,7 @@ return WindService
             <float name="Transparency">0.3</float>
           </Properties>
         </Item>
-        <Item class="UIPadding" referent="36">
+        <Item class="UIPadding" referent="40">
           <Properties>
             <string name="Name">Padding</string>
             <UDim name="PaddingBottom">
@@ -1247,21 +1830,620 @@ return WindService
           </Properties>
         </Item>
       </Item>
+      <Item class="Frame" referent="41">
+        <Properties>
+          <string name="Name">Pech</string>
+          <Vector2 name="AnchorPoint">
+            <X>0.5</X>
+            <Y>0</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>0.1</R>
+            <G>0.12</G>
+            <B>0.18</B>
+          </Color3>
+          <float name="BackgroundTransparency">0.2</float>
+          <UDim2 name="Position">
+            <XS>0.5</XS>
+            <XO>0</XO>
+            <YS>0</YS>
+            <YO>72</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0</XS>
+            <XO>320</XO>
+            <YS>0</YS>
+            <YO>104</YO>
+          </UDim2>
+          <bool name="Visible">false</bool>
+        </Properties>
+        <Item class="UICorner" referent="42">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0</S>
+              <O>12</O>
+            </UDim>
+          </Properties>
+        </Item>
+        <Item class="TextLabel" referent="43">
+          <Properties>
+            <string name="Name">Title</string>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>900</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>10</XO>
+              <YS>0</YS>
+              <YO>4</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-20</XO>
+              <YS>0</YS>
+              <YO>22</YO>
+            </UDim2>
+            <string name="Text">PECH!</string>
+            <Color3 name="TextColor3">
+              <R>1</R>
+              <G>0.85</G>
+              <B>0.3</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+          </Properties>
+        </Item>
+        <Item class="TextLabel" referent="44">
+          <Properties>
+            <string name="Name">YouLabel</string>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>700</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>10</XO>
+              <YS>0</YS>
+              <YO>31</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0</XS>
+              <XO>76</XO>
+              <YS>0</YS>
+              <YO>20</YO>
+            </UDim2>
+            <string name="Text">YOU</string>
+            <Color3 name="TextColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+            <token name="TextXAlignment">0</token>
+          </Properties>
+        </Item>
+        <Item class="Frame" referent="45">
+          <Properties>
+            <string name="Name">You</string>
+            <Color3 name="BackgroundColor3">
+              <R>0.05</R>
+              <G>0.05</G>
+              <B>0.08</B>
+            </Color3>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>90</XO>
+              <YS>0</YS>
+              <YO>34</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-100</XO>
+              <YS>0</YS>
+              <YO>14</YO>
+            </UDim2>
+          </Properties>
+          <Item class="UICorner" referent="46">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>7</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="Frame" referent="47">
+            <Properties>
+              <string name="Name">Fill</string>
+              <Color3 name="BackgroundColor3">
+                <R>0.3</R>
+                <G>0.85</G>
+                <B>0.4</B>
+              </Color3>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+            </Properties>
+            <Item class="UICorner" referent="48">
+              <Properties>
+                <string name="Name">Corner</string>
+                <UDim name="CornerRadius">
+                  <S>0</S>
+                  <O>7</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+        <Item class="TextLabel" referent="49">
+          <Properties>
+            <string name="Name">RivalLabel</string>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>700</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>10</XO>
+              <YS>0</YS>
+              <YO>53</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0</XS>
+              <XO>76</XO>
+              <YS>0</YS>
+              <YO>20</YO>
+            </UDim2>
+            <string name="Text">RIVAL</string>
+            <Color3 name="TextColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+            <token name="TextXAlignment">0</token>
+          </Properties>
+        </Item>
+        <Item class="Frame" referent="50">
+          <Properties>
+            <string name="Name">Rival</string>
+            <Color3 name="BackgroundColor3">
+              <R>0.05</R>
+              <G>0.05</G>
+              <B>0.08</B>
+            </Color3>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>90</XO>
+              <YS>0</YS>
+              <YO>56</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-100</XO>
+              <YS>0</YS>
+              <YO>14</YO>
+            </UDim2>
+          </Properties>
+          <Item class="UICorner" referent="51">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>7</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="Frame" referent="52">
+            <Properties>
+              <string name="Name">Fill</string>
+              <Color3 name="BackgroundColor3">
+                <R>0.95</R>
+                <G>0.3</G>
+                <B>0.25</B>
+              </Color3>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+            </Properties>
+            <Item class="UICorner" referent="53">
+              <Properties>
+                <string name="Name">Corner</string>
+                <UDim name="CornerRadius">
+                  <S>0</S>
+                  <O>7</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+        <Item class="TextLabel" referent="54">
+          <Properties>
+            <string name="Name">GripLabel</string>
+            <float name="BackgroundTransparency">1</float>
+            <Font name="FontFace">
+              <Family>
+                <url>rbxasset://fonts/families/GothamSSm.json</url>
+              </Family>
+              <Weight>700</Weight>
+              <Style>Normal</Style>
+            </Font>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>10</XO>
+              <YS>0</YS>
+              <YO>75</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0</XS>
+              <XO>76</XO>
+              <YS>0</YS>
+              <YO>20</YO>
+            </UDim2>
+            <string name="Text">GRIP</string>
+            <Color3 name="TextColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <bool name="TextScaled">true</bool>
+            <token name="TextXAlignment">0</token>
+          </Properties>
+        </Item>
+        <Item class="Frame" referent="55">
+          <Properties>
+            <string name="Name">Grip</string>
+            <Color3 name="BackgroundColor3">
+              <R>0.05</R>
+              <G>0.05</G>
+              <B>0.08</B>
+            </Color3>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Position">
+              <XS>0</XS>
+              <XO>90</XO>
+              <YS>0</YS>
+              <YO>78</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>-100</XO>
+              <YS>0</YS>
+              <YO>14</YO>
+            </UDim2>
+          </Properties>
+          <Item class="UICorner" referent="56">
+            <Properties>
+              <string name="Name">Corner</string>
+              <UDim name="CornerRadius">
+                <S>0</S>
+                <O>7</O>
+              </UDim>
+            </Properties>
+          </Item>
+          <Item class="Frame" referent="57">
+            <Properties>
+              <string name="Name">Fill</string>
+              <Color3 name="BackgroundColor3">
+                <R>0.45</R>
+                <G>0.75</G>
+                <B>1</B>
+              </Color3>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+            </Properties>
+            <Item class="UICorner" referent="58">
+              <Properties>
+                <string name="Name">Corner</string>
+                <UDim name="CornerRadius">
+                  <S>0</S>
+                  <O>7</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+      </Item>
+      <Item class="TextLabel" referent="59">
+        <Properties>
+          <string name="Name">Banner</string>
+          <Vector2 name="AnchorPoint">
+            <X>0.5</X>
+            <Y>0.5</Y>
+          </Vector2>
+          <float name="BackgroundTransparency">1</float>
+          <Font name="FontFace">
+            <Family>
+              <url>rbxasset://fonts/families/GothamSSm.json</url>
+            </Family>
+            <Weight>900</Weight>
+            <Style>Normal</Style>
+          </Font>
+          <UDim2 name="Position">
+            <XS>0.5</XS>
+            <XO>0</XO>
+            <YS>0.38</YS>
+            <YO>0</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0.7</XS>
+            <XO>0</XO>
+            <YS>0.18</YS>
+            <YO>0</YO>
+          </UDim2>
+          <string name="Text">Bo kata!</string>
+          <Color3 name="TextColor3">
+            <R>1</R>
+            <G>0.82</G>
+            <B>0.1</B>
+          </Color3>
+          <bool name="TextScaled">true</bool>
+          <Color3 name="TextStrokeColor3">
+            <R>0.35</R>
+            <G>0.05</G>
+            <B>0.05</B>
+          </Color3>
+          <float name="TextStrokeTransparency">0</float>
+          <bool name="Visible">false</bool>
+        </Properties>
+        <Item class="UIScale" referent="60">
+          <Properties>
+            <string name="Name">PopScale</string>
+            <float name="Scale">1</float>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="TextLabel" referent="61">
+        <Properties>
+          <string name="Name">Feed</string>
+          <Vector2 name="AnchorPoint">
+            <X>0.5</X>
+            <Y>0</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>0.1</R>
+            <G>0.12</G>
+            <B>0.18</B>
+          </Color3>
+          <float name="BackgroundTransparency">0.3</float>
+          <Font name="FontFace">
+            <Family>
+              <url>rbxasset://fonts/families/GothamSSm.json</url>
+            </Family>
+            <Weight>700</Weight>
+            <Style>Normal</Style>
+          </Font>
+          <UDim2 name="Position">
+            <XS>0.5</XS>
+            <XO>0</XO>
+            <YS>0</YS>
+            <YO>182</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0</XS>
+            <XO>360</XO>
+            <YS>0</YS>
+            <YO>30</YO>
+          </UDim2>
+          <string name="Text"></string>
+          <Color3 name="TextColor3">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <bool name="TextScaled">true</bool>
+          <bool name="Visible">false</bool>
+        </Properties>
+        <Item class="UICorner" referent="62">
+          <Properties>
+            <string name="Name">Corner</string>
+            <UDim name="CornerRadius">
+              <S>0</S>
+              <O>8</O>
+            </UDim>
+          </Properties>
+        </Item>
+      </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="37">
+  <Item class="StarterPlayer" referent="63">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="38">
+    <Item class="StarterPlayerScripts" referent="64">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="39">
+      <Item class="Folder" referent="65">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="LocalScript" referent="40">
+        <Item class="LocalScript" referent="66">
+          <Properties>
+            <string name="Name">Effects</string>
+            <string name="Source"><![CDATA[--!strict
+-- Bo Kata! fight effects (E2-1 tension bars, E2-3 "Bo kata!" moment). Display only.
+-- Listens to Remotes.KiteEvents from the server and reads fight attributes.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local kiteEvents = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("KiteEvents") :: RemoteEvent
+local FX = Config.Effects
+
+local player = Players.LocalPlayer
+local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD")
+local pechPanel = hud:WaitForChild("Pech") :: Frame
+local youFill = pechPanel:WaitForChild("You"):WaitForChild("Fill") :: Frame
+local rivalFill = pechPanel:WaitForChild("Rival"):WaitForChild("Fill") :: Frame
+local gripFill = pechPanel:WaitForChild("Grip"):WaitForChild("Fill") :: Frame
+local rivalLabel = pechPanel:WaitForChild("RivalLabel") :: TextLabel
+local banner = hud:WaitForChild("Banner") :: TextLabel
+local bannerScale = banner:WaitForChild("PopScale") :: UIScale
+local feed = hud:WaitForChild("Feed") :: TextLabel
+
+local function nameOf(userId: number): string
+	local p = Players:GetPlayerByUserId(userId)
+	return if p then p.DisplayName else "Someone"
+end
+
+local function fraction(p: Player?, attribute: string): number
+	local value = if p then p:GetAttribute(attribute) else nil
+	return if typeof(value) == "number" then math.clamp(value, 0, 1) else 0
+end
+
+--------------------------------------------------------------------------------
+-- Tension bars (E2-1): you, your rival, and your grip.
+--------------------------------------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+	local opponentId = player:GetAttribute("PechWith")
+	local inFight = typeof(opponentId) == "number" and opponentId ~= 0
+	pechPanel.Visible = inFight
+	if not inFight then
+		return
+	end
+	local rival = Players:GetPlayerByUserId(opponentId :: number)
+	rivalLabel.Text = if rival then string.upper(string.sub(rival.DisplayName, 1, 8)) else "RIVAL"
+	youFill.Size = UDim2.fromScale(fraction(player, "StringHealth"), 1)
+	rivalFill.Size = UDim2.fromScale(fraction(rival, "StringHealth"), 1)
+	gripFill.Size = UDim2.fromScale(fraction(player, "Grip"), 1)
+end)
+
+--------------------------------------------------------------------------------
+-- "Bo kata!" moment (E2-3): banner, sound, camera shake.
+--------------------------------------------------------------------------------
+
+local shakeUntil = 0
+local bannerToken = 0
+local feedToken = 0
+
+local function showBanner(text: string, color: Color3)
+	bannerToken += 1
+	local token = bannerToken
+	banner.Text = text
+	banner.TextColor3 = color
+	banner.Visible = true
+	bannerScale.Scale = 0.3
+	TweenService:Create(bannerScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(FX.BannerTime, function()
+		if bannerToken == token then
+			banner.Visible = false
+		end
+	end)
+end
+
+local function showFeed(text: string)
+	feedToken += 1
+	local token = feedToken
+	feed.Text = text
+	feed.Visible = true
+	task.delay(FX.BannerTime + 1, function()
+		if feedToken == token then
+			feed.Visible = false
+		end
+	end)
+end
+
+local function playCutSound(position: Vector3?)
+	if FX.CutSoundId == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = FX.CutSoundId
+	sound.Volume = FX.CutSoundVolume
+	if position then
+		-- Heard in the world, louder when close.
+		local holder = Instance.new("Attachment")
+		holder.WorldPosition = position
+		holder.Parent = workspace.Terrain
+		sound.RollOffMaxDistance = 800
+		sound.Parent = holder
+		sound.Ended:Once(function()
+			holder:Destroy()
+		end)
+		sound:Play()
+		task.delay(10, function()
+			holder:Destroy()
+		end)
+	else
+		sound.Parent = SoundService
+		SoundService:PlayLocalSound(sound)
+		task.delay(10, function()
+			sound:Destroy()
+		end)
+	end
+end
+
+RunService:BindToRenderStep("BoKataShake", Enum.RenderPriority.Camera.Value + 1, function()
+	local remaining = shakeUntil - os.clock()
+	local camera = workspace.CurrentCamera
+	if remaining <= 0 or not camera then
+		return
+	end
+	local strength = FX.ShakeMagnitude * (remaining / FX.ShakeTime)
+	local offset = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * strength
+	camera.CFrame = camera.CFrame * CFrame.new(offset)
+end)
+
+kiteEvents.OnClientEvent:Connect(function(kind: string, a: number, b: number, position: Vector3?)
+	if kind == "Cut" then
+		local winnerId, loserId = a, b
+		if winnerId == player.UserId then
+			showBanner("Bo kata!", Color3.fromRGB(255, 210, 30))
+			shakeUntil = os.clock() + FX.ShakeTime
+			playCutSound(nil)
+		elseif loserId == player.UserId then
+			showBanner("Kata gaya!", Color3.fromRGB(255, 90, 80))
+			shakeUntil = os.clock() + FX.ShakeTime * 0.5
+			playCutSound(nil)
+			showFeed("Your kite is loose! Chase it, or relaunch in " .. Config.Respawn.AfterCut .. "s")
+		else
+			playCutSound(position)
+			showFeed(nameOf(winnerId) .. " cut " .. nameOf(loserId) .. "'s kite! Bo kata!")
+		end
+	elseif kind == "PechStart" then
+		if a == player.UserId or b == player.UserId then
+			showFeed("PECH! Pull in short bursts, let out to get your grip back")
+		end
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="67">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -1295,11 +2477,13 @@ local function statusText(): string
 		local length = player:GetAttribute("KiteLineLength")
 		local lengthText = if typeof(length) == "number" then tostring(length) else "—"
 		if touchOnly then
-			return "Line " .. lengthText .. " · hold PULL to climb, let go to let out"
+			return "Line " .. lengthText .. " · hold PULL to climb, drag on it to steer"
 		end
-		return "Line " .. lengthText .. " · hold Mouse/F to climb, release to let out · E to land"
+		return "Line " .. lengthText .. " · hold Mouse/F to climb · Z/C or drag to steer · E to land"
 	elseif state == "NotInZone" then
 		return "Stand on the yellow launch pad to launch"
+	elseif state == "Cut" then
+		return "Your kite was cut! Spare kite ready in a moment"
 	elseif state == "Crashed" then
 		return "Your kite crashed! Launch again from the pad"
 	end
@@ -1358,14 +2542,15 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="41">
+        <Item class="LocalScript" referent="68">
           <Properties>
             <string name="Name">KiteInput</string>
             <string name="Source"><![CDATA[--!strict
--- Bo Kata! input (E1-2, E1-4). Sends intent only: "Launch", "Land", and "Pull" true/false.
--- The server decides what that intent does to the kite.
--- Phone: PULL and LAUNCH buttons in StarterGui.HUD (multi-touch safe).
--- PC: hold left mouse or F to pull, E to launch/land. Gamepad: hold R2 to pull, X to launch/land.
+-- Bo Kata! input (E1-2, E1-4, steering). Sends intent only: "Launch", "Land",
+-- "Pull" true/false and "Steer" -1..1. The server decides what that does to the kite.
+-- Phone: hold PULL, drag sideways on it to steer; tap LAUNCH.
+-- PC: hold left mouse (drag sideways to steer) or F to pull, Z/C to steer, E to launch/land.
+-- Gamepad: hold R2 to pull, L1/R1 to steer, X to launch/land.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1383,15 +2568,21 @@ local pressScale = pullButton:WaitForChild("PressScale") :: UIScale
 local pullColor = pullButton.BackgroundColor3
 local pullHeldColor = pullColor:Lerp(Color3.new(0, 0, 0), 0.35)
 
--- Every input currently holding "pull" (a key, the mouse, a finger on the button).
--- Pulling is on while at least one is held, so mixing inputs never gets stuck.
-local pullSources: { [any]: boolean } = {}
-local sentPulling = false
+local MOUSE = "mouse"
 
 local function kiteState(): string
 	local s = player:GetAttribute("KiteState")
 	return if typeof(s) == "string" then s else "Idle"
 end
+
+--------------------------------------------------------------------------------
+-- Pull
+--------------------------------------------------------------------------------
+
+-- Every input currently holding "pull" (a key, the mouse, a finger on the button).
+-- Pulling is on while at least one is held, so mixing inputs never gets stuck.
+local pullSources: { [any]: boolean } = {}
+local sentPulling = false
 
 local function refreshPull()
 	local pulling = next(pullSources) ~= nil
@@ -1403,7 +2594,7 @@ local function refreshPull()
 	end
 end
 
-local function setSource(source: any, held: boolean)
+local function setPullSource(source: any, held: boolean)
 	if held then
 		pullSources[source] = true
 	else
@@ -1412,9 +2603,63 @@ local function setSource(source: any, held: boolean)
 	refreshPull()
 end
 
-local function clearSources()
+--------------------------------------------------------------------------------
+-- Steer
+--------------------------------------------------------------------------------
+
+local steerKeysHeld: { [Enum.KeyCode]: number } = {}
+local dragSource: any = nil -- the touch InputObject or MOUSE doing a drag-steer
+local dragStartX = 0
+local dragSteer = 0
+local sentSteer = 0
+
+local function refreshSteer()
+	local keySteer = 0
+	for _, direction in steerKeysHeld do
+		keySteer += direction
+	end
+	local steer = math.clamp(keySteer + dragSteer, -1, 1)
+	local changedEnough = math.abs(steer - sentSteer) >= UI.SteerSendStep
+	local toRest = steer == 0 and sentSteer ~= 0
+	local toFull = math.abs(steer) == 1 and steer ~= sentSteer
+	if changedEnough or toRest or toFull then
+		sentSteer = steer
+		kiteInput:FireServer("Steer", steer)
+	end
+end
+
+local function beginDrag(source: any, x: number)
+	if dragSource == nil then
+		dragSource = source
+		dragStartX = x
+		dragSteer = 0
+	end
+end
+
+local function endDrag(source: any)
+	if dragSource == source then
+		dragSource = nil
+		dragSteer = 0
+		refreshSteer()
+	end
+end
+
+local function updateDrag(x: number)
+	dragSteer = math.clamp((x - dragStartX) / UI.DragSteerPixels, -1, 1)
+	refreshSteer()
+end
+
+--------------------------------------------------------------------------------
+-- Shared
+--------------------------------------------------------------------------------
+
+local function clearAll()
 	table.clear(pullSources)
+	table.clear(steerKeysHeld)
+	dragSource = nil
+	dragSteer = 0
 	refreshPull()
+	refreshSteer()
 end
 
 local function toggleLaunch()
@@ -1427,13 +2672,15 @@ local function toggleLaunch()
 end
 
 -- On-screen pull button: each touch is its own source, so two thumbs work.
+-- The mouse always uses the MOUSE source, so releasing it anywhere ends the pull.
 pullButton.InputBegan:Connect(function(input: InputObject)
-	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-		setSource(input, true)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		setPullSource(input, true)
+		beginDrag(input, input.Position.X)
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+		setPullSource(MOUSE, true)
+		beginDrag(MOUSE, input.Position.X)
 	end
-end)
-pullButton.InputEnded:Connect(function(input: InputObject)
-	setSource(input, false)
 end)
 
 launchButton.Activated:Connect(toggleLaunch)
@@ -1443,33 +2690,52 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 		return
 	end
 	if input.UserInputType == UI.PullMouseButton then
-		setSource("mouse", true)
+		setPullSource(MOUSE, true)
+		beginDrag(MOUSE, input.Position.X)
 	elseif table.find(UI.PullKeys, input.KeyCode) then
-		setSource(input.KeyCode, true)
+		setPullSource(input.KeyCode, true)
+	elseif table.find(UI.SteerLeftKeys, input.KeyCode) then
+		steerKeysHeld[input.KeyCode] = -1
+		refreshSteer()
+	elseif table.find(UI.SteerRightKeys, input.KeyCode) then
+		steerKeysHeld[input.KeyCode] = 1
+		refreshSteer()
 	elseif table.find(UI.LaunchKeys, input.KeyCode) then
 		toggleLaunch()
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input: InputObject)
+	if dragSource == MOUSE and input.UserInputType == Enum.UserInputType.MouseMovement then
+		updateDrag(input.Position.X)
+	elseif dragSource ~= nil and input == dragSource then
+		updateDrag(input.Position.X)
 	end
 end)
 
 -- Ends are handled even when the GUI ate the event, so a release is never missed.
 UserInputService.InputEnded:Connect(function(input: InputObject)
 	if input.UserInputType == UI.PullMouseButton then
-		setSource("mouse", false)
+		setPullSource(MOUSE, false)
+		endDrag(MOUSE)
 	elseif table.find(UI.PullKeys, input.KeyCode) then
-		setSource(input.KeyCode, false)
+		setPullSource(input.KeyCode, false)
+	elseif steerKeysHeld[input.KeyCode] then
+		steerKeysHeld[input.KeyCode] = nil
+		refreshSteer()
 	elseif input.UserInputType == Enum.UserInputType.Touch then
-		-- A finger that slid off the button and lifted elsewhere.
-		setSource(input, false)
+		setPullSource(input, false)
+		endDrag(input)
 	end
 end)
 
-UserInputService.WindowFocusReleased:Connect(clearSources)
-UserInputService.TextBoxFocused:Connect(clearSources)
+UserInputService.WindowFocusReleased:Connect(clearAll)
+UserInputService.TextBoxFocused:Connect(clearAll)
 
--- A kite that is not flying cannot be pulled.
+-- A kite that is not flying cannot be pulled or steered.
 player:GetAttributeChangedSignal("KiteState"):Connect(function()
 	if kiteState() ~= "Flying" then
-		clearSources()
+		clearAll()
 	end
 end)
 ]]></string>
@@ -1478,17 +2744,17 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="42">
+  <Item class="Workspace" referent="69">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Folder" referent="43">
+    <Item class="Folder" referent="70">
       <Properties>
         <string name="Name">Map</string>
       </Properties>
-      <Item class="Part" referent="44">
+      <Item class="Part" referent="71">
         <Properties>
           <string name="Name">Ground</string>
           <bool name="Anchored">true</bool>
@@ -1508,7 +2774,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="45">
+      <Item class="Part" referent="72">
         <Properties>
           <string name="Name">LaunchBuilding</string>
           <bool name="Anchored">true</bool>
@@ -1528,7 +2794,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="46">
+      <Item class="Part" referent="73">
         <Properties>
           <string name="Name">LaunchZone</string>
           <bool name="Anchored">true</bool>
@@ -1551,7 +2817,7 @@ end)
           <float name="Transparency">0.6</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="47">
+      <Item class="Part" referent="74">
         <Properties>
           <string name="Name">NeighbourA</string>
           <bool name="Anchored">true</bool>
@@ -1569,7 +2835,7 @@ end)
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="48">
+      <Item class="Part" referent="75">
         <Properties>
           <string name="Name">NeighbourB</string>
           <bool name="Anchored">true</bool>
@@ -1587,7 +2853,7 @@ end)
           </Vector3>
         </Properties>
       </Item>
-      <Item class="SpawnLocation" referent="49">
+      <Item class="SpawnLocation" referent="76">
         <Properties>
           <string name="Name">RoofSpawn</string>
           <bool name="Anchored">true</bool>
@@ -1608,7 +2874,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="50">
+      <Item class="Part" referent="77">
         <Properties>
           <string name="Name">Rooftop</string>
           <bool name="Anchored">true</bool>

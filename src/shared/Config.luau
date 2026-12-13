@@ -118,10 +118,68 @@ Config.Launch = {
 	NotInZoneMessageTime = 2,
 }
 
+-- Steering (sideways across the wind). Input is -1..1 from the client; the server applies it.
+Config.Steer = {
+	MaxAccel = 140, -- studs/s² sideways at full steer
+	Deadzone = 0.05,
+	BankDeg = 25, -- how far the kite rolls into a turn (looks only)
+}
+
+-- Strings (dor). Made-up names only, never real glass or metal string.
+-- Sharpness multiplies the damage you deal in a pech; Health is how much your string can take.
+Config.Strings = {
+	Default = "PlainDor",
+	List = {
+		PlainDor = { DisplayName = "Plain Dor", Sharpness = 1.0, Health = 100, Color = Color3.fromRGB(245, 245, 235) },
+		MangoDor = { DisplayName = "Mango Dor", Sharpness = 1.15, Health = 110, Color = Color3.fromRGB(255, 190, 40) },
+		ThunderDor = { DisplayName = "Thunder Dor", Sharpness = 1.3, Health = 125, Color = Color3.fromRGB(120, 170, 255) },
+	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3 } },
+}
+
+-- Pech (string fight), E2-1 and E2-2.
+-- Pulling (khech) deals PullDamage per second scaled by your grip; grip drains while you pull
+-- and recovers while you let out (dheel), which still deals LetOutDamage. Short, well-timed
+-- pulls beat holding the button. Damage is multiplied by your string's Sharpness.
+Config.Pech = {
+	CheckInterval = 0.1, -- seconds between string-crossing checks
+	CrossDistance = 1.2, -- strings closer than this (studs) are crossed
+	MinDistanceFromHand = 8, -- ignore crossings this close to either player's hand
+	PullDamage = 40,
+	LetOutDamage = 10,
+	GripDrainPerSecond = 0.6,
+	GripRecoverPerSecond = 0.45,
+	MaxDuration = 12, -- then the string with less health left is cut; a tie ends with no cut
+	PairCooldown = 3, -- seconds before the same two players can start another pech
+	AttributeInterval = 0.1, -- how often fight bars are written to attributes
+}
+
+-- Cut kites, E2-3 (drift) and the start of E3-1 (slow fall with a marker everyone sees).
+Config.Loose = {
+	FallSpeed = 6, -- studs/s downward
+	WindDriftFraction = 0.35, -- fraction of the wind it drifts with
+	Responsiveness = 2, -- how quickly it settles into that drift (1/s)
+	TumbleSpeed = 1.5, -- rad/s spin when cut
+	Lifetime = 45, -- seconds before an unclaimed loose kite is removed
+	MarkerMaxDistance = 1500,
+}
+
+Config.Respawn = {
+	-- Seconds after your kite is cut before you can launch a spare (E2-4: within 5 s).
+	AfterCut = 3,
+}
+
+Config.Effects = {
+	CutSoundId = "rbxasset://sounds/swordslash.wav", -- swap for a Creator Store sound when you have one
+	CutSoundVolume = 1,
+	BannerTime = 2.5,
+	ShakeTime = 0.6,
+	ShakeMagnitude = 0.6,
+}
+
 Config.Network = {
 	-- Token bucket for client input: refill rate per second and burst size.
-	InputRatePerSecond = 15,
-	InputBurst = 10,
+	InputRatePerSecond = 30,
+	InputBurst = 20,
 }
 
 Config.UI = {
@@ -130,6 +188,12 @@ Config.UI = {
 	PullKeys = { Enum.KeyCode.F, Enum.KeyCode.ButtonR2 },
 	PullMouseButton = Enum.UserInputType.MouseButton1,
 	LaunchKeys = { Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+	SteerLeftKeys = { Enum.KeyCode.Z, Enum.KeyCode.ButtonL1 },
+	SteerRightKeys = { Enum.KeyCode.C, Enum.KeyCode.ButtonR1 },
+	-- Dragging this many pixels sideways (on the PULL button, or with the mouse held) is full steer.
+	DragSteerPixels = 70,
+	-- Only send a new steer value when it changes by at least this much.
+	SteerSendStep = 0.1,
 }
 
 Config.Debug = {

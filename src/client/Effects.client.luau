@@ -1,0 +1,151 @@
+--!strict
+-- Bo Kata! fight effects (E2-1 tension bars, E2-3 "Bo kata!" moment). Display only.
+-- Listens to Remotes.KiteEvents from the server and reads fight attributes.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local kiteEvents = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("KiteEvents") :: RemoteEvent
+local FX = Config.Effects
+
+local player = Players.LocalPlayer
+local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD")
+local pechPanel = hud:WaitForChild("Pech") :: Frame
+local youFill = pechPanel:WaitForChild("You"):WaitForChild("Fill") :: Frame
+local rivalFill = pechPanel:WaitForChild("Rival"):WaitForChild("Fill") :: Frame
+local gripFill = pechPanel:WaitForChild("Grip"):WaitForChild("Fill") :: Frame
+local rivalLabel = pechPanel:WaitForChild("RivalLabel") :: TextLabel
+local banner = hud:WaitForChild("Banner") :: TextLabel
+local bannerScale = banner:WaitForChild("PopScale") :: UIScale
+local feed = hud:WaitForChild("Feed") :: TextLabel
+
+local function nameOf(userId: number): string
+	local p = Players:GetPlayerByUserId(userId)
+	return if p then p.DisplayName else "Someone"
+end
+
+local function fraction(p: Player?, attribute: string): number
+	local value = if p then p:GetAttribute(attribute) else nil
+	return if typeof(value) == "number" then math.clamp(value, 0, 1) else 0
+end
+
+--------------------------------------------------------------------------------
+-- Tension bars (E2-1): you, your rival, and your grip.
+--------------------------------------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+	local opponentId = player:GetAttribute("PechWith")
+	local inFight = typeof(opponentId) == "number" and opponentId ~= 0
+	pechPanel.Visible = inFight
+	if not inFight then
+		return
+	end
+	local rival = Players:GetPlayerByUserId(opponentId :: number)
+	rivalLabel.Text = if rival then string.upper(string.sub(rival.DisplayName, 1, 8)) else "RIVAL"
+	youFill.Size = UDim2.fromScale(fraction(player, "StringHealth"), 1)
+	rivalFill.Size = UDim2.fromScale(fraction(rival, "StringHealth"), 1)
+	gripFill.Size = UDim2.fromScale(fraction(player, "Grip"), 1)
+end)
+
+--------------------------------------------------------------------------------
+-- "Bo kata!" moment (E2-3): banner, sound, camera shake.
+--------------------------------------------------------------------------------
+
+local shakeUntil = 0
+local bannerToken = 0
+local feedToken = 0
+
+local function showBanner(text: string, color: Color3)
+	bannerToken += 1
+	local token = bannerToken
+	banner.Text = text
+	banner.TextColor3 = color
+	banner.Visible = true
+	bannerScale.Scale = 0.3
+	TweenService:Create(bannerScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(FX.BannerTime, function()
+		if bannerToken == token then
+			banner.Visible = false
+		end
+	end)
+end
+
+local function showFeed(text: string)
+	feedToken += 1
+	local token = feedToken
+	feed.Text = text
+	feed.Visible = true
+	task.delay(FX.BannerTime + 1, function()
+		if feedToken == token then
+			feed.Visible = false
+		end
+	end)
+end
+
+local function playCutSound(position: Vector3?)
+	if FX.CutSoundId == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = FX.CutSoundId
+	sound.Volume = FX.CutSoundVolume
+	if position then
+		-- Heard in the world, louder when close.
+		local holder = Instance.new("Attachment")
+		holder.WorldPosition = position
+		holder.Parent = workspace.Terrain
+		sound.RollOffMaxDistance = 800
+		sound.Parent = holder
+		sound.Ended:Once(function()
+			holder:Destroy()
+		end)
+		sound:Play()
+		task.delay(10, function()
+			holder:Destroy()
+		end)
+	else
+		sound.Parent = SoundService
+		SoundService:PlayLocalSound(sound)
+		task.delay(10, function()
+			sound:Destroy()
+		end)
+	end
+end
+
+RunService:BindToRenderStep("BoKataShake", Enum.RenderPriority.Camera.Value + 1, function()
+	local remaining = shakeUntil - os.clock()
+	local camera = workspace.CurrentCamera
+	if remaining <= 0 or not camera then
+		return
+	end
+	local strength = FX.ShakeMagnitude * (remaining / FX.ShakeTime)
+	local offset = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * strength
+	camera.CFrame = camera.CFrame * CFrame.new(offset)
+end)
+
+kiteEvents.OnClientEvent:Connect(function(kind: string, a: number, b: number, position: Vector3?)
+	if kind == "Cut" then
+		local winnerId, loserId = a, b
+		if winnerId == player.UserId then
+			showBanner("Bo kata!", Color3.fromRGB(255, 210, 30))
+			shakeUntil = os.clock() + FX.ShakeTime
+			playCutSound(nil)
+		elseif loserId == player.UserId then
+			showBanner("Kata gaya!", Color3.fromRGB(255, 90, 80))
+			shakeUntil = os.clock() + FX.ShakeTime * 0.5
+			playCutSound(nil)
+			showFeed("Your kite is loose! Chase it, or relaunch in " .. Config.Respawn.AfterCut .. "s")
+		else
+			playCutSound(position)
+			showFeed(nameOf(winnerId) .. " cut " .. nameOf(loserId) .. "'s kite! Bo kata!")
+		end
+	elseif kind == "PechStart" then
+		if a == player.UserId or b == player.UserId then
+			showFeed("PECH! Pull in short bursts, let out to get your grip back")
+		end
+	end
+end)

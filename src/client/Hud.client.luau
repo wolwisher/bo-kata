@@ -29,11 +29,13 @@ local function statusText(): string
 		local length = player:GetAttribute("KiteLineLength")
 		local lengthText = if typeof(length) == "number" then tostring(length) else "—"
 		if touchOnly then
-			return "Line " .. lengthText .. " · hold PULL to climb, let go to let out"
+			return "Line " .. lengthText .. " · hold PULL to climb, drag on it to steer"
 		end
-		return "Line " .. lengthText .. " · hold Mouse/F to climb, release to let out · E to land"
+		return "Line " .. lengthText .. " · hold Mouse/F to climb · Z/C or drag to steer · E to land"
 	elseif state == "NotInZone" then
 		return "Stand on the yellow launch pad to launch"
+	elseif state == "Cut" then
+		return "Your kite was cut! Spare kite ready in a moment"
 	elseif state == "Crashed" then
 		return "Your kite crashed! Launch again from the pad"
 	end

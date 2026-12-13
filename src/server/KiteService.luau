@@ -1,15 +1,15 @@
 --!strict
--- Server-authoritative kites (E1-1, E1-2, E1-3 lift, E1-4 line control).
+-- Server-authoritative kites: launch (E1-1), string (Beam + RopeConstraint), lift from the
+-- server's wind (E1-3), hold/release line control (E1-2), steering, and cut kites (E2-3).
 --
 -- Physics ownership:
 --   * The kite part is owned by the server (SetNetworkOwner(nil)), so clients cannot move it.
 --   * The line length is a RopeConstraint winch between the kite and an anchored, invisible
 --     "spool" part that the server moves to the player's hand each frame. The spool is anchored,
 --     so the rope never joins the kite to the character's (client-owned) assembly.
---   * Lift and drag come from a VectorForce the server recomputes every Heartbeat from the
---     server's wind and the kite's real velocity.
+--   * Lift, drag and steering come from a VectorForce the server recomputes every Heartbeat.
 --   * The visible string is a Beam from the player's hand to the kite: visual only.
--- The client only sends intent: "Launch", "Land", and "Pull" true/false.
+-- The client only sends intent: "Launch", "Land", "Pull" true/false, "Steer" -1..1.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -22,6 +22,7 @@ local WindService = require(script.Parent:WaitForChild("WindService"))
 local K = Config.Kite
 local L = Config.Line
 local LA = Config.Launch
+local LO = Config.Loose
 
 local KiteService = {}
 
@@ -30,24 +31,40 @@ type KiteState = {
 	spool: Part,
 	grip: Attachment,
 	rope: RopeConstraint,
+	beam: Beam,
 	force: VectorForce,
 	align: AlignOrientation,
 	pulling: boolean,
+	steer: number,
 	launchedAt: number,
 	crashed: boolean,
 	lastLength: number,
 	connections: { RBXScriptConnection },
 }
 
+type LooseKite = {
+	kite: BasePart,
+	force: VectorForce,
+	expiresAt: number,
+	landed: boolean,
+}
+
 type InputBucket = { tokens: number, last: number }
 
+export type Line = { player: Player, hand: Vector3, kite: Vector3 }
+
 local kites: { [Player]: KiteState } = {}
+local looseKites: { LooseKite } = {}
 local buckets: { [Player]: InputBucket } = {}
 local cooldownUntil: { [Player]: number } = {}
 
 local kitesFolder = Instance.new("Folder")
 kitesFolder.Name = "Kites"
 kitesFolder.Parent = workspace
+
+local looseFolder = Instance.new("Folder")
+looseFolder.Name = "LooseKites"
+looseFolder.Parent = workspace
 
 local rng = Random.new()
 
@@ -110,6 +127,15 @@ local function setPlayerState(player: Player, state: string)
 	player:SetAttribute("KiteState", state)
 end
 
+-- Reset a temporary state back to Idle after a delay, unless something else happened since.
+local function resetStateLater(player: Player, state: string, delay: number)
+	task.delay(delay, function()
+		if player.Parent and not kites[player] and player:GetAttribute("KiteState") == state then
+			setPlayerState(player, "Idle")
+		end
+	end)
+end
+
 local function allowInput(player: Player): boolean
 	local now = os.clock()
 	local bucket = buckets[player]
@@ -124,6 +150,12 @@ local function allowInput(player: Player): boolean
 	end
 	bucket.tokens -= 1
 	return true
+end
+
+local function stringStatsFor(player: Player)
+	local id = player:GetAttribute("StringId")
+	local list = Config.Strings.List
+	return (if typeof(id) == "string" then list[id] else nil) or list[Config.Strings.Default]
 end
 
 --------------------------------------------------------------------------------
@@ -163,26 +195,36 @@ local function buildKite(player: Player, spawnCFrame: CFrame): (BasePart, Attach
 	return kite, bridle :: Attachment
 end
 
-local function removeKite(player: Player, reason: string?)
+-- Stop tracking a player's kite and clean up its parts. Pass keepKite to leave the kite
+-- part in the world (a cut kite becomes loose).
+local function detach(player: Player, keepKite: boolean): KiteState?
 	local state = kites[player]
 	if not state then
-		return
+		return nil
 	end
 	kites[player] = nil
 	for _, connection in state.connections do
 		connection:Disconnect()
 	end
-	state.kite:Destroy()
 	state.spool:Destroy()
+	if not keepKite then
+		state.kite:Destroy()
+	end
+	if player.Parent then
+		player:SetAttribute("KiteLineLength", nil)
+	end
+	return state
+end
+
+local function removeKite(player: Player, reason: string?)
+	if not detach(player, false) then
+		return
+	end
+	local state = reason or "Idle"
 	cooldownUntil[player] = os.clock() + LA.Cooldown
 	if player.Parent then
-		setPlayerState(player, reason or "Idle")
-		player:SetAttribute("KiteLineLength", nil)
-		task.delay(LA.Cooldown, function()
-			if player.Parent and not kites[player] and player:GetAttribute("KiteState") == reason then
-				setPlayerState(player, "Idle")
-			end
-		end)
+		setPlayerState(player, state)
+		resetStateLater(player, state, LA.Cooldown)
 	end
 end
 
@@ -203,6 +245,36 @@ local function crashKite(player: Player)
 	end)
 end
 
+local function addMarker(kite: BasePart)
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "LooseMarker"
+	marker.AlwaysOnTop = true
+	marker.Size = UDim2.fromOffset(44, 44)
+	marker.StudsOffset = Vector3.new(0, 3, 0)
+	marker.MaxDistance = LO.MarkerMaxDistance
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = "▼"
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBlack
+	label.TextColor3 = Color3.fromRGB(255, 230, 80)
+	label.TextStrokeTransparency = 0.2
+	label.Parent = marker
+	marker.Parent = kite
+
+	local glow = Instance.new("PointLight")
+	glow.Name = "LooseGlow"
+	glow.Color = kite.Color
+	glow.Brightness = 2
+	glow.Range = 12
+	glow.Parent = kite
+end
+
+--------------------------------------------------------------------------------
+-- Launch
+--------------------------------------------------------------------------------
+
 local function launch(player: Player)
 	if kites[player] then
 		return
@@ -216,11 +288,7 @@ local function launch(player: Player)
 	end
 	if not isInLaunchZone(root.Position) then
 		setPlayerState(player, "NotInZone")
-		task.delay(LA.NotInZoneMessageTime, function()
-			if player.Parent and player:GetAttribute("KiteState") == "NotInZone" then
-				setPlayerState(player, "Idle")
-			end
-		end)
+		resetStateLater(player, "NotInZone", LA.NotInZoneMessageTime)
 		return
 	end
 
@@ -249,9 +317,10 @@ local function launch(player: Player)
 	rope.Attachment0 = spoolAttachment
 	rope.Attachment1 = bridle
 	rope.Visible = false
+	-- Start taut so the kite climbs on the line straight away (E1-1).
 	rope.Length = math.max(L.MinLength, (spawnPos - gripPos).Magnitude)
 	rope.WinchEnabled = true
-	rope.WinchTarget = L.MaxLength
+	rope.WinchTarget = rope.Length
 	rope.WinchSpeed = L.LetOutSpeed
 	rope.WinchForce = L.WinchForce
 	rope.WinchResponsiveness = L.WinchResponsiveness
@@ -280,7 +349,7 @@ local function launch(player: Player)
 	beam.Attachment1 = bridle
 	beam.Width0 = L.Width
 	beam.Width1 = L.Width
-	beam.Color = ColorSequence.new(L.Color)
+	beam.Color = ColorSequence.new(stringStatsFor(player).Color)
 	beam.FaceCamera = true
 	beam.Segments = L.Segments
 	beam.LightInfluence = 1
@@ -296,9 +365,11 @@ local function launch(player: Player)
 		spool = spool,
 		grip = grip,
 		rope = rope,
+		beam = beam,
 		force = force,
 		align = align,
 		pulling = false,
+		steer = 0,
 		launchedAt = os.clock(),
 		crashed = false,
 		lastLength = -1,
@@ -364,7 +435,7 @@ local function stepKite(player: Player, state: KiteState)
 	local distance = offset.Magnitude
 	local elevation = if distance > 1e-3 then math.deg(math.asin(math.clamp(offset.Y / distance, -1, 1))) else 0
 
-	-- E1-4: hold to pull (reel in), release to let out.
+	-- E1-2: hold to pull (reel in), release to let out.
 	local rope = state.rope
 	if state.pulling then
 		rope.WinchTarget = L.MinLength
@@ -409,9 +480,16 @@ local function stepKite(player: Player, state: KiteState)
 		end
 	end
 
+	-- Steering: sideways across the wind (right of the wind direction is positive).
+	if math.abs(state.steer) > Config.Steer.Deadzone then
+		local right = Vector3.new(-faceDir.Z, 0, faceDir.X)
+		accel += right * (state.steer * Config.Steer.MaxAccel)
+	end
+
 	state.force.Force = accel * kite.AssemblyMass
-	-- Face upwind, pitched back by the angle of attack, rolled into a diamond.
-	state.align.CFrame = CFrame.lookAt(pos, pos - faceDir) * AOA * ROLL
+	-- Face upwind, pitched back by the angle of attack, banked when steering, rolled into a diamond.
+	local bank = CFrame.Angles(0, 0, -state.steer * math.rad(Config.Steer.BankDeg))
+	state.align.CFrame = CFrame.lookAt(pos, pos - faceDir) * AOA * bank * ROLL
 
 	local length = math.floor(rope.Length + 0.5)
 	if length ~= state.lastLength then
@@ -420,10 +498,103 @@ local function stepKite(player: Player, state: KiteState)
 	end
 end
 
+local function stepLoose(loose: LooseKite, now: number): boolean
+	local kite = loose.kite
+	if now >= loose.expiresAt or not kite:IsDescendantOf(workspace) then
+		kite:Destroy()
+		return false
+	end
+	if loose.landed then
+		return true
+	end
+	if kite.Position.Y < K.CrashHeight then
+		-- On the ground: stop it so it waits to be looted.
+		loose.landed = true
+		loose.force.Enabled = false
+		kite.AssemblyLinearVelocity = Vector3.zero
+		kite.AssemblyAngularVelocity = Vector3.zero
+		kite.Anchored = true
+		return true
+	end
+	-- Slow fall that drifts with the wind: steer the velocity toward a target, cancel gravity.
+	local target = WindService.GetWindAt(kite.Position) * LO.WindDriftFraction - UP * LO.FallSpeed
+	local correction = (target - kite.AssemblyLinearVelocity) * LO.Responsiveness
+	loose.force.Force = (UP * workspace.Gravity + correction) * kite.AssemblyMass
+	return true
+end
+
 local function onHeartbeat()
 	for player, state in kites do
 		stepKite(player, state)
 	end
+	local now = os.clock()
+	local i = 1
+	while i <= #looseKites do
+		if stepLoose(looseKites[i], now) then
+			i += 1
+		else
+			table.remove(looseKites, i)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Public API (used by PechService)
+--------------------------------------------------------------------------------
+
+-- Every flying, uncrashed kite's string as a segment from hand to kite.
+function KiteService.GetLines(): { Line }
+	local lines: { Line } = {}
+	for player, state in kites do
+		if not state.crashed then
+			table.insert(lines, { player = player, hand = state.grip.WorldPosition, kite = state.kite.Position })
+		end
+	end
+	return lines
+end
+
+function KiteService.IsFlying(player: Player): boolean
+	local state = kites[player]
+	return state ~= nil and not state.crashed
+end
+
+function KiteService.IsPulling(player: Player): boolean
+	local state = kites[player]
+	return state ~= nil and state.pulling
+end
+
+function KiteService.GetStringStats(player: Player)
+	return stringStatsFor(player)
+end
+
+-- E2-3: cut a player's string. The kite drifts loose, glowing, with a marker for everyone.
+-- Returns the loose kite's position, or nil if the player had no kite.
+function KiteService.Cut(player: Player): Vector3?
+	local state = detach(player, true)
+	if not state then
+		return nil
+	end
+	local kite = state.kite
+	state.rope:Destroy()
+	state.beam:Destroy()
+	state.align:Destroy()
+	kite.Name = "LooseKite"
+	kite:SetAttribute("CutFromUserId", player.UserId)
+	kite.Parent = looseFolder
+	local spin = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1))
+	if spin.Magnitude > 1e-3 then
+		kite.AssemblyAngularVelocity = spin.Unit * LO.TumbleSpeed
+	end
+	addMarker(kite)
+	table.insert(looseKites, { kite = kite, force = state.force, expiresAt = os.clock() + LO.Lifetime, landed = false })
+
+	-- E2-4: a spare kite is ready after Config.Respawn.AfterCut seconds.
+	cooldownUntil[player] = os.clock() + Config.Respawn.AfterCut
+	if player.Parent then
+		setPlayerState(player, "Cut")
+		resetStateLater(player, "Cut", Config.Respawn.AfterCut)
+	end
+	return kite.Position
 end
 
 --------------------------------------------------------------------------------
@@ -444,6 +615,14 @@ local function onInput(player: Player, action: unknown, value: unknown)
 		local state = kites[player]
 		if state then
 			state.pulling = value
+		end
+	elseif action == "Steer" then
+		if typeof(value) ~= "number" or value ~= value then -- reject NaN
+			return
+		end
+		local state = kites[player]
+		if state then
+			state.steer = math.clamp(value, -1, 1)
 		end
 	elseif action == "Launch" then
 		launch(player)
