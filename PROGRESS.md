@@ -12,6 +12,9 @@
 - No Roblox Studio MCP connection was available. Files were built as a Rojo project and `BoKata.rbxlx` instead.
 - Kites have `CanCollide = false` (they pass through buildings). Revisit when fighting and string-cutting arrive.
 
+- Fixed (HUD on a 667x375 phone): the wind gauge covered the top of the Capsule button and the status line ran
+  into the Pull button; the kill feed is narrower. tools/check_ui.py now checks always-on HUD overlaps.
+
 ## Decisions
 - PLAN.md says the kite is "tied to the player's hand with a RopeConstraint". It is tied to an anchored spool that
   follows the hand instead: a rope to the hand would put the kite in the character's client-owned assembly and let

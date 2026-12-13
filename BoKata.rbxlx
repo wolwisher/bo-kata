@@ -9023,7 +9023,7 @@ return WindService
             <XS>0</XS>
             <XO>260</XO>
             <YS>0</YS>
-            <YO>56</YO>
+            <YO>46</YO>
           </UDim2>
         </Properties>
         <Item class="UICorner" referent="140">
@@ -9132,7 +9132,7 @@ return WindService
             <YO>-16</YO>
           </UDim2>
           <UDim2 name="Size">
-            <XS>0.5</XS>
+            <XS>0.44</XS>
             <XO>0</XO>
             <YS>0</YS>
             <YO>34</YO>
@@ -9760,7 +9760,7 @@ return WindService
           </UDim2>
           <UDim2 name="Size">
             <XS>0</XS>
-            <XO>360</XO>
+            <XO>300</XO>
             <YS>0</YS>
             <YO>30</YO>
           </UDim2>
