@@ -18,7 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local WindService = require(script.Parent:WaitForChild("WindService"))
-local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local DataService = require(script.Parent:WaitForChild("DataService"))
 
 local K = Config.Kite
 local L = Config.Line
@@ -35,6 +35,8 @@ type KiteState = {
 	beam: Beam,
 	force: VectorForce,
 	align: AlignOrientation,
+	kiteId: string,
+	flightTime: number,
 	pulling: boolean,
 	steer: number,
 	launchedAt: number,
@@ -50,6 +52,8 @@ type LooseKite = {
 	landed: boolean,
 	claimed: boolean,
 	fromUserId: number,
+	owner: Player,
+	kiteId: string,
 }
 
 type InputBucket = { tokens: number, last: number }
@@ -175,18 +179,59 @@ end
 -- Build / remove
 --------------------------------------------------------------------------------
 
-local function buildKite(player: Player, spawnCFrame: CFrame): (BasePart, Attachment)
+-- E5-1: each rarity tier adds its own look.
+local function applyRarity(kite: BasePart, kiteType, tail: Trail?)
+	local tier = Config.Rarities.List[kiteType.Rarity] or Config.Rarities.List.Common
+	if tail then
+		tail.Lifetime = tier.TailLifetime
+		if tier.Rainbow then
+			tail.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)),
+				ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 200, 40)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 220, 90)),
+				ColorSequenceKeypoint.new(0.75, Color3.fromRGB(60, 140, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 70, 255)),
+			})
+			tail.LightEmission = 1
+		end
+	end
+	if tier.Glow then
+		local light = Instance.new("PointLight")
+		light.Name = "RarityGlow"
+		light.Color = kiteType.Color
+		light.Brightness = 1.5
+		light.Range = 10
+		light.Parent = kite
+	end
+	if tier.Sparkles then
+		local sparkles = Instance.new("Sparkles")
+		sparkles.SparkleColor = kiteType.Accent
+		sparkles.Parent = kite
+	end
+	if tier.Flame then
+		local flame = Instance.new("Fire")
+		flame.Size = 3
+		flame.Heat = 2
+		flame.Color = kiteType.Accent
+		flame.SecondaryColor = kiteType.Color
+		flame.Parent = kite
+	end
+end
+
+local function buildKite(player: Player, kiteId: string, spawnCFrame: CFrame): (BasePart, Attachment)
 	local models = ReplicatedStorage:WaitForChild("KiteModels")
 	local template = models:FindFirstChild(K.ModelName)
 	assert(template and template:IsA("BasePart"), "Missing kite model ReplicatedStorage.KiteModels." .. K.ModelName)
+	local kiteType = Config.Kites.List[kiteId] or Config.Kites.List[Config.Kites.Starter]
 
 	local kite = template:Clone()
 	kite.Name = player.Name .. "_Kite"
 	kite.CFrame = spawnCFrame
 	kite.Anchored = false
-	kite.Color = K.Colors[rng:NextInteger(1, #K.Colors)]
+	kite.Color = kiteType.Color
 	kite.CustomPhysicalProperties = PhysicalProperties.new(K.Density, K.Friction, K.Elasticity)
 	kite:SetAttribute("OwnerUserId", player.UserId)
+	kite:SetAttribute("KiteTypeId", kiteId)
 
 	local bridle = kite:FindFirstChild("Bridle")
 	if not (bridle and bridle:IsA("Attachment")) then
@@ -201,9 +246,10 @@ local function buildKite(player: Player, spawnCFrame: CFrame): (BasePart, Attach
 	if tail and tailTop and tailTop:IsA("Attachment") and tailBottom and tailBottom:IsA("Attachment") then
 		tail.Attachment0 = tailTop
 		tail.Attachment1 = tailBottom
-		tail.Color = ColorSequence.new(kite.Color)
+		tail.Color = ColorSequence.new(kiteType.Accent)
 		tail.Transparency = NumberSequence.new(0, 1)
 	end
+	applyRarity(kite, kiteType, tail)
 
 	return kite, bridle :: Attachment
 end
@@ -309,7 +355,8 @@ local function launch(player: Player)
 	local gripPos = grip.WorldPosition
 	local windDir = WindService.GetDirection()
 	local spawnPos = gripPos + Vector3.yAxis * LA.SpawnHeight + windDir * LA.SpawnDownwind
-	local kite, bridle = buildKite(player, CFrame.lookAt(spawnPos, spawnPos - windDir))
+	local kiteId = DataService.GetEquippedKite(player)
+	local kite, bridle = buildKite(player, kiteId, CFrame.lookAt(spawnPos, spawnPos - windDir))
 
 	-- Anchored spool that follows the hand on the server.
 	local spool = Instance.new("Part")
@@ -381,6 +428,8 @@ local function launch(player: Player)
 		beam = beam,
 		force = force,
 		align = align,
+		kiteId = kiteId,
+		flightTime = 0,
 		pulling = false,
 		steer = 0,
 		launchedAt = os.clock(),
@@ -511,10 +560,28 @@ local function stepKite(player: Player, state: KiteState)
 	end
 end
 
+-- E4-1: coins for flight time.
+local function payFlightTime(player: Player, state: KiteState, dt: number)
+	if state.crashed then
+		return
+	end
+	state.flightTime += dt
+	local every = Config.Economy.FlightRewardEverySeconds
+	if state.flightTime >= every then
+		state.flightTime -= every
+		DataService.AddCoins(player, Config.Economy.FlightReward, "Flight")
+		DataService.AddStat(player, "FlightSeconds", every)
+	end
+end
+
 local function stepLoose(loose: LooseKite, now: number): boolean
 	local kite = loose.kite
 	if now >= loose.expiresAt or not kite:IsDescendantOf(workspace) then
 		kite:Destroy()
+		-- Nobody looted it: it goes back to its owner.
+		if Config.Economy.LooseReturnsToOwner and not loose.claimed and loose.owner.Parent then
+			DataService.AddKite(loose.owner, loose.kiteId)
+		end
 		return false
 	end
 	if loose.landed then
@@ -537,9 +604,12 @@ local function stepLoose(loose: LooseKite, now: number): boolean
 	return true
 end
 
-local function onHeartbeat()
+local function onHeartbeat(dt: number)
 	for player, state in kites do
 		stepKite(player, state)
+		if kites[player] == state then
+			payFlightTime(player, state, dt)
+		end
 	end
 	local now = os.clock()
 	local i = 1
@@ -599,13 +669,9 @@ local function claim(loose: LooseKite, player: Player)
 	if index then
 		table.remove(looseKites, index)
 	end
-	InventoryService.AddKite(player, {
-		model = K.ModelName,
-		color = loose.kite.Color,
-		source = "Looted",
-		fromUserId = loose.fromUserId,
-		at = os.time(),
-	})
+	DataService.AddKite(player, loose.kiteId)
+	DataService.AddCoins(player, Config.Economy.LootReward, "Loot")
+	DataService.AddStat(player, "Loots", 1)
 	local position = loose.kite.Position
 	loose.kite:Destroy()
 	if kiteEvents then
@@ -655,7 +721,11 @@ function KiteService.Cut(player: Player): Vector3?
 		landed = false,
 		claimed = false,
 		fromUserId = player.UserId,
+		owner = player,
+		kiteId = state.kiteId,
 	}
+	-- The owner loses this kite now; it is the loose one (the starter kite is unlimited).
+	DataService.RemoveKite(player, state.kiteId)
 	table.insert(looseKites, loose)
 	addLootPrompt(loose)
 
@@ -720,7 +790,6 @@ function KiteService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		removeKite(player, "Idle")
-		InventoryService.Remove(player)
 		buckets[player] = nil
 		cooldownUntil[player] = nil
 	end)

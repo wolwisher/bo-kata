@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Generates StarterGui layouts for the Shop and Kite Book (src/gui/*.model.json).
+Item rows/cards are cloned from the hidden Template by src/client/Menus.client.luau.
+Buttons are at least 44 px (E11-2)."""
+import json, os
+
+def U2(xs, xo, ys, yo): return {"UDim2": [[xs, xo], [ys, yo]]}
+def V2(x, y): return {"Vector2": [x, y]}
+def UD(s, o): return {"UDim": [s, o]}
+def corner(r=12): return {"name": "Corner", "className": "UICorner", "properties": {"CornerRadius": UD(0, r)}}
+def node(name, cls, props, children=None):
+    n = {"name": name, "className": cls, "properties": props}
+    if children: n["children"] = children
+    return n
+def label(name, pos, size, text, font="GothamBold", align="Left", color=(1, 1, 1), extra=None):
+    p = {"Position": pos, "Size": size, "BackgroundTransparency": 1, "Font": font, "Text": text,
+         "TextScaled": True, "TextXAlignment": align, "TextColor3": list(color)}
+    if extra: p.update(extra)
+    return node(name, "TextLabel", p)
+def button(name, pos, size, text, color, anchor=(0, 0)):
+    return node(name, "TextButton", {"AnchorPoint": V2(*anchor), "Position": pos, "Size": size,
+        "BackgroundColor3": list(color), "Font": "GothamBold", "Text": text, "TextScaled": True,
+        "TextColor3": [0.1, 0.1, 0.1]}, [corner(10),
+        node("Padding", "UIPadding", {"PaddingTop": UD(0.18, 0), "PaddingBottom": UD(0.18, 0),
+                                       "PaddingLeft": UD(0, 6), "PaddingRight": UD(0, 6)})])
+
+def panel(title, body_children):
+    return node("Panel", "Frame", {"AnchorPoint": V2(0.5, 0.5), "Position": U2(0.5, 0, 0.5, 0),
+        "Size": U2(0.9, 0, 0.82, 0), "BackgroundColor3": [0.1, 0.12, 0.18], "BackgroundTransparency": 0.05},
+        [corner(16),
+         node("SizeLimit", "UISizeConstraint", {"MaxSize": V2(720, 560)}),
+         label("Title", U2(0, 16, 0, 10), U2(1, -96, 0, 40), title, "GothamBlack"),
+         button("Close", U2(1, -10, 0, 8), U2(0, 48, 0, 48), "X", (0.95, 0.35, 0.3), anchor=(1, 0)),
+         label("Message", U2(0, 16, 0, 54), U2(1, -32, 0, 24), "", "GothamMedium", color=(1, 0.85, 0.4)),
+         *body_children])
+
+def scroller(name, layout):
+    return node(name, "ScrollingFrame", {"Position": U2(0, 12, 0, 84), "Size": U2(1, -24, 1, -96),
+        "BackgroundTransparency": 1, "BorderSizePixel": 0, "ScrollBarThickness": 8,
+        "AutomaticCanvasSize": "Y", "CanvasSize": U2(0, 0, 0, 0)}, [layout])
+
+# Shop: a list of rows.
+row = node("Template", "Frame", {"Visible": False, "Size": U2(1, -12, 0, 64),
+    "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(10),
+    node("Swatch", "Frame", {"Position": U2(0, 8, 0.5, -22), "Size": U2(0, 44, 0, 44),
+         "BackgroundColor3": [1, 1, 1], "Rotation": 45}, [corner(6)]),
+    label("ItemName", U2(0, 66, 0, 6), U2(0.5, -66, 0, 28), "Item"),
+    label("Detail", U2(0, 66, 0, 34), U2(0.55, -66, 0, 22), "Detail", "GothamMedium", color=(0.8, 0.85, 0.95)),
+    button("Action", U2(1, -8, 0.5, 0), U2(0, 132, 0, 48), "BUY", (1, 0.77, 0), anchor=(1, 0.5))])
+shop = node("Shop", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [panel("Shop", [scroller("List", node("Layout", "UIListLayout", {"Padding": UD(0, 8), "SortOrder": "LayoutOrder"})), row])])
+shop.pop("name")
+
+# Kite Book: a grid of cards.
+card = node("Template", "TextButton", {"Visible": False, "Text": "", "AutoButtonColor": True,
+    "BackgroundColor3": [0.16, 0.18, 0.26]}, [corner(12),
+    node("Swatch", "Frame", {"AnchorPoint": V2(0.5, 0), "Position": U2(0.5, 0, 0, 16), "Size": U2(0, 52, 0, 52),
+         "BackgroundColor3": [1, 1, 1], "Rotation": 45}, [corner(6)]),
+    label("ItemName", U2(0, 6, 0, 82), U2(1, -12, 0, 20), "???", align="Center"),
+    label("Count", U2(0, 6, 0, 104), U2(1, -12, 0, 16), "", "GothamMedium", "Center", (0.8, 0.85, 0.95)),
+    node("RarityBar", "Frame", {"Position": U2(0, 0, 1, -6), "Size": U2(1, 0, 0, 6), "BorderSizePixel": 0,
+         "BackgroundColor3": [0.8, 0.8, 0.8]})])
+book = node("KiteBook", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False, "ZIndexBehavior": "Sibling", "DisplayOrder": 5},
+    [panel("Kite Book", [scroller("Grid", node("Layout", "UIGridLayout", {"CellSize": U2(0, 118, 0, 132),
+        "CellPadding": U2(0, 10, 0, 10), "SortOrder": "LayoutOrder", "HorizontalAlignment": "Center"})), card])])
+book.pop("name")
+
+out = os.path.join(os.path.dirname(__file__), "..", "src", "gui")
+for name, tree in (("Shop", shop), ("KiteBook", book)):
+    with open(os.path.join(out, name + ".model.json"), "w") as f:
+        json.dump(tree, f, indent=1)
+print("wrote Shop.model.json and KiteBook.model.json")

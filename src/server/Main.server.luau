@@ -1,12 +1,17 @@
 --!strict
 -- Bo Kata! server entry point. Starts the services in order.
 
-local WindService = require(script.Parent:WaitForChild("WindService"))
-local KiteService = require(script.Parent:WaitForChild("KiteService"))
-local PechService = require(script.Parent:WaitForChild("PechService"))
-local RooftopService = require(script.Parent:WaitForChild("RooftopService"))
+local Server = script.Parent
+local DataService = require(Server:WaitForChild("DataService"))
+local RooftopService = require(Server:WaitForChild("RooftopService"))
+local WindService = require(Server:WaitForChild("WindService"))
+local KiteService = require(Server:WaitForChild("KiteService"))
+local PechService = require(Server:WaitForChild("PechService"))
+local ShopService = require(Server:WaitForChild("ShopService"))
 
+DataService.Start()
 RooftopService.Start()
 WindService.Start()
 KiteService.Start()
 PechService.Start()
+ShopService.Start()

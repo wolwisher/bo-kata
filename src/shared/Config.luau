@@ -42,14 +42,6 @@ Config.Kite = {
 	Density = 0.08,
 	Friction = 0.3,
 	Elasticity = 0.2,
-	Colors = {
-		Color3.fromRGB(235, 64, 52),
-		Color3.fromRGB(255, 196, 0),
-		Color3.fromRGB(46, 160, 67),
-		Color3.fromRGB(33, 115, 230),
-		Color3.fromRGB(190, 60, 200),
-		Color3.fromRGB(255, 120, 30),
-	},
 
 	-- Aerodynamics (accelerations, multiplied by kite mass on the server).
 	LiftCoefficient = 0.7, -- lift accel = Cl * relativeWindSpeed²
@@ -130,10 +122,73 @@ Config.Steer = {
 Config.Strings = {
 	Default = "PlainDor",
 	List = {
-		PlainDor = { DisplayName = "Plain Dor", Sharpness = 1.0, Health = 100, Color = Color3.fromRGB(245, 245, 235) },
-		MangoDor = { DisplayName = "Mango Dor", Sharpness = 1.15, Health = 110, Color = Color3.fromRGB(255, 190, 40) },
-		ThunderDor = { DisplayName = "Thunder Dor", Sharpness = 1.3, Health = 125, Color = Color3.fromRGB(120, 170, 255) },
-	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3 } },
+		PlainDor = { DisplayName = "Plain Dor", Sharpness = 1.0, Health = 100, Color = Color3.fromRGB(245, 245, 235), Price = 0 },
+		MangoDor = { DisplayName = "Mango Dor", Sharpness = 1.15, Health = 110, Color = Color3.fromRGB(255, 190, 40), Price = 400 },
+		ThunderDor = { DisplayName = "Thunder Dor", Sharpness = 1.3, Health = 125, Color = Color3.fromRGB(120, 170, 255), Price = 1200 },
+	} :: { [string]: { DisplayName: string, Sharpness: number, Health: number, Color: Color3, Price: number } },
+	Order = { "PlainDor", "MangoDor", "ThunderDor" },
+}
+
+-- Rarity tiers, E5-1. Each tier adds its own look to kites of that tier (see KiteService.applyRarity).
+Config.Rarities = {
+	Order = { "Common", "Rare", "Epic", "Legendary", "Mythic" },
+	List = {
+		Common = { Color = Color3.fromRGB(200, 200, 200), TailLifetime = 0.6 },
+		Rare = { Color = Color3.fromRGB(80, 160, 255), TailLifetime = 1.0 },
+		Epic = { Color = Color3.fromRGB(190, 90, 255), TailLifetime = 1.2, Glow = true },
+		Legendary = { Color = Color3.fromRGB(255, 190, 40), TailLifetime = 1.4, Glow = true, Sparkles = true },
+		Mythic = { Color = Color3.fromRGB(255, 70, 110), TailLifetime = 1.8, Glow = true, Sparkles = true, Rainbow = true, Flame = true },
+	} :: { [string]: { Color: Color3, TailLifetime: number, Glow: boolean?, Sparkles: boolean?, Rainbow: boolean?, Flame: boolean? } },
+}
+
+-- Kite catalogue, E5-1 / E5-2. Price = coins in the shop; nil = not sold (loot or later capsules only).
+-- The starter kite is unlimited, so a player always has a spare (E2-4).
+Config.Kites = {
+	Starter = "PlainPatang",
+	Order = {
+		"PlainPatang", "MangoGuddi", "SkyTukkal",
+		"RoseChand", "ParrotPatang", "NightTara",
+		"PeacockGuddi", "SunsetShera",
+		"GoldenBasant", "ThunderBaaz",
+		"AandhiDragon", "PhoenixBasant",
+	},
+	List = {
+		PlainPatang = { DisplayName = "Plain Patang", Rarity = "Common", Color = Color3.fromRGB(235, 64, 52), Accent = Color3.fromRGB(255, 255, 255), Price = 0 },
+		MangoGuddi = { DisplayName = "Mango Guddi", Rarity = "Common", Color = Color3.fromRGB(255, 196, 0), Accent = Color3.fromRGB(46, 160, 67), Price = 150 },
+		SkyTukkal = { DisplayName = "Sky Tukkal", Rarity = "Common", Color = Color3.fromRGB(80, 180, 255), Accent = Color3.fromRGB(255, 255, 255), Price = 150 },
+		RoseChand = { DisplayName = "Rose Chand", Rarity = "Rare", Color = Color3.fromRGB(255, 105, 160), Accent = Color3.fromRGB(255, 240, 200), Price = 450 },
+		ParrotPatang = { DisplayName = "Parrot Patang", Rarity = "Rare", Color = Color3.fromRGB(40, 200, 90), Accent = Color3.fromRGB(255, 60, 60), Price = 450 },
+		NightTara = { DisplayName = "Night Tara", Rarity = "Rare", Color = Color3.fromRGB(30, 40, 110), Accent = Color3.fromRGB(255, 240, 120), Price = nil },
+		PeacockGuddi = { DisplayName = "Peacock Guddi", Rarity = "Epic", Color = Color3.fromRGB(0, 140, 160), Accent = Color3.fromRGB(120, 60, 200), Price = 1500 },
+		SunsetShera = { DisplayName = "Sunset Shera", Rarity = "Epic", Color = Color3.fromRGB(255, 120, 40), Accent = Color3.fromRGB(150, 30, 120), Price = nil },
+		GoldenBasant = { DisplayName = "Golden Basant", Rarity = "Legendary", Color = Color3.fromRGB(255, 205, 50), Accent = Color3.fromRGB(255, 255, 220), Price = 5000 },
+		ThunderBaaz = { DisplayName = "Thunder Baaz", Rarity = "Legendary", Color = Color3.fromRGB(70, 90, 220), Accent = Color3.fromRGB(180, 230, 255), Price = nil },
+		AandhiDragon = { DisplayName = "Aandhi Dragon", Rarity = "Mythic", Color = Color3.fromRGB(120, 20, 40), Accent = Color3.fromRGB(255, 120, 30), Price = nil },
+		PhoenixBasant = { DisplayName = "Phoenix Basant", Rarity = "Mythic", Color = Color3.fromRGB(255, 80, 20), Accent = Color3.fromRGB(255, 220, 60), Price = nil },
+	} :: { [string]: { DisplayName: string, Rarity: string, Color: Color3, Accent: Color3, Price: number? } },
+}
+
+-- Coins, E4-1. Every payout lives here.
+Config.Economy = {
+	StartingCoins = 100,
+	CutReward = 25, -- for cutting a rival's kite
+	LootReward = 15, -- for grabbing a loose kite
+	FlightReward = 5, -- every FlightRewardEverySeconds of flying
+	FlightRewardEverySeconds = 60,
+	-- A cut kite is lost by its owner; if nobody loots it before it disappears, it goes back to them.
+	LooseReturnsToOwner = true,
+}
+
+-- Saving, E4-3 (ProfileStore). Saves on leave and every AutoSaveSeconds.
+Config.Data = {
+	StoreName = "BoKataPlayerData_v1",
+	AutoSaveSeconds = 120,
+	KeyPrefix = "Player_",
+}
+
+-- Shop requests, E4-2.
+Config.Shop = {
+	RequestCooldown = 0.25, -- seconds between requests per player
 }
 
 -- Pech (string fight), E2-1 and E2-2.

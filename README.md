@@ -13,17 +13,22 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | `ServerScriptService.Server.PechService` | `src/server/PechService.luau` | String-crossing checks and fights |
 | `ServerScriptService.Server.PechRules` | `src/server/PechRules.luau` | Pure fight rules (unit-tested) |
 | `ServerScriptService.Server.RooftopService` | `src/server/RooftopService.luau` | Gives each player a rooftop, spawns them on it |
-| `ServerScriptService.Server.InventoryService` | `src/server/InventoryService.luau` | Kites a player owns (in memory until E4-3 saving) |
+| `ServerScriptService.Server.DataService` | `src/server/DataService.luau` | Saving with ProfileStore: coins, kites, strings, stats |
+| `ServerScriptService.Server.ShopService` | `src/server/ShopService.luau` | Server-checked buying and equipping |
+| `ServerScriptService.Server.Vendor.ProfileStore` | `src/server/Vendor/ProfileStore.luau` | ProfileStore (Apache 2.0, see `third_party/`) |
 | `ReplicatedStorage.Shared.Config` | `src/shared/Config.luau` | Every tunable number |
 | `ReplicatedStorage.Shared.Geometry` | `src/shared/Geometry.luau` | Segment-to-segment distance (unit-tested) |
 | `ReplicatedStorage.Remotes.KiteInput` | project file | RemoteEvent, client → server: intent only |
-| `ReplicatedStorage.Remotes.KiteEvents` | project file | RemoteEvent, server → clients: pech start/end, cuts |
+| `ReplicatedStorage.Remotes.KiteEvents` | project file | RemoteEvent, server → clients: pech start/end, cuts, loot, coins |
+| `ReplicatedStorage.Remotes.ShopRequest` | project file | RemoteFunction: buy / equip requests |
 | `ReplicatedStorage.KiteModels.Diamond` | `src/kites/Diamond.model.json` | Kite template the server clones |
 | `StarterPlayer.StarterPlayerScripts.Client.KiteInput` | `src/client/KiteInput.client.luau` | Phone / PC / gamepad input |
 | `StarterPlayer.StarterPlayerScripts.Client.Hud` | `src/client/Hud.client.luau` | Wind arrow, status line |
 | `StarterPlayer.StarterPlayerScripts.Client.Effects` | `src/client/Effects.client.luau` | Tension bars, "Bo kata!" banner, sound, camera shake, loot messages |
 | `StarterPlayer.StarterPlayerScripts.Client.ZipLines` | `src/client/ZipLines.client.luau` | Rides zip lines |
+| `StarterPlayer.StarterPlayerScripts.Client.Menus` | `src/client/Menus.client.luau` | Shop, Kite Book, coin counter |
 | `StarterGui.HUD` | `src/gui/HUD.model.json` | HUD layout (edit in Studio or in the JSON) |
+| `StarterGui.Shop` / `StarterGui.KiteBook` | `src/gui/*.model.json` (made by `tools/gen_menus.py`) | Menu layouts with row/card templates |
 | `ServerStorage.Debug.ForceWindChange` | project file | BindableEvent to force a wind change while testing |
 | `Workspace.City` | `src/map/City.model.json` (made by `tools/gen_city.py`) | 20 rooftops with launch pads, ladders and zip lines, streets |
 
@@ -35,6 +40,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 | Pull (khech), release to let out (dheel) | hold PULL | hold left mouse or F | hold R2 |
 | Steer | drag sideways on PULL | Z / C, or drag with left mouse held | L1 / R1 |
 | Grab a loose kite / ride a zip line | tap the prompt | G / Q | Y |
+| Shop / Kite Book | SHOP / KITE BOOK buttons | same | same |
 
 ## Stories done
 
@@ -50,6 +56,12 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E3-2** "Grab kite" ProximityPrompt; the server checks distance and only the first claim counts.
 - **E3-3** Every rooftop has a ladder and a zip line down to the street (2 fast ways down).
 - **E6-1** Each player gets a free rooftop with their name on a sign, spawns on its pad, and launches from it.
+- **E4-1** Coins for cuts (25), loots (15) and every minute of flying (5). All payouts in `Config.Economy`.
+- **E4-2** Shop for strings (Mango Dor, Thunder Dor) and kites; every purchase checked on the server. (Decor waits for E6-2 placement.)
+- **E4-3** ProfileStore saves coins, kites, strings and stats on leave and every 2 minutes, and reloads on join.
+- **E5-1** 12 kites in 5 tiers. Common: plain tail; Rare: longer tail; Epic: glow; Legendary: glow + sparkles; Mythic: rainbow tail + flame.
+- **E5-2** Kite Book shows every kite: owned ones in colour (tap to equip), missing ones as dark "???" silhouettes.
+- A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 
 ## Server authority
 
@@ -68,5 +80,11 @@ luau tests/run.luau
 ```bash
 python3 tools/gen_city.py
 ```
+
+```bash
+python3 tools/gen_menus.py
+```
+
+Saving in Studio: ProfileStore uses an in-memory mock unless you turn on *Game Settings → Security → Enable Studio Access to API Services* (needs the place published).
 
 Or run `rojo serve` and connect with the Rojo Studio plugin for live sync.

@@ -13,6 +13,9 @@
         },
         "KiteEvents": {
           "$className": "RemoteEvent"
+        },
+        "ShopRequest": {
+          "$className": "RemoteFunction"
         }
       },
       "KiteModels": {
@@ -50,6 +53,12 @@
     "StarterGui": {
       "HUD": {
         "$path": "src/gui/HUD.model.json"
+      },
+      "Shop": {
+        "$path": "src/gui/Shop.model.json"
+      },
+      "KiteBook": {
+        "$path": "src/gui/KiteBook.model.json"
       }
     }
   }

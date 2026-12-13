@@ -1,0 +1,264 @@
+--!strict
+-- Shop (E4-2) and Kite Book (E5-2) screens, plus the coin counter.
+-- Display and requests only: every purchase or equip is decided by ShopService on the server.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local shopRequest = remotes:WaitForChild("ShopRequest") :: RemoteFunction
+local kiteEvents = remotes:WaitForChild("KiteEvents") :: RemoteEvent
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local hud = playerGui:WaitForChild("HUD")
+local shopGui = playerGui:WaitForChild("Shop") :: ScreenGui
+local bookGui = playerGui:WaitForChild("KiteBook") :: ScreenGui
+local coinsLabel = hud:WaitForChild("Coins") :: TextLabel
+local coinPopup = hud:WaitForChild("CoinPopup") :: TextLabel
+
+--------------------------------------------------------------------------------
+-- Player data (read from attributes the server sets)
+--------------------------------------------------------------------------------
+
+local function decode(attribute: string): { [string]: any }
+	local raw = player:GetAttribute(attribute)
+	if typeof(raw) ~= "string" then
+		return {}
+	end
+	local ok, value = pcall(HttpService.JSONDecode, HttpService, raw)
+	return if ok and typeof(value) == "table" then value else {}
+end
+
+local function coins(): number
+	local c = player:GetAttribute("Coins")
+	return if typeof(c) == "number" then c else 0
+end
+
+local function kiteCount(id: string): number
+	if id == Config.Kites.Starter then
+		return math.huge
+	end
+	local n = decode("KiteCounts")[id]
+	return if typeof(n) == "number" then n else 0
+end
+
+local function attributeString(name: string, default: string): string
+	local v = player:GetAttribute(name)
+	return if typeof(v) == "string" then v else default
+end
+
+--------------------------------------------------------------------------------
+-- Shared panel helpers
+--------------------------------------------------------------------------------
+
+local function panelParts(gui: ScreenGui)
+	local panel = gui:WaitForChild("Panel")
+	return panel, panel:WaitForChild("Message") :: TextLabel, panel:WaitForChild("Close") :: TextButton
+end
+
+local function showMessage(label: TextLabel, text: string, good: boolean)
+	label.Text = text
+	label.TextColor3 = if good then Color3.fromRGB(130, 230, 130) else Color3.fromRGB(255, 140, 120)
+end
+
+local function request(action: string, kind: string, id: string, messageLabel: TextLabel)
+	local ok, result = pcall(function()
+		return shopRequest:InvokeServer(action, kind, id)
+	end)
+	if ok and typeof(result) == "table" then
+		showMessage(messageLabel, tostring(result.message), result.ok == true)
+	else
+		showMessage(messageLabel, "Couldn't reach the shop, try again", false)
+	end
+end
+
+local function clearRows(container: Instance)
+	for _, child in container:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Shop
+--------------------------------------------------------------------------------
+
+local shopPanel, shopMessage, shopClose = panelParts(shopGui)
+local shopList = shopPanel:WaitForChild("List")
+local shopTemplate = shopPanel:WaitForChild("Template") :: Frame
+
+local function addShopRow(order: number, swatchColor: Color3, name: string, detail: string, actionText: string, enabled: boolean, onClick: () -> ())
+	local row = shopTemplate:Clone()
+	row.Name = "Row" .. order
+	row.LayoutOrder = order
+	row.Visible = true;
+	(row:FindFirstChild("Swatch") :: Frame).BackgroundColor3 = swatchColor;
+	(row:FindFirstChild("ItemName") :: TextLabel).Text = name;
+	(row:FindFirstChild("Detail") :: TextLabel).Text = detail
+	local action = row:FindFirstChild("Action") :: TextButton
+	action.Text = actionText
+	action.AutoButtonColor = enabled
+	action.BackgroundColor3 = if enabled then Color3.fromRGB(255, 196, 0) else Color3.fromRGB(120, 125, 140)
+	if enabled then
+		action.Activated:Connect(onClick)
+	end
+	row.Parent = shopList
+end
+
+local function refreshShop()
+	if not shopGui.Enabled then
+		return
+	end
+	clearRows(shopList)
+	local order = 0
+	local ownedStrings = decode("StringsOwned")
+	local equippedString = attributeString("StringId", Config.Strings.Default)
+	for _, id in Config.Strings.Order do
+		local dor = Config.Strings.List[id]
+		order += 1
+		local detail = string.format("String · Sharpness %.2f · Health %d", dor.Sharpness, dor.Health)
+		if id == equippedString then
+			addShopRow(order, dor.Color, dor.DisplayName, detail, "EQUIPPED", false, function() end)
+		elseif ownedStrings[id] then
+			addShopRow(order, dor.Color, dor.DisplayName, detail, "EQUIP", true, function()
+				request("Equip", "String", id, shopMessage)
+			end)
+		else
+			addShopRow(order, dor.Color, dor.DisplayName, detail, dor.Price .. " coins", coins() >= dor.Price, function()
+				request("Buy", "String", id, shopMessage)
+			end)
+		end
+	end
+	for _, id in Config.Kites.Order do
+		local kite = Config.Kites.List[id]
+		local price = kite.Price
+		if price and id ~= Config.Kites.Starter then
+			order += 1
+			local owned = kiteCount(id)
+			local detail = kite.Rarity .. " kite" .. (if owned > 0 then " · you have " .. owned else "")
+			addShopRow(order, kite.Color, kite.DisplayName, detail, price .. " coins", coins() >= price, function()
+				request("Buy", "Kite", id, shopMessage)
+			end)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Kite Book
+--------------------------------------------------------------------------------
+
+local bookPanel, bookMessage, bookClose = panelParts(bookGui)
+local bookGrid = bookPanel:WaitForChild("Grid")
+local bookTemplate = bookPanel:WaitForChild("Template") :: TextButton
+local bookTitle = bookPanel:WaitForChild("Title") :: TextLabel
+
+local function refreshBook()
+	if not bookGui.Enabled then
+		return
+	end
+	clearRows(bookGrid)
+	local equipped = attributeString("EquippedKite", Config.Kites.Starter)
+	local collected = 0
+	for index, id in Config.Kites.Order do
+		local kite = Config.Kites.List[id]
+		local tier = Config.Rarities.List[kite.Rarity]
+		local count = kiteCount(id)
+		local owned = count > 0
+		if owned then
+			collected += 1
+		end
+		local card = bookTemplate:Clone()
+		card.Name = id
+		card.LayoutOrder = index
+		card.Visible = true
+		local swatch = card:FindFirstChild("Swatch") :: Frame
+		local nameLabel = card:FindFirstChild("ItemName") :: TextLabel
+		local countLabel = card:FindFirstChild("Count") :: TextLabel;
+		(card:FindFirstChild("RarityBar") :: Frame).BackgroundColor3 = tier.Color
+		if owned then
+			-- Owned: full colour. Locked: a dark silhouette with "???".
+			swatch.BackgroundColor3 = kite.Color
+			nameLabel.Text = kite.DisplayName
+			if id == equipped then
+				countLabel.Text = "EQUIPPED"
+			elseif count == math.huge then
+				countLabel.Text = kite.Rarity .. " · tap to equip"
+			else
+				countLabel.Text = kite.Rarity .. " · x" .. count
+			end
+			card.Activated:Connect(function()
+				request("Equip", "Kite", id, bookMessage)
+			end)
+		else
+			swatch.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+			nameLabel.Text = "???"
+			countLabel.Text = kite.Rarity
+			card.AutoButtonColor = false
+		end
+		card.Parent = bookGrid
+	end
+	bookTitle.Text = string.format("Kite Book  %d/%d", collected, #Config.Kites.Order)
+end
+
+--------------------------------------------------------------------------------
+-- Opening, closing, live refresh
+--------------------------------------------------------------------------------
+
+local function open(gui: ScreenGui)
+	shopGui.Enabled = gui == shopGui and not shopGui.Enabled
+	bookGui.Enabled = gui == bookGui and not bookGui.Enabled
+	shopMessage.Text = ""
+	bookMessage.Text = ""
+	refreshShop()
+	refreshBook()
+end
+
+(hud:WaitForChild("ShopButton") :: TextButton).Activated:Connect(function()
+	open(shopGui)
+end);
+(hud:WaitForChild("BookButton") :: TextButton).Activated:Connect(function()
+	open(bookGui)
+end)
+shopClose.Activated:Connect(function()
+	shopGui.Enabled = false
+end)
+bookClose.Activated:Connect(function()
+	bookGui.Enabled = false
+end)
+
+local function refreshCoins()
+	coinsLabel.Text = "Coins " .. coins()
+end
+
+for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId" } do
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		refreshCoins()
+		refreshShop()
+		refreshBook()
+	end)
+end
+refreshCoins()
+
+-- "+25" popup when the server pays coins.
+local popupToken = 0
+kiteEvents.OnClientEvent:Connect(function(kind: string, amount: number)
+	if kind ~= "Coins" or typeof(amount) ~= "number" then
+		return
+	end
+	popupToken += 1
+	local token = popupToken
+	coinPopup.Text = "+" .. amount
+	coinPopup.Visible = true
+	coinPopup.TextTransparency = 0
+	TweenService:Create(coinPopup, TweenInfo.new(1.2), { TextTransparency = 1 }):Play()
+	task.delay(1.2, function()
+		if popupToken == token then
+			coinPopup.Visible = false
+		end
+	end)
+end)
