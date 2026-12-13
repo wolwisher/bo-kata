@@ -22,8 +22,12 @@ Create each item in Creator Hub → your game → Monetization, then paste its I
 | `Products.CoinsMedium` | Developer product | 199 |
 | `Products.CoinsLarge` | Developer product | 499 |
 | `Products.InstantRelaunch` | Developer product | 25 |
+| `RewardedAd.ProductId` | Developer product used as the ad reward (E10-3) | lowest price; it is given free after a watched ad. Rewarded ads also need the game to be eligible for ads in Creator Hub (Monetization → Ads) |
 
 Then rebuild (`rojo build default.project.json -o BoKata.rbxlx`) or re-sync with the Rojo plugin, and publish.
+
+## Leaderboard and data in Studio
+Turn on Game Settings → Security → Enable Studio Access to API Services, or saving and the weekly board won't work in Studio.
 
 ## Store page (E13-1)
 - [ ] 512×512 icon, three 1920×1080 thumbnails, a 30 s trailer.

@@ -373,7 +373,7 @@
         ],
         [
          0,
-         130
+         128
         ]
        ]
       },
@@ -385,7 +385,7 @@
         ],
         [
          0,
-         60
+         40
         ]
        ]
       },
@@ -400,6 +400,99 @@
        0.3
       ]
      }
+    },
+    {
+     "name": "WatchAd",
+     "className": "TextButton",
+     "properties": {
+      "AnchorPoint": {
+       "Vector2": [
+        0.5,
+        1
+       ]
+      },
+      "Position": {
+       "UDim2": [
+        [
+         0.75,
+         0
+        ],
+        [
+         1,
+         -78
+        ]
+       ]
+      },
+      "Size": {
+       "UDim2": [
+        [
+         0,
+         200
+        ],
+        [
+         0,
+         50
+        ]
+       ]
+      },
+      "BackgroundColor3": [
+       0.55,
+       0.85,
+       1
+      ],
+      "Font": "GothamBold",
+      "Text": "FREE (WATCH AD)",
+      "TextScaled": true,
+      "TextColor3": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     },
+     "children": [
+      {
+       "name": "Corner",
+       "className": "UICorner",
+       "properties": {
+        "CornerRadius": {
+         "UDim": [
+          0,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "Padding",
+       "className": "UIPadding",
+       "properties": {
+        "PaddingTop": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingBottom": {
+         "UDim": [
+          0.18,
+          0
+         ]
+        },
+        "PaddingLeft": {
+         "UDim": [
+          0,
+          6
+         ]
+        },
+        "PaddingRight": {
+         "UDim": [
+          0,
+          6
+         ]
+        }
+       }
+      }
+     ]
     },
     {
      "name": "Open",

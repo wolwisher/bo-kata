@@ -74,7 +74,8 @@ capsule = node("Capsule", "ScreenGui", {"Enabled": False, "ResetOnSpawn": False,
              [node("Layout", "UIListLayout", {"Padding": UD(0, 6), "SortOrder": "LayoutOrder"})]),
         odds_row,
         label("Count", U2(0.5, 8, 0, 90), U2(0.5, -24, 0, 30), "You have 0 capsules", "GothamBold", "Center"),
-        label("Result", U2(0.5, 8, 0, 130), U2(0.5, -24, 0, 60), "", "GothamBlack", "Center", (1, 0.85, 0.3)),
+        label("Result", U2(0.5, 8, 0, 128), U2(0.5, -24, 0, 40), "", "GothamBlack", "Center", (1, 0.85, 0.3)),
+        button("WatchAd", U2(0.75, 0, 1, -78), U2(0, 200, 0, 50), "FREE (WATCH AD)", (0.55, 0.85, 1), anchor=(0.5, 1)),
         button("Open", U2(0.75, 0, 1, -16), U2(0, 180, 0, 56), "OPEN", (1, 0.77, 0), anchor=(0.5, 1)),
     ])])
 capsule.pop("name")

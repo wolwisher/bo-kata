@@ -32,6 +32,7 @@ export type Data = {
 	PurchaseIds: { string },
 	Capsules: number,
 	BasantWeek: number, -- E9-2: week of the last Basant reward
+	Ads: { Day: number, Count: number }, -- E10-3 rewarded ads watched today
 }
 
 export type QuestState = { Id: string, Progress: number, Done: boolean }
@@ -53,6 +54,7 @@ local TEMPLATE: Data = {
 	PurchaseIds = {},
 	Capsules = 0,
 	BasantWeek = -1,
+	Ads = { Day = -1, Count = 0 },
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -67,6 +69,19 @@ local kiteEvents: RemoteEvent? = nil
 local function dataOf(player: Player): Data?
 	local profile = profiles[player]
 	return if profile then profile.Data :: Data else nil
+end
+
+-- E10-3: rewarded ads left today (UTC day).
+function DataService.AdsLeft(player: Player): number
+	local data = dataOf(player)
+	if not data then
+		return 0
+	end
+	local cap = Config.Monetization.RewardedAd.DailyCap
+	if data.Ads.Day ~= Progression.UtcDay(os.time()) then
+		return cap
+	end
+	return math.max(0, cap - data.Ads.Count)
 end
 
 local function publish(player: Player)
@@ -85,6 +100,7 @@ local function publish(player: Player)
 	player:SetAttribute("TutorialDone", data.TutorialDone)
 	player:SetAttribute("Capsules", data.Capsules)
 	player:SetAttribute("Cuts", data.Stats.Cuts or 0) -- E8-3 leaderstats
+	player:SetAttribute("AdsLeft", DataService.AdsLeft(player))
 	local quests = {}
 	for _, q in data.Quests.List do
 		local def = questById[q.Id]
@@ -427,6 +443,21 @@ function DataService.GrantEventReward(player: Player, week: number, coins: numbe
 	DataService.AddCoins(player, coins, "Event")
 	publish(player)
 	return true
+end
+
+-- E10-3: the reward for a watched ad (called once per receipt by MonetizationService).
+function DataService.GrantAdReward(player: Player)
+	local data = dataOf(player)
+	if not data then
+		return
+	end
+	local today = Progression.UtcDay(os.time())
+	if data.Ads.Day ~= today then
+		data.Ads = { Day = today, Count = 0 }
+	end
+	data.Ads.Count += 1
+	data.Capsules += Config.Monetization.RewardedAd.Capsules
+	publish(player)
 end
 
 -- Use one capsule if the player has any. Returns true if one was used.

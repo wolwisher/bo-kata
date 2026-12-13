@@ -82,6 +82,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E9-2** Basant night: every Saturday 15:00–16:00 UTC. Night sky, glowing kites and fireworks. Cuts and loots fill a server-wide goal bar, and when it fills everyone in the server gets 300 coins and a capsule (once per week). The HUD shows a countdown to the next one. Test it with `game.ServerStorage.Debug.ForceBasant:Fire()`.
 - **E7-1** Friend teams: friends in the same server team up automatically (up to 4) and get rooftops side by side. Teammates' strings pass through each other, so they can't cut each other.
 - **E7-2** 1v1 duels: tap DUEL, pick a player, and they get an invite (Accept / No thanks). Both players go to the duel ring towers east of the city, where the first cut wins within 90 s. Falling off, leaving or GIVE UP loses. Duel cuts don't take kites or count for the board.
+- **E10-3** Rewarded ads: an optional FREE (WATCH AD) button in the capsule panel gives a capsule, 3 times a day. It is granted through ProcessReceipt and hidden until `Config.Monetization.RewardedAd.ProductId` is set.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

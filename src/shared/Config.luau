@@ -257,6 +257,9 @@ Config.Monetization = {
 	OneRoundString = "StormDor",
 	ReceiptHistory = 50, -- purchase ids remembered per player to never grant twice
 	SaveWaitSeconds = 10, -- how long ProcessReceipt waits for the save before retrying later
+	-- E10-3: an optional rewarded video ad gives a kite capsule, a few times a day. Roblox pays the reward
+	-- through a developer product (ProcessReceipt). Make a free/cheap product for it and put its id here.
+	RewardedAd = { ProductId = 0, DailyCap = 3, Capsules = 1 },
 }
 
 -- Saving, E4-3 (ProfileStore). Saves on leave and every AutoSaveSeconds.

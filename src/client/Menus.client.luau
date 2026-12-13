@@ -295,6 +295,32 @@ end)
 capsuleClose.Activated:Connect(function()
 	capsuleGui.Enabled = false
 end)
+
+-- E10-3: optional rewarded ad for a free capsule (only when the game has an ad product set up).
+local adButton = capsulePanel:WaitForChild("WatchAd") :: TextButton
+local function refreshAdButton()
+	local left = player:GetAttribute("AdsLeft")
+	local n = if typeof(left) == "number" then left else 0
+	adButton.Visible = Config.Monetization.RewardedAd.ProductId ~= 0 and n > 0
+	adButton.Text = "FREE (WATCH AD) " .. n .. " left"
+end
+local adBusy = false
+adButton.Activated:Connect(function()
+	if adBusy then
+		return
+	end
+	adBusy = true
+	capsuleResult.Text = ""
+	local ok, result = pcall(function()
+		return shopRequest:InvokeServer("WatchAd", "", "")
+	end)
+	if ok and typeof(result) == "table" then
+		showMessage(capsuleMessage, tostring(result.message), result.ok == true)
+	end
+	adBusy = false
+end)
+player:GetAttributeChangedSignal("AdsLeft"):Connect(refreshAdButton)
+refreshAdButton()
 player:GetAttributeChangedSignal("Capsules"):Connect(refreshCapsule)
 refreshCapsule()
 

@@ -5,6 +5,7 @@
 -- and confirmed only after the grant is saved (DataService.HandlePurchase).
 -- Pass ownership is shown to clients as attributes: Pass_DoubleCoins, Pass_VIPRooftop, ...
 
+local AdService = game:GetService("AdService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,6 +32,9 @@ for name, product in M.Products do
 		productNameById[product.Id] = name
 	end
 end
+if M.RewardedAd.ProductId ~= 0 then
+	productNameById[M.RewardedAd.ProductId] = "RewardedAd"
+end
 
 local function grantPass(player: Player, name: string)
 	if player:GetAttribute("Pass_" .. name) == true then
@@ -53,6 +57,12 @@ end
 
 -- What each developer product gives. Runs once per purchase (DataService.HandlePurchase).
 local function productGrant(player: Player, name: string): () -> ()
+	if name == "RewardedAd" then
+		return function()
+			DataService.GrantAdReward(player)
+			Analytics.Custom(player, "RewardedAdWatched")
+		end
+	end
 	local product = M.Products[name]
 	return function()
 		if product.Coins > 0 then
@@ -81,7 +91,42 @@ local function processReceipt(receipt): Enum.ProductPurchaseDecision
 	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
+-- E10-3: show a rewarded video ad. The capsule arrives through ProcessReceipt when Roblox confirms it.
+local watching: { [Player]: boolean } = {}
+function MonetizationService.ShowRewardedAd(player: Player): { ok: boolean, message: string, kiteId: string? }
+	if M.RewardedAd.ProductId == 0 then
+		return { ok = false, message = "Ads aren't set up yet" }
+	end
+	if DataService.AdsLeft(player) <= 0 then
+		return { ok = false, message = "No more free capsules today. Come back tomorrow!" }
+	end
+	if watching[player] then
+		return { ok = false, message = "An ad is already playing" }
+	end
+	local available = false
+	pcall(function()
+		local info = AdService:GetAdAvailabilityNowAsync(Enum.AdFormat.RewardedVideo)
+		available = info.AdAvailabilityResult == Enum.AdAvailabilityResult.IsAvailable
+	end)
+	if not available then
+		return { ok = false, message = "No ad available right now. Try later." }
+	end
+	watching[player] = true
+	local ok, result = pcall(function()
+		local reward = AdService:CreateAdRewardFromDevProductId(M.RewardedAd.ProductId)
+		return AdService:ShowRewardedVideoAdAsync(player, reward)
+	end)
+	watching[player] = nil
+	if ok and result == Enum.ShowAdResult.ShowCompleted then
+		return { ok = true, message = "Thanks for watching! Your capsule is on its way." }
+	end
+	return { ok = false, message = "The ad didn't finish, so no capsule this time." }
+end
+
 function MonetizationService.Start()
+	Players.PlayerRemoving:Connect(function(player)
+		watching[player] = nil
+	end)
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
 		local name = passNameById[passId]

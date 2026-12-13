@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local Progression = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progression"))
 local Analytics = require(script.Parent:WaitForChild("Analytics"))
+local MonetizationService = require(script.Parent:WaitForChild("MonetizationService"))
 
 local rng = Random.new()
 
@@ -102,6 +103,8 @@ local function onRequest(player: Player, action: unknown, kind: unknown, id: unk
 
 	if action == "OpenCapsule" then
 		return openCapsule(player)
+	elseif action == "WatchAd" then
+		return MonetizationService.ShowRewardedAd(player)
 	elseif action == "Buy" then
 		if kind == "Kite" then
 			return buyKite(player, id)
