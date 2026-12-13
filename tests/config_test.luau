@@ -1,0 +1,79 @@
+-- Config consistency checks (run with: python3 tools/test_config.py path/to/luau).
+-- `Config` is provided by tools/test_config.py.
+local passed, failed = 0, 0
+local function check(name: string, ok: boolean)
+	if ok then
+		passed += 1
+	else
+		failed += 1
+		print("FAIL " .. name)
+	end
+end
+
+local function orderMatchesList(name: string, order: { string }, list: { [string]: any })
+	local seen = {}
+	for _, id in order do
+		check(name .. " order entry " .. id .. " exists", list[id] ~= nil)
+		check(name .. " order entry " .. id .. " unique", not seen[id])
+		seen[id] = true
+	end
+	for id in list do
+		check(name .. " " .. id .. " is in Order", seen[id] == true)
+	end
+end
+
+orderMatchesList("Kites", Config.Kites.Order, Config.Kites.List)
+orderMatchesList("Rarities", Config.Rarities.Order, Config.Rarities.List)
+orderMatchesList("Decor", Config.Decor.Order, Config.Decor.Items)
+
+check("starter kite exists", Config.Kites.List[Config.Kites.Starter] ~= nil)
+for id, kite in Config.Kites.List do
+	check("kite " .. id .. " rarity known", Config.Rarities.List[kite.Rarity] ~= nil)
+	check("kite " .. id .. " price ok", kite.Price == nil or kite.Price >= 0)
+end
+
+local oddsTotal = 0
+for _, tier in Config.Rarities.Order do
+	local odds = Config.Capsules.Odds[tier]
+	check("capsule odds for " .. tier, typeof(odds) == "number" and odds >= 0)
+	oddsTotal += odds or 0
+	local hasKite = false
+	for id, kite in Config.Kites.List do
+		if kite.Rarity == tier and id ~= Config.Kites.Starter then
+			hasKite = true
+		end
+	end
+	check("capsule tier " .. tier .. " has a kite to give", (odds or 0) == 0 or hasKite)
+end
+check("capsule odds add to 100", math.abs(oddsTotal - 100) < 1e-9)
+
+check("default string exists", Config.Strings.List[Config.Strings.Default] ~= nil)
+for _, id in Config.Strings.Order do
+	check("string order " .. id .. " exists", Config.Strings.List[id] ~= nil)
+end
+check("one-round string exists", Config.Strings.List[Config.Monetization.OneRoundString] ~= nil)
+
+for _, id in Config.Monetization.ProductOrder do
+	check("product order " .. id .. " exists", Config.Monetization.Products[id] ~= nil)
+end
+for _, id in Config.Monetization.PassOrder do
+	check("pass order " .. id .. " exists", Config.Monetization.Passes[id] ~= nil)
+end
+
+check("wind interval is 2-4 minutes", Config.Wind.MinChangeInterval == 120 and Config.Wind.MaxChangeInterval == 240)
+check("line min < max", Config.Line.MinLength < Config.Line.MaxLength)
+check("basant fits in a week", Config.Basant.WeekDay >= 0 and Config.Basant.WeekDay <= 6
+	and Config.Basant.StartHourUtc * 60 + Config.Basant.DurationMinutes <= 24 * 60)
+check("decor grid odd", Config.Decor.Grid % 2 == 1)
+check("decor pad clear covers the pad", Config.Decor.PadClear * 2 >= 12)
+check("leaderboard rows sane", Config.Leaderboard.Rows >= 1 and Config.Leaderboard.Rows <= 100)
+check("duel lasts", Config.Duel.Seconds > 10 and Config.Duel.InviteSeconds > 3)
+
+for _, quest in Config.Quests.Pool do
+	check("quest " .. quest.Id .. " goal > 0", quest.Goal > 0)
+end
+
+print(string.format("config: %d passed, %d failed", passed, failed))
+if failed > 0 then
+	error("config checks failed")
+end

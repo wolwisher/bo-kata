@@ -117,6 +117,10 @@ python3 tools/check_ui.py
 python3 tools/check_names.py
 ```
 
+```bash
+python3 tools/test_config.py luau
+```
+
 Saving in Studio: ProfileStore uses an in-memory mock unless you turn on *Game Settings → Security → Enable Studio Access to API Services* (needs the place published).
 
 Or run `rojo serve` and connect with the Rojo Studio plugin for live sync.
