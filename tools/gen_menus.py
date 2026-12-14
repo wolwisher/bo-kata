@@ -26,7 +26,8 @@ def button(name, pos, size, text, color, anchor=(0, 0)):
 
 def panel(title, body_children):
     return node("Panel", "Frame", {"AnchorPoint": V2(0.5, 0.5), "Position": U2(0.5, 0, 0.5, 0),
-        "Size": U2(0.9, 0, 0.82, 0), "BackgroundColor3": [0.1, 0.12, 0.18], "BackgroundTransparency": 0.05},
+        "Size": U2(0.9, 0, 0.82, 0), "BackgroundColor3": [0.1, 0.12, 0.18], "BackgroundTransparency": 0.05,
+        "Active": True},  # Active: taps on the panel do not fall through to HUD buttons behind it
         [corner(16),
          node("SizeLimit", "UISizeConstraint", {"MaxSize": V2(720, 560)}),
          label("Title", U2(0, 16, 0, 10), U2(1, -96, 0, 40), title, "GothamBlack"),

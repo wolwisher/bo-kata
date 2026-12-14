@@ -477,7 +477,7 @@ Config.Charms = {
 	Order = { "Coins", "XP", "Capsule" },
 	Weights = { Coins = 60, XP = 35, Capsule = 5 } :: { [string]: number },
 	Kinds = {
-		Coins = { Icon = "🪙", Color = Color3.fromRGB(255, 205, 60), Coins = 15, XP = 0, Capsules = 0 },
+		Coins = { Icon = "💰", Color = Color3.fromRGB(255, 205, 60), Coins = 15, XP = 0, Capsules = 0 },
 		XP = { Icon = "⭐", Color = Color3.fromRGB(110, 190, 255), Coins = 0, XP = 30, Capsules = 0 },
 		Capsule = { Icon = "🎁", Color = Color3.fromRGB(255, 120, 200), Coins = 0, XP = 0, Capsules = 1 },
 	} :: { [string]: { Icon: string, Color: Color3, Coins: number, XP: number, Capsules: number } },

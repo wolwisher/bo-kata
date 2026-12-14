@@ -31,21 +31,13 @@
         <Item class="Attachment" referent="4">
           <Properties>
             <string name="Name">TailTop</string>
-            <Vector3 name="Position">
-              <X>0</X>
-              <Y>-1.3</Y>
-              <Z>0</Z>
-            </Vector3>
+            <CoordinateFrame name="CFrame"><X>0</X><Y>-1.3</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           </Properties>
         </Item>
         <Item class="Attachment" referent="5">
           <Properties>
             <string name="Name">TailBottom</string>
-            <Vector3 name="Position">
-              <X>0</X>
-              <Y>-1.8</Y>
-              <Z>0</Z>
-            </Vector3>
+            <CoordinateFrame name="CFrame"><X>0</X><Y>-1.8</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           </Properties>
         </Item>
         <Item class="Trail" referent="6">
@@ -594,7 +586,7 @@ Config.Charms = {
 	Order = { "Coins", "XP", "Capsule" },
 	Weights = { Coins = 60, XP = 35, Capsule = 5 } :: { [string]: number },
 	Kinds = {
-		Coins = { Icon = "🪙", Color = Color3.fromRGB(255, 205, 60), Coins = 15, XP = 0, Capsules = 0 },
+		Coins = { Icon = "💰", Color = Color3.fromRGB(255, 205, 60), Coins = 15, XP = 0, Capsules = 0 },
 		XP = { Icon = "⭐", Color = Color3.fromRGB(110, 190, 255), Coins = 0, XP = 30, Capsules = 0 },
 		Capsule = { Icon = "🎁", Color = Color3.fromRGB(255, 120, 200), Coins = 0, XP = 0, Capsules = 1 },
 	} :: { [string]: { Icon: string, Color: Color3, Coins: number, XP: number, Capsules: number } },
@@ -5278,14 +5270,54 @@ local function moveToRoof(player: Player, character: Model)
 	if not roof then
 		return
 	end
-	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	if not root then
+		return
+	end
+	-- Wait until the character is really in the world. Moving it during CharacterAdded is
+	-- undone by the player's own spawn (the client owns its physics), which left players
+	-- standing on the street in play tests.
+	local waited = 0
+	while character.Parent ~= workspace and waited < 10 do
+		waited += task.wait(0.1)
+	end
+	if character.Parent ~= workspace then
 		return
 	end
 	local top = roof.Position + Vector3.new(0, roof.Size.Y / 2 + R.SpawnHeightAboveRoof, 0)
 	-- Stand on the launch pad (E1-1: one tap to fly), facing the middle of the roof.
 	local spot = top + Vector3.new(0, 0, 3)
-	character:PivotTo(CFrame.lookAt(spot, Vector3.new(top.X, spot.Y, top.Z)))
+	local target = CFrame.lookAt(spot, Vector3.new(top.X, spot.Y, top.Z))
+	pcall(function()
+		player:RequestStreamAroundAsync(spot, 5)
+	end)
+	-- On a slow first load the client keeps sending its old spawn position for many seconds,
+	-- which undoes the move. Keep putting the character back until it has stayed on the
+	-- roof for 2 seconds in a row (or 30 seconds pass). Only a character that is below the
+	-- roof (still at street level) is moved, so walking around on the roof is never undone.
+	local started, stableSince = os.clock(), nil :: number?
+	while os.clock() - started < 30 do
+		if not character.Parent or player.Character ~= character then
+			return
+		end
+		local onRoof = (root.Position - spot).Magnitude < 20 and root.Position.Y > top.Y - 6
+		if onRoof then
+			stableSince = stableSince or os.clock()
+			if os.clock() - (stableSince :: number) >= 2 then
+				return
+			end
+		else
+			stableSince = nil
+			if root.Position.Y < top.Y - 6 then
+				root.AssemblyLinearVelocity = Vector3.zero
+				character:PivotTo(target)
+			else
+				return -- the player is up high somewhere else on purpose (flying, a zip line)
+			end
+		end
+		task.wait(0.5)
+	end
+	warn("[Rooftop] Could not move " .. player.Name .. " onto rooftop " .. tostring(roof:GetAttribute("RooftopId")))
 end
 
 -- Roof ids sorted by height. Normal players fill the lowest roofs first, so the tallest
@@ -8385,6 +8417,7 @@ return WindService
       <Item class="Frame" referent="55">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -8902,6 +8935,7 @@ return WindService
       <Item class="Frame" referent="79">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -9354,6 +9388,7 @@ return WindService
       <Item class="Frame" referent="99">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -10890,6 +10925,7 @@ return WindService
       <Item class="Frame" referent="162">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -11739,6 +11775,7 @@ return WindService
       <Item class="Frame" referent="201">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -12461,6 +12498,7 @@ return WindService
       <Item class="Frame" referent="233">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -14735,6 +14773,7 @@ LOOP</string>
       <Item class="Frame" referent="343">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -15188,6 +15227,7 @@ LOOP</string>
       <Item class="Frame" referent="364">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -16042,6 +16082,7 @@ LOOP</string>
       <Item class="Frame" referent="401">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -16768,6 +16809,7 @@ LOOP</string>
       <Item class="Frame" referent="434">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0.5</Y>
@@ -17189,6 +17231,7 @@ LOOP</string>
       <Item class="Frame" referent="454">
         <Properties>
           <string name="Name">Panel</string>
+          <bool name="Active">true</bool>
           <Vector2 name="AnchorPoint">
             <X>0.5</X>
             <Y>0</Y>
@@ -17712,6 +17755,43 @@ end)
         </Item>
         <Item class="LocalScript" referent="470">
           <Properties>
+            <string name="Name">CoreUi</string>
+            <string name="Source"><![CDATA[--!strict
+-- Hides Roblox's built-in player list. It sits in the top-right corner, on top of this
+-- game's own buttons (menu close X buttons, DECOR, settings), so taps there opened a
+-- player card instead of pressing the button. Scores are still shown in the game's own HUD.
+-- Also hides the chat message window: it sits in the top-left corner on top of SHOP and the
+-- other left-hand buttons, so clicks there went into chat. Speech bubbles above players
+-- and the chat input bar (press /) still work, so players can still talk.
+
+local StarterGui = game:GetService("StarterGui")
+local TextChatService = game:GetService("TextChatService")
+
+task.spawn(function()
+	for _ = 1, 20 do
+		local config = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+		if config then
+			config.Enabled = false
+			return
+		end
+		task.wait(0.5)
+	end
+end)
+
+for _ = 1, 10 do
+	local ok = pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	end)
+	if ok then
+		break
+	end
+	task.wait(0.5)
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="471">
+          <Properties>
             <string name="Name">Daily</string>
             <string name="Source"><![CDATA[--!strict
 -- E14-1 daily streak calendar. DataService pays the login reward and sets DailyPaid (a time) and LoginStreak;
@@ -17753,7 +17833,7 @@ local function show()
 		local frame = tiles:FindFirstChild("Day" .. i) :: Frame?
 		if frame then
 			(frame:WaitForChild("DayName") :: TextLabel).Text = "Day " .. tile.Day;
-			(frame:WaitForChild("Icon") :: TextLabel).Text = if tile.Capsules > 0 then "🎁" else "🪙"
+			(frame:WaitForChild("Icon") :: TextLabel).Text = if tile.Capsules > 0 then "🎁" else "💰"
 			local reward = frame:WaitForChild("Reward") :: TextLabel
 			reward.Text = if tile.Capsules > 0 then string.format("%d +🎁", tile.Coins) else tostring(tile.Coins)
 			local check = frame:WaitForChild("Check") :: TextLabel
@@ -17803,7 +17883,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="471">
+        <Item class="LocalScript" referent="472">
           <Properties>
             <string name="Name">Decor</string>
             <string name="Source"><![CDATA[--!strict
@@ -18117,7 +18197,7 @@ player:GetAttributeChangedSignal("DuelPad"):Connect(stopEditing)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="472">
+        <Item class="LocalScript" referent="473">
           <Properties>
             <string name="Name">Duel</string>
             <string name="Source"><![CDATA[--!strict
@@ -18330,7 +18410,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="473">
+        <Item class="LocalScript" referent="474">
           <Properties>
             <string name="Name">Effects</string>
             <string name="Source"><![CDATA[--!strict
@@ -18642,7 +18722,7 @@ task.delay(3, hideOwnLikePrompt)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="474">
+        <Item class="LocalScript" referent="475">
           <Properties>
             <string name="Name">Gift</string>
             <string name="Source"><![CDATA[--!strict
@@ -18793,7 +18873,7 @@ setMode(false)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="475">
+        <Item class="LocalScript" referent="476">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -18941,7 +19021,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="476">
+        <Item class="LocalScript" referent="477">
           <Properties>
             <string name="Name">KiteInput</string>
             <string name="Source"><![CDATA[--!strict
@@ -19160,7 +19240,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="477">
+        <Item class="LocalScript" referent="478">
           <Properties>
             <string name="Name">Menus</string>
             <string name="Source"><![CDATA[--!strict
@@ -19632,7 +19712,7 @@ end)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="478">
+        <Item class="LocalScript" referent="479">
           <Properties>
             <string name="Name">Pass</string>
             <string name="Source"><![CDATA[--!strict
@@ -19668,7 +19748,7 @@ local function rewardText(index: number, short: boolean): string
 	end
 	if tier.Kite then
 		local kite = Config.Kites.List[tier.Kite]
-		return if short then "🪁 NEW" else (if kite then kite.DisplayName else tier.Kite) .. " kite (only here!)"
+		return if short then "🎏 NEW" else (if kite then kite.DisplayName else tier.Kite) .. " kite (only here!)"
 	elseif tier.Capsules then
 		return if short then tier.Capsules .. " 🎁" else tier.Capsules .. (if tier.Capsules == 1 then " capsule" else " capsules")
 	end
@@ -19730,7 +19810,7 @@ player:GetAttributeChangedSignal("Pass"):Connect(refresh)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="479">
+        <Item class="LocalScript" referent="480">
           <Properties>
             <string name="Name">Settings</string>
             <string name="Source"><![CDATA[--!strict
@@ -19896,7 +19976,7 @@ applyEffects()
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="480">
+        <Item class="LocalScript" referent="481">
           <Properties>
             <string name="Name">Tutorial</string>
             <string name="Source"><![CDATA[--!strict
@@ -20044,7 +20124,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="481">
+        <Item class="LocalScript" referent="482">
           <Properties>
             <string name="Name">ZipLines</string>
             <string name="Source"><![CDATA[--!strict
@@ -20133,28 +20213,24 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="482">
+  <Item class="Workspace" referent="483">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Folder" referent="483">
+    <Item class="Folder" referent="484">
       <Properties>
         <string name="Name">City</string>
       </Properties>
-      <Item class="Part" referent="484">
+      <Item class="Part" referent="485">
         <Properties>
           <string name="Name">Ground</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <Color3uint8 name="Color3uint8">6065221</Color3uint8>
           <token name="Material">1280</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>-0.5</Y>
-            <Z>0</Z>
-          </Vector3>
+          <CoordinateFrame name="CFrame"><X>0</X><Y>-0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <Vector3 name="size">
             <X>586</X>
             <Y>1</Y>
@@ -20163,18 +20239,14 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="485">
+      <Item class="Part" referent="486">
         <Properties>
           <string name="Name">Streets</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <Color3uint8 name="Color3uint8">5395036</Color3uint8>
           <token name="Material">1376</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>0.1</Y>
-            <Z>0</Z>
-          </Vector3>
+          <CoordinateFrame name="CFrame"><X>0</X><Y>0.1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <Vector3 name="size">
             <X>306</X>
             <Y>0.2</Y>
@@ -20183,7 +20255,7 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="SpawnLocation" referent="486">
+      <Item class="SpawnLocation" referent="487">
         <Properties>
           <string name="Name">StreetSpawn</string>
           <bool name="Anchored">true</bool>
@@ -20191,11 +20263,7 @@ end)
           <int name="Duration">0</int>
           <token name="Material">272</token>
           <bool name="Neutral">true</bool>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>0.5</Y>
-            <Z>0</Z>
-          </Vector3>
+          <CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <Vector3 name="size">
             <X>8</X>
             <Y>1</Y>
@@ -20204,27 +20272,23 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Folder" referent="487">
+      <Item class="Folder" referent="488">
         <Properties>
           <string name="Name">Rooftops</string>
         </Properties>
-        <Item class="Model" referent="488">
+        <Item class="Model" referent="489">
           <Properties>
             <string name="Name">Rooftop01</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="489">
+          <Item class="Part" referent="490">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">15895667</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>17</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>17</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>34</Y>
@@ -20233,7 +20297,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="490">
+          <Item class="Part" referent="491">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -20241,11 +20305,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>34.5</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>34.5</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -20255,7 +20315,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="491">
+          <Item class="Part" referent="492">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -20266,11 +20326,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>35.1</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>35.1</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -20281,18 +20337,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="492">
+          <Item class="TrussPart" referent="493">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-118</X>
-                <Y>18</Y>
-                <Z>-100</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-118</X><Y>18</Y><Z>-100</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>36</Y>
@@ -20301,7 +20353,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="493">
+          <Item class="Part" referent="494">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -20309,11 +20361,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-98</X>
-                <Y>37</Y>
-                <Z>-70</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-98</X><Y>37</Y><Z>-70</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20322,7 +20370,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="494">
+            <Item class="ProximityPrompt" referent="495">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -20335,7 +20383,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="495">
+          <Item class="Part" referent="496">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -20366,18 +20414,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="496">
+          <Item class="Part" referent="497">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-84</X>
-                <Y>2</Y>
-                <Z>-29</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-84</X><Y>2</Y><Z>-29</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20387,23 +20431,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="497">
+        <Item class="Model" referent="498">
           <Properties>
             <string name="Name">Rooftop02</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="498">
+          <Item class="Part" referent="499">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">16435041</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>14</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>14</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>28</Y>
@@ -20412,7 +20452,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="499">
+          <Item class="Part" referent="500">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -20420,11 +20460,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>28.5</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>28.5</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -20434,7 +20470,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="500">
+          <Item class="Part" referent="501">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -20445,11 +20481,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>29.1</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>29.1</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -20460,18 +20492,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="501">
+          <Item class="TrussPart" referent="502">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-62</X>
-                <Y>15</Y>
-                <Z>-100</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-62</X><Y>15</Y><Z>-100</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>30</Y>
@@ -20480,7 +20508,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="502">
+          <Item class="Part" referent="503">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -20488,11 +20516,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-42</X>
-                <Y>31</Y>
-                <Z>-70</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-42</X><Y>31</Y><Z>-70</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20501,7 +20525,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="503">
+            <Item class="ProximityPrompt" referent="504">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -20514,7 +20538,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="504">
+          <Item class="Part" referent="505">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -20545,18 +20569,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="505">
+          <Item class="Part" referent="506">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-28</X>
-                <Y>2</Y>
-                <Z>-29</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-28</X><Y>2</Y><Z>-29</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20566,23 +20586,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="506">
+        <Item class="Model" referent="507">
           <Properties>
             <string name="Name">Rooftop03</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="507">
+          <Item class="Part" referent="508">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">9226226</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>18</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>18</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>36</Y>
@@ -20591,7 +20607,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="508">
+          <Item class="Part" referent="509">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -20599,11 +20615,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>36.5</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>36.5</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -20613,7 +20625,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="509">
+          <Item class="Part" referent="510">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -20624,11 +20636,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>37.1</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>37.1</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -20639,18 +20647,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="510">
+          <Item class="TrussPart" referent="511">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-6</X>
-                <Y>19</Y>
-                <Z>-100</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-6</X><Y>19</Y><Z>-100</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>38</Y>
@@ -20659,7 +20663,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="511">
+          <Item class="Part" referent="512">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -20667,11 +20671,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>14</X>
-                <Y>39</Y>
-                <Z>-70</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>14</X><Y>39</Y><Z>-70</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20680,7 +20680,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="512">
+            <Item class="ProximityPrompt" referent="513">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -20693,7 +20693,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="513">
+          <Item class="Part" referent="514">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -20724,18 +20724,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="514">
+          <Item class="Part" referent="515">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>28</X>
-                <Y>2</Y>
-                <Z>-29</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>28</X><Y>2</Y><Z>-29</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20745,23 +20741,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="515">
+        <Item class="Model" referent="516">
           <Properties>
             <string name="Name">Rooftop04</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="516">
+          <Item class="Part" referent="517">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">11395212</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>22</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>22</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>44</Y>
@@ -20770,7 +20762,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="517">
+          <Item class="Part" referent="518">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -20778,11 +20770,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>44.5</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>44.5</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -20792,7 +20780,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="518">
+          <Item class="Part" referent="519">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -20803,11 +20791,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>45.1</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>45.1</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -20818,18 +20802,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="519">
+          <Item class="TrussPart" referent="520">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>50</X>
-                <Y>23</Y>
-                <Z>-100</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>50</X><Y>23</Y><Z>-100</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>46</Y>
@@ -20838,7 +20818,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="520">
+          <Item class="Part" referent="521">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -20846,11 +20826,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>70</X>
-                <Y>47</Y>
-                <Z>-70</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>70</X><Y>47</Y><Z>-70</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20859,7 +20835,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="521">
+            <Item class="ProximityPrompt" referent="522">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -20872,7 +20848,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="522">
+          <Item class="Part" referent="523">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -20903,18 +20879,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="523">
+          <Item class="Part" referent="524">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>84</X>
-                <Y>2</Y>
-                <Z>-29</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>84</X><Y>2</Y><Z>-29</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -20924,23 +20896,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="524">
+        <Item class="Model" referent="525">
           <Properties>
             <string name="Name">Rooftop05</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="525">
+          <Item class="Part" referent="526">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">15441617</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>12</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>12</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>24</Y>
@@ -20949,7 +20917,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="526">
+          <Item class="Part" referent="527">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -20957,11 +20925,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>24.5</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>24.5</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -20971,7 +20935,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="527">
+          <Item class="Part" referent="528">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -20982,11 +20946,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>25.1</Y>
-                <Z>-84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>25.1</Y><Z>-84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -20997,18 +20957,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="528">
+          <Item class="TrussPart" referent="529">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>106</X>
-                <Y>13</Y>
-                <Z>-100</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>106</X><Y>13</Y><Z>-100</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>26</Y>
@@ -21017,7 +20973,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="529">
+          <Item class="Part" referent="530">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -21025,11 +20981,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>126</X>
-                <Y>27</Y>
-                <Z>-70</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>126</X><Y>27</Y><Z>-70</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21038,7 +20990,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="530">
+            <Item class="ProximityPrompt" referent="531">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -21051,7 +21003,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="531">
+          <Item class="Part" referent="532">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -21082,18 +21034,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="532">
+          <Item class="Part" referent="533">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>140</X>
-                <Y>2</Y>
-                <Z>-29</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>140</X><Y>2</Y><Z>-29</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21103,23 +21051,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="533">
+        <Item class="Model" referent="534">
           <Properties>
             <string name="Name">Rooftop06</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="534">
+          <Item class="Part" referent="535">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">16443038</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>13</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>13</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>26</Y>
@@ -21128,7 +21072,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="535">
+          <Item class="Part" referent="536">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -21136,11 +21080,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>26.5</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>26.5</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -21150,7 +21090,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="536">
+          <Item class="Part" referent="537">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -21161,11 +21101,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>27.1</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>27.1</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -21176,18 +21112,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="537">
+          <Item class="TrussPart" referent="538">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-118</X>
-                <Y>14</Y>
-                <Z>-44</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-118</X><Y>14</Y><Z>-44</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>28</Y>
@@ -21196,7 +21128,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="538">
+          <Item class="Part" referent="539">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -21204,11 +21136,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-98</X>
-                <Y>29</Y>
-                <Z>-14</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-98</X><Y>29</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21217,7 +21145,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="539">
+            <Item class="ProximityPrompt" referent="540">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -21230,7 +21158,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="540">
+          <Item class="Part" referent="541">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -21261,18 +21189,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="541">
+          <Item class="Part" referent="542">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-84</X>
-                <Y>2</Y>
-                <Z>27</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-84</X><Y>2</Y><Z>27</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21282,23 +21206,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="542">
+        <Item class="Model" referent="543">
           <Properties>
             <string name="Name">Rooftop07</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="543">
+          <Item class="Part" referent="544">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">10073074</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>20</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>20</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>40</Y>
@@ -21307,7 +21227,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="544">
+          <Item class="Part" referent="545">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -21315,11 +21235,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>40.5</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>40.5</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -21329,7 +21245,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="545">
+          <Item class="Part" referent="546">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -21340,11 +21256,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>41.1</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>41.1</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -21355,18 +21267,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="546">
+          <Item class="TrussPart" referent="547">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-62</X>
-                <Y>21</Y>
-                <Z>-44</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-62</X><Y>21</Y><Z>-44</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>42</Y>
@@ -21375,7 +21283,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="547">
+          <Item class="Part" referent="548">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -21383,11 +21291,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-42</X>
-                <Y>43</Y>
-                <Z>-14</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-42</X><Y>43</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21396,7 +21300,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="548">
+            <Item class="ProximityPrompt" referent="549">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -21409,7 +21313,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="549">
+          <Item class="Part" referent="550">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -21440,18 +21344,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="550">
+          <Item class="Part" referent="551">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-28</X>
-                <Y>2</Y>
-                <Z>27</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-28</X><Y>2</Y><Z>27</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21461,23 +21361,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="551">
+        <Item class="Model" referent="552">
           <Properties>
             <string name="Name">Rooftop08</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="552">
+          <Item class="Part" referent="553">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">15905664</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>13</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>13</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>26</Y>
@@ -21486,7 +21382,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="553">
+          <Item class="Part" referent="554">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -21494,11 +21390,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>26.5</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>26.5</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -21508,7 +21400,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="554">
+          <Item class="Part" referent="555">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -21519,11 +21411,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>27.1</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>27.1</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -21534,18 +21422,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="555">
+          <Item class="TrussPart" referent="556">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-6</X>
-                <Y>14</Y>
-                <Z>-44</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-6</X><Y>14</Y><Z>-44</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>28</Y>
@@ -21554,7 +21438,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="556">
+          <Item class="Part" referent="557">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -21562,11 +21446,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>14</X>
-                <Y>29</Y>
-                <Z>-14</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>14</X><Y>29</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21575,7 +21455,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="557">
+            <Item class="ProximityPrompt" referent="558">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -21588,7 +21468,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="558">
+          <Item class="Part" referent="559">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -21619,18 +21499,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="559">
+          <Item class="Part" referent="560">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>28</X>
-                <Y>2</Y>
-                <Z>27</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>28</X><Y>2</Y><Z>27</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21640,23 +21516,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="560">
+        <Item class="Model" referent="561">
           <Properties>
             <string name="Name">Rooftop09</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="561">
+          <Item class="Part" referent="562">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">15895667</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>17</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>17</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>34</Y>
@@ -21665,7 +21537,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="562">
+          <Item class="Part" referent="563">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -21673,11 +21545,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>34.5</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>34.5</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -21687,7 +21555,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="563">
+          <Item class="Part" referent="564">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -21698,11 +21566,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>35.1</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>35.1</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -21713,18 +21577,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="564">
+          <Item class="TrussPart" referent="565">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>50</X>
-                <Y>18</Y>
-                <Z>-44</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>50</X><Y>18</Y><Z>-44</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>36</Y>
@@ -21733,7 +21593,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="565">
+          <Item class="Part" referent="566">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -21741,11 +21601,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>70</X>
-                <Y>37</Y>
-                <Z>-14</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>70</X><Y>37</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21754,7 +21610,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="566">
+            <Item class="ProximityPrompt" referent="567">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -21767,7 +21623,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="567">
+          <Item class="Part" referent="568">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -21798,18 +21654,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="568">
+          <Item class="Part" referent="569">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>84</X>
-                <Y>2</Y>
-                <Z>27</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>84</X><Y>2</Y><Z>27</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21819,23 +21671,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="569">
+        <Item class="Model" referent="570">
           <Properties>
             <string name="Name">Rooftop10</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="570">
+          <Item class="Part" referent="571">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">16435041</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>21</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>21</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>42</Y>
@@ -21844,7 +21692,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="571">
+          <Item class="Part" referent="572">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -21852,11 +21700,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>42.5</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>42.5</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -21866,7 +21710,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="572">
+          <Item class="Part" referent="573">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -21877,11 +21721,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>43.1</Y>
-                <Z>-28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>43.1</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -21892,18 +21732,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="573">
+          <Item class="TrussPart" referent="574">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>106</X>
-                <Y>22</Y>
-                <Z>-44</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>106</X><Y>22</Y><Z>-44</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>44</Y>
@@ -21912,7 +21748,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="574">
+          <Item class="Part" referent="575">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -21920,11 +21756,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>126</X>
-                <Y>45</Y>
-                <Z>-14</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>126</X><Y>45</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21933,7 +21765,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="575">
+            <Item class="ProximityPrompt" referent="576">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -21946,7 +21778,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="576">
+          <Item class="Part" referent="577">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -21977,18 +21809,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="577">
+          <Item class="Part" referent="578">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>140</X>
-                <Y>2</Y>
-                <Z>27</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>140</X><Y>2</Y><Z>27</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -21998,23 +21826,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="578">
+        <Item class="Model" referent="579">
           <Properties>
             <string name="Name">Rooftop11</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="579">
+          <Item class="Part" referent="580">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">9226226</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>12</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>12</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>24</Y>
@@ -22023,7 +21847,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="580">
+          <Item class="Part" referent="581">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -22031,11 +21855,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>24.5</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>24.5</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -22045,7 +21865,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="581">
+          <Item class="Part" referent="582">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -22056,11 +21876,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>25.1</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>25.1</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -22071,18 +21887,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="582">
+          <Item class="TrussPart" referent="583">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-118</X>
-                <Y>13</Y>
-                <Z>12</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-118</X><Y>13</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>26</Y>
@@ -22091,7 +21903,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="583">
+          <Item class="Part" referent="584">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -22099,11 +21911,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-98</X>
-                <Y>27</Y>
-                <Z>42</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-98</X><Y>27</Y><Z>42</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22112,7 +21920,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="584">
+            <Item class="ProximityPrompt" referent="585">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -22125,7 +21933,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="585">
+          <Item class="Part" referent="586">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -22156,18 +21964,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="586">
+          <Item class="Part" referent="587">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-84</X>
-                <Y>2</Y>
-                <Z>83</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-84</X><Y>2</Y><Z>83</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22177,23 +21981,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="587">
+        <Item class="Model" referent="588">
           <Properties>
             <string name="Name">Rooftop12</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="588">
+          <Item class="Part" referent="589">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">11395212</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>20</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>20</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>40</Y>
@@ -22202,7 +22002,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="589">
+          <Item class="Part" referent="590">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -22210,11 +22010,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>40.5</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>40.5</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -22224,7 +22020,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="590">
+          <Item class="Part" referent="591">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -22235,11 +22031,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>41.1</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>41.1</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -22250,18 +22042,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="591">
+          <Item class="TrussPart" referent="592">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-62</X>
-                <Y>21</Y>
-                <Z>12</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-62</X><Y>21</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>42</Y>
@@ -22270,7 +22058,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="592">
+          <Item class="Part" referent="593">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -22278,11 +22066,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-42</X>
-                <Y>43</Y>
-                <Z>42</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-42</X><Y>43</Y><Z>42</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22291,7 +22075,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="593">
+            <Item class="ProximityPrompt" referent="594">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -22304,7 +22088,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="594">
+          <Item class="Part" referent="595">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -22335,18 +22119,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="595">
+          <Item class="Part" referent="596">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-28</X>
-                <Y>2</Y>
-                <Z>83</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-28</X><Y>2</Y><Z>83</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22356,23 +22136,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="596">
+        <Item class="Model" referent="597">
           <Properties>
             <string name="Name">Rooftop13</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="597">
+          <Item class="Part" referent="598">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">15441617</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>15</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>15</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>30</Y>
@@ -22381,7 +22157,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="598">
+          <Item class="Part" referent="599">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -22389,11 +22165,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>30.5</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>30.5</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -22403,7 +22175,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="599">
+          <Item class="Part" referent="600">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -22414,11 +22186,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>31.1</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>31.1</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -22429,18 +22197,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="600">
+          <Item class="TrussPart" referent="601">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-6</X>
-                <Y>16</Y>
-                <Z>12</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-6</X><Y>16</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>32</Y>
@@ -22449,7 +22213,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="601">
+          <Item class="Part" referent="602">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -22457,11 +22221,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>14</X>
-                <Y>33</Y>
-                <Z>42</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>14</X><Y>33</Y><Z>42</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22470,7 +22230,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="602">
+            <Item class="ProximityPrompt" referent="603">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -22483,7 +22243,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="603">
+          <Item class="Part" referent="604">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -22514,18 +22274,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="604">
+          <Item class="Part" referent="605">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>28</X>
-                <Y>2</Y>
-                <Z>83</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>28</X><Y>2</Y><Z>83</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22535,23 +22291,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="605">
+        <Item class="Model" referent="606">
           <Properties>
             <string name="Name">Rooftop14</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="606">
+          <Item class="Part" referent="607">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">16443038</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>12</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>12</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>24</Y>
@@ -22560,7 +22312,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="607">
+          <Item class="Part" referent="608">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -22568,11 +22320,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>24.5</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>24.5</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -22582,7 +22330,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="608">
+          <Item class="Part" referent="609">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -22593,11 +22341,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>25.1</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>25.1</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -22608,18 +22352,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="609">
+          <Item class="TrussPart" referent="610">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>50</X>
-                <Y>13</Y>
-                <Z>12</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>50</X><Y>13</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>26</Y>
@@ -22628,7 +22368,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="610">
+          <Item class="Part" referent="611">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -22636,11 +22376,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>70</X>
-                <Y>27</Y>
-                <Z>42</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>70</X><Y>27</Y><Z>42</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22649,7 +22385,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="611">
+            <Item class="ProximityPrompt" referent="612">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -22662,7 +22398,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="612">
+          <Item class="Part" referent="613">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -22693,18 +22429,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="613">
+          <Item class="Part" referent="614">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>84</X>
-                <Y>2</Y>
-                <Z>83</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>84</X><Y>2</Y><Z>83</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22714,23 +22446,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="614">
+        <Item class="Model" referent="615">
           <Properties>
             <string name="Name">Rooftop15</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="615">
+          <Item class="Part" referent="616">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">10073074</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>13</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>13</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>26</Y>
@@ -22739,7 +22467,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="616">
+          <Item class="Part" referent="617">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -22747,11 +22475,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>26.5</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>26.5</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -22761,7 +22485,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="617">
+          <Item class="Part" referent="618">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -22772,11 +22496,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>27.1</Y>
-                <Z>28</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>27.1</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -22787,18 +22507,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="618">
+          <Item class="TrussPart" referent="619">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>106</X>
-                <Y>14</Y>
-                <Z>12</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>106</X><Y>14</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>28</Y>
@@ -22807,7 +22523,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="619">
+          <Item class="Part" referent="620">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -22815,11 +22531,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>126</X>
-                <Y>29</Y>
-                <Z>42</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>126</X><Y>29</Y><Z>42</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22828,7 +22540,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="620">
+            <Item class="ProximityPrompt" referent="621">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -22841,7 +22553,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="621">
+          <Item class="Part" referent="622">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -22872,18 +22584,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="622">
+          <Item class="Part" referent="623">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>140</X>
-                <Y>2</Y>
-                <Z>83</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>140</X><Y>2</Y><Z>83</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -22893,23 +22601,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="623">
+        <Item class="Model" referent="624">
           <Properties>
             <string name="Name">Rooftop16</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="624">
+          <Item class="Part" referent="625">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">15905664</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>18</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>18</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>36</Y>
@@ -22918,7 +22622,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="625">
+          <Item class="Part" referent="626">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -22926,11 +22630,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>36.5</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>36.5</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -22940,7 +22640,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="626">
+          <Item class="Part" referent="627">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -22951,11 +22651,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-112</X>
-                <Y>37.1</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-112</X><Y>37.1</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -22966,18 +22662,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="627">
+          <Item class="TrussPart" referent="628">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-118</X>
-                <Y>19</Y>
-                <Z>68</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-118</X><Y>19</Y><Z>68</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>38</Y>
@@ -22986,7 +22678,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="628">
+          <Item class="Part" referent="629">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -22994,11 +22686,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-98</X>
-                <Y>39</Y>
-                <Z>98</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-98</X><Y>39</Y><Z>98</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23007,7 +22695,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="629">
+            <Item class="ProximityPrompt" referent="630">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -23020,7 +22708,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="630">
+          <Item class="Part" referent="631">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -23051,18 +22739,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="631">
+          <Item class="Part" referent="632">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-84</X>
-                <Y>2</Y>
-                <Z>139</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-84</X><Y>2</Y><Z>139</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23072,23 +22756,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="632">
+        <Item class="Model" referent="633">
           <Properties>
             <string name="Name">Rooftop17</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="633">
+          <Item class="Part" referent="634">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">15895667</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>18</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>18</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>36</Y>
@@ -23097,7 +22777,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="634">
+          <Item class="Part" referent="635">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -23105,11 +22785,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>36.5</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>36.5</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -23119,7 +22795,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="635">
+          <Item class="Part" referent="636">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -23130,11 +22806,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>-56</X>
-                <Y>37.1</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-56</X><Y>37.1</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -23145,18 +22817,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="636">
+          <Item class="TrussPart" referent="637">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-62</X>
-                <Y>19</Y>
-                <Z>68</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-62</X><Y>19</Y><Z>68</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>38</Y>
@@ -23165,7 +22833,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="637">
+          <Item class="Part" referent="638">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -23173,11 +22841,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-42</X>
-                <Y>39</Y>
-                <Z>98</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-42</X><Y>39</Y><Z>98</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23186,7 +22850,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="638">
+            <Item class="ProximityPrompt" referent="639">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -23199,7 +22863,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="639">
+          <Item class="Part" referent="640">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -23230,18 +22894,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="640">
+          <Item class="Part" referent="641">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>-28</X>
-                <Y>2</Y>
-                <Z>139</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-28</X><Y>2</Y><Z>139</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23251,23 +22911,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="641">
+        <Item class="Model" referent="642">
           <Properties>
             <string name="Name">Rooftop18</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="642">
+          <Item class="Part" referent="643">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">16435041</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>13</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>13</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>26</Y>
@@ -23276,7 +22932,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="643">
+          <Item class="Part" referent="644">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -23284,11 +22940,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>26.5</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>26.5</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -23298,7 +22950,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="644">
+          <Item class="Part" referent="645">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -23309,11 +22961,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>0</X>
-                <Y>27.1</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>0</X><Y>27.1</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -23324,18 +22972,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="645">
+          <Item class="TrussPart" referent="646">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>-6</X>
-                <Y>14</Y>
-                <Z>68</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>-6</X><Y>14</Y><Z>68</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>28</Y>
@@ -23344,7 +22988,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="646">
+          <Item class="Part" referent="647">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -23352,11 +22996,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>14</X>
-                <Y>29</Y>
-                <Z>98</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>14</X><Y>29</Y><Z>98</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23365,7 +23005,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="647">
+            <Item class="ProximityPrompt" referent="648">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -23378,7 +23018,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="648">
+          <Item class="Part" referent="649">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -23409,18 +23049,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="649">
+          <Item class="Part" referent="650">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>28</X>
-                <Y>2</Y>
-                <Z>139</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>28</X><Y>2</Y><Z>139</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23430,23 +23066,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="650">
+        <Item class="Model" referent="651">
           <Properties>
             <string name="Name">Rooftop19</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="651">
+          <Item class="Part" referent="652">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">9226226</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>15</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>15</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>30</Y>
@@ -23455,7 +23087,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="652">
+          <Item class="Part" referent="653">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -23463,11 +23095,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>30.5</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>30.5</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -23477,7 +23105,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="653">
+          <Item class="Part" referent="654">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -23488,11 +23116,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>56</X>
-                <Y>31.1</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>56</X><Y>31.1</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -23503,18 +23127,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="654">
+          <Item class="TrussPart" referent="655">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>50</X>
-                <Y>16</Y>
-                <Z>68</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>50</X><Y>16</Y><Z>68</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>32</Y>
@@ -23523,7 +23143,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="655">
+          <Item class="Part" referent="656">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -23531,11 +23151,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>70</X>
-                <Y>33</Y>
-                <Z>98</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>70</X><Y>33</Y><Z>98</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23544,7 +23160,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="656">
+            <Item class="ProximityPrompt" referent="657">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -23557,7 +23173,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="657">
+          <Item class="Part" referent="658">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -23588,18 +23204,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="658">
+          <Item class="Part" referent="659">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>84</X>
-                <Y>2</Y>
-                <Z>139</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>84</X><Y>2</Y><Z>139</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23609,23 +23221,19 @@ end)
             </Properties>
           </Item>
         </Item>
-        <Item class="Model" referent="659">
+        <Item class="Model" referent="660">
           <Properties>
             <string name="Name">Rooftop20</string>
             <bool name="NeedsPivotMigration">false</bool>
           </Properties>
-          <Item class="Part" referent="660">
+          <Item class="Part" referent="661">
             <Properties>
               <string name="Name">Building</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">11395212</Color3uint8>
               <token name="Material">848</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>13</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>13</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>26</Y>
@@ -23634,7 +23242,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="661">
+          <Item class="Part" referent="662">
             <Properties>
               <string name="Name">Roof</string>
               <bool name="Anchored">true</bool>
@@ -23642,11 +23250,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">14407372</Color3uint8>
               <token name="Material">816</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>26.5</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>26.5</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>30</X>
                 <Y>1</Y>
@@ -23656,7 +23260,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="662">
+          <Item class="Part" referent="663">
             <Properties>
               <string name="Name">LaunchPad</string>
               <bool name="Anchored">true</bool>
@@ -23667,11 +23271,7 @@ end)
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">16763955</Color3uint8>
               <token name="Material">288</token>
-              <Vector3 name="Position">
-                <X>112</X>
-                <Y>27.1</Y>
-                <Z>84</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>112</X><Y>27.1</Y><Z>84</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>12</X>
                 <Y>0.2</Y>
@@ -23682,18 +23282,14 @@ end)
               <float name="Transparency">0.6</float>
             </Properties>
           </Item>
-          <Item class="TrussPart" referent="663">
+          <Item class="TrussPart" referent="664">
             <Properties>
               <string name="Name">Ladder</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">7557688</Color3uint8>
               <token name="Material">512</token>
-              <Vector3 name="Position">
-                <X>106</X>
-                <Y>14</Y>
-                <Z>68</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>106</X><Y>14</Y><Z>68</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>2</X>
                 <Y>28</Y>
@@ -23702,7 +23298,7 @@ end)
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
-          <Item class="Part" referent="664">
+          <Item class="Part" referent="665">
             <Properties>
               <string name="Name">ZipStart</string>
               <bool name="Anchored">true</bool>
@@ -23710,11 +23306,7 @@ end)
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>126</X>
-                <Y>29</Y>
-                <Z>98</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>126</X><Y>29</Y><Z>98</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23723,7 +23315,7 @@ end)
               <BinaryString name="Tags">WmlwTGluZQ==</BinaryString>
               <token name="TopSurface">0</token>
             </Properties>
-            <Item class="ProximityPrompt" referent="665">
+            <Item class="ProximityPrompt" referent="666">
               <Properties>
                 <string name="Name">Prompt</string>
                 <string name="ActionText">Zip down</string>
@@ -23736,7 +23328,7 @@ end)
               </Properties>
             </Item>
           </Item>
-          <Item class="Part" referent="666">
+          <Item class="Part" referent="667">
             <Properties>
               <string name="Name">ZipCable</string>
               <bool name="Anchored">true</bool>
@@ -23767,18 +23359,14 @@ end)
               </Vector3>
             </Properties>
           </Item>
-          <Item class="Part" referent="667">
+          <Item class="Part" referent="668">
             <Properties>
               <string name="Name">ZipEnd</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
               <Color3uint8 name="Color3uint8">5066073</Color3uint8>
               <token name="Material">1088</token>
-              <Vector3 name="Position">
-                <X>140</X>
-                <Y>2</Y>
-                <Z>139</Z>
-              </Vector3>
+              <CoordinateFrame name="CFrame"><X>140</X><Y>2</Y><Z>139</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <Vector3 name="size">
                 <X>1.2</X>
                 <Y>4</Y>
@@ -23789,11 +23377,11 @@ end)
           </Item>
         </Item>
       </Item>
-      <Item class="Folder" referent="668">
+      <Item class="Folder" referent="669">
         <Properties>
           <string name="Name">DuelRing</string>
         </Properties>
-        <Item class="Part" referent="669">
+        <Item class="Part" referent="670">
           <Properties>
             <string name="Name">RingFloor</string>
             <bool name="Anchored">true</bool>
@@ -23823,7 +23411,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="670">
+        <Item class="Part" referent="671">
           <Properties>
             <string name="Name">RingInner</string>
             <bool name="Anchored">true</bool>
@@ -23853,18 +23441,14 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="671">
+        <Item class="Part" referent="672">
           <Properties>
             <string name="Name">Tower1</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
             <Color3uint8 name="Color3uint8">5849203</Color3uint8>
             <token name="Material">848</token>
-            <Vector3 name="Position">
-              <X>223</X>
-              <Y>20</Y>
-              <Z>-28</Z>
-            </Vector3>
+            <CoordinateFrame name="CFrame"><X>223</X><Y>20</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <Vector3 name="size">
               <X>16</X>
               <Y>40</Y>
@@ -23873,7 +23457,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="672">
+        <Item class="Part" referent="673">
           <Properties>
             <string name="Name">DuelPad1</string>
             <bool name="Anchored">true</bool>
@@ -23881,11 +23465,7 @@ end)
             <token name="BottomSurface">0</token>
             <Color3uint8 name="Color3uint8">16747571</Color3uint8>
             <token name="Material">288</token>
-            <Vector3 name="Position">
-              <X>223</X>
-              <Y>40.2</Y>
-              <Z>-28</Z>
-            </Vector3>
+            <CoordinateFrame name="CFrame"><X>223</X><Y>40.2</Y><Z>-28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <Vector3 name="size">
               <X>10</X>
               <Y>0.4</Y>
@@ -23895,18 +23475,14 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="673">
+        <Item class="Part" referent="674">
           <Properties>
             <string name="Name">Tower2</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
             <Color3uint8 name="Color3uint8">5849203</Color3uint8>
             <token name="Material">848</token>
-            <Vector3 name="Position">
-              <X>223</X>
-              <Y>20</Y>
-              <Z>28</Z>
-            </Vector3>
+            <CoordinateFrame name="CFrame"><X>223</X><Y>20</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <Vector3 name="size">
               <X>16</X>
               <Y>40</Y>
@@ -23915,7 +23491,7 @@ end)
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
-        <Item class="Part" referent="674">
+        <Item class="Part" referent="675">
           <Properties>
             <string name="Name">DuelPad2</string>
             <bool name="Anchored">true</bool>
@@ -23923,11 +23499,7 @@ end)
             <token name="BottomSurface">0</token>
             <Color3uint8 name="Color3uint8">16747571</Color3uint8>
             <token name="Material">288</token>
-            <Vector3 name="Position">
-              <X>223</X>
-              <Y>40.2</Y>
-              <Z>28</Z>
-            </Vector3>
+            <CoordinateFrame name="CFrame"><X>223</X><Y>40.2</Y><Z>28</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <Vector3 name="size">
               <X>10</X>
               <Y>0.4</Y>
@@ -23938,18 +23510,14 @@ end)
           </Properties>
         </Item>
       </Item>
-      <Item class="Part" referent="675">
+      <Item class="Part" referent="676">
         <Properties>
           <string name="Name">CutsBoard</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <Color3uint8 name="Color3uint8">2039598</Color3uint8>
           <token name="Material">272</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>16</Y>
-            <Z>-149</Z>
-          </Vector3>
+          <CoordinateFrame name="CFrame"><X>0</X><Y>16</Y><Z>-149</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <Vector3 name="size">
             <X>36</X>
             <Y>24</Y>
@@ -23958,18 +23526,14 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="676">
+      <Item class="Part" referent="677">
         <Properties>
           <string name="Name">CutsBoardPostL</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <Color3uint8 name="Color3uint8">5066066</Color3uint8>
           <token name="Material">1088</token>
-          <Vector3 name="Position">
-            <X>-15</X>
-            <Y>2</Y>
-            <Z>-149</Z>
-          </Vector3>
+          <CoordinateFrame name="CFrame"><X>-15</X><Y>2</Y><Z>-149</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <Vector3 name="size">
             <X>1.5</X>
             <Y>4</Y>
@@ -23978,18 +23542,14 @@ end)
           <token name="TopSurface">0</token>
         </Properties>
       </Item>
-      <Item class="Part" referent="677">
+      <Item class="Part" referent="678">
         <Properties>
           <string name="Name">CutsBoardPostR</string>
           <bool name="Anchored">true</bool>
           <token name="BottomSurface">0</token>
           <Color3uint8 name="Color3uint8">5066066</Color3uint8>
           <token name="Material">1088</token>
-          <Vector3 name="Position">
-            <X>15</X>
-            <Y>2</Y>
-            <Z>-149</Z>
-          </Vector3>
+          <CoordinateFrame name="CFrame"><X>15</X><Y>2</Y><Z>-149</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
           <Vector3 name="size">
             <X>1.5</X>
             <Y>4</Y>

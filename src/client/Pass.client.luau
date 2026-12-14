@@ -31,7 +31,7 @@ local function rewardText(index: number, short: boolean): string
 	end
 	if tier.Kite then
 		local kite = Config.Kites.List[tier.Kite]
-		return if short then "🪁 NEW" else (if kite then kite.DisplayName else tier.Kite) .. " kite (only here!)"
+		return if short then "🎏 NEW" else (if kite then kite.DisplayName else tier.Kite) .. " kite (only here!)"
 	elseif tier.Capsules then
 		return if short then tier.Capsules .. " 🎁" else tier.Capsules .. (if tier.Capsules == 1 then " capsule" else " capsules")
 	end

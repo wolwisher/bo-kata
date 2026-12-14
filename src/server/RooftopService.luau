@@ -82,14 +82,54 @@ local function moveToRoof(player: Player, character: Model)
 	if not roof then
 		return
 	end
-	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	if not root then
+		return
+	end
+	-- Wait until the character is really in the world. Moving it during CharacterAdded is
+	-- undone by the player's own spawn (the client owns its physics), which left players
+	-- standing on the street in play tests.
+	local waited = 0
+	while character.Parent ~= workspace and waited < 10 do
+		waited += task.wait(0.1)
+	end
+	if character.Parent ~= workspace then
 		return
 	end
 	local top = roof.Position + Vector3.new(0, roof.Size.Y / 2 + R.SpawnHeightAboveRoof, 0)
 	-- Stand on the launch pad (E1-1: one tap to fly), facing the middle of the roof.
 	local spot = top + Vector3.new(0, 0, 3)
-	character:PivotTo(CFrame.lookAt(spot, Vector3.new(top.X, spot.Y, top.Z)))
+	local target = CFrame.lookAt(spot, Vector3.new(top.X, spot.Y, top.Z))
+	pcall(function()
+		player:RequestStreamAroundAsync(spot, 5)
+	end)
+	-- On a slow first load the client keeps sending its old spawn position for many seconds,
+	-- which undoes the move. Keep putting the character back until it has stayed on the
+	-- roof for 2 seconds in a row (or 30 seconds pass). Only a character that is below the
+	-- roof (still at street level) is moved, so walking around on the roof is never undone.
+	local started, stableSince = os.clock(), nil :: number?
+	while os.clock() - started < 30 do
+		if not character.Parent or player.Character ~= character then
+			return
+		end
+		local onRoof = (root.Position - spot).Magnitude < 20 and root.Position.Y > top.Y - 6
+		if onRoof then
+			stableSince = stableSince or os.clock()
+			if os.clock() - (stableSince :: number) >= 2 then
+				return
+			end
+		else
+			stableSince = nil
+			if root.Position.Y < top.Y - 6 then
+				root.AssemblyLinearVelocity = Vector3.zero
+				character:PivotTo(target)
+			else
+				return -- the player is up high somewhere else on purpose (flying, a zip line)
+			end
+		end
+		task.wait(0.5)
+	end
+	warn("[Rooftop] Could not move " .. player.Name .. " onto rooftop " .. tostring(roof:GetAttribute("RooftopId")))
 end
 
 -- Roof ids sorted by height. Normal players fill the lowest roofs first, so the tallest

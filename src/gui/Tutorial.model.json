@@ -46,7 +46,8 @@
      0.12,
      0.18
     ],
-    "BackgroundTransparency": 0.1
+    "BackgroundTransparency": 0.1,
+    "Active": true
    },
    "children": [
     {

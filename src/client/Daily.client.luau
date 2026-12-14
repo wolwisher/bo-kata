@@ -38,7 +38,7 @@ local function show()
 		local frame = tiles:FindFirstChild("Day" .. i) :: Frame?
 		if frame then
 			(frame:WaitForChild("DayName") :: TextLabel).Text = "Day " .. tile.Day;
-			(frame:WaitForChild("Icon") :: TextLabel).Text = if tile.Capsules > 0 then "🎁" else "🪙"
+			(frame:WaitForChild("Icon") :: TextLabel).Text = if tile.Capsules > 0 then "🎁" else "💰"
 			local reward = frame:WaitForChild("Reward") :: TextLabel
 			reward.Text = if tile.Capsules > 0 then string.format("%d +🎁", tile.Coins) else tostring(tile.Coins)
 			local check = frame:WaitForChild("Check") :: TextLabel
