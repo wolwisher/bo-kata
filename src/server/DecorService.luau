@@ -121,7 +121,28 @@ local function buildItem(model: Model, item: string, base: CFrame, kiteId: strin
 	end
 end
 
+-- A Kite Stand shows its kite only while the player still owns it (a kite can be cut, lost or gifted).
+local function shownKite(player: Player, p: DataService.Placement): string?
+	local kite = p.Kite
+	return if kite and DataService.OwnsKite(player, kite) then kite else nil
+end
+
+-- What the stands currently show, so a KiteCounts change only rebuilds when a stand must change.
+local shown: { [Player]: string } = {}
+local function standSignature(player: Player): string
+	local _, placed = DataService.GetDecor(player)
+	local parts = {}
+	local list: { DataService.Placement } = placed or {}
+	for _, p in list do
+		if p.Item == "KiteStand" then
+			table.insert(parts, tostring(shownKite(player, p)))
+		end
+	end
+	return table.concat(parts, ",")
+end
+
 local function rebuild(player: Player)
+	shown[player] = standSignature(player)
 	if folders[player] then
 		folders[player]:Destroy()
 		folders[player] = nil
@@ -139,7 +160,7 @@ local function rebuild(player: Player)
 		local model = Instance.new("Model")
 		model.Name = p.Item
 		model:SetAttribute("Cell", DecorGrid.Key(p.X, p.Z))
-		buildItem(model, p.Item, surface * CFrame.new(x, 0, z) * CFrame.Angles(0, p.R * math.pi / 2, 0), p.Kite)
+		buildItem(model, p.Item, surface * CFrame.new(x, 0, z) * CFrame.Angles(0, p.R * math.pi / 2, 0), shownKite(player, p))
 		model.Parent = folder
 	end
 	folder.Parent = roof.Parent or roof
@@ -278,6 +299,11 @@ function DecorService.Start()
 		player:GetAttributeChangedSignal("DataLoaded"):Connect(function()
 			rebuild(player)
 		end)
+		player:GetAttributeChangedSignal("KiteCounts"):Connect(function()
+			if folders[player] and standSignature(player) ~= shown[player] then
+				rebuild(player)
+			end
+		end)
 		if player:GetAttribute("DataLoaded") then
 			rebuild(player)
 		end
@@ -292,6 +318,7 @@ function DecorService.Start()
 			folders[player] = nil
 		end
 		lastRequest[player] = nil
+		shown[player] = nil
 	end)
 end
 
