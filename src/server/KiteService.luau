@@ -46,6 +46,7 @@ type KiteState = {
 	lastLength: number,
 	connections: { RBXScriptConnection },
 	trickStart: number?, -- E15-2 a loop in progress
+	spookUntil: number?, -- E15-3 pigeons: wobble until
 }
 
 type LooseKite = {
@@ -631,6 +632,19 @@ local function stepKite(player: Player, state: KiteState)
 		accel += right * (state.steer * Config.Steer.MaxAccel)
 	end
 
+	-- E15-3 spooked by pigeons: a smooth random sideways shove.
+	local spook = state.spookUntil
+	if spook then
+		if os.clock() >= spook then
+			state.spookUntil = nil
+		else
+			local t = os.clock() * 3
+			local seed = player.UserId % 1000
+			local shove = Vector3.new(math.noise(t, seed, 0.5), math.noise(t, seed, 7.3) * 0.5, math.noise(t, seed, 13.1))
+			accel += shove * (Config.Flocks.WobbleAccel * 2)
+		end
+	end
+
 	state.force.Force = accel * kite.AssemblyMass
 	-- Face upwind, pitched back by the angle of attack, banked when steering, rolled into a diamond.
 	local bank = CFrame.Angles(0, 0, -state.steer * math.rad(Config.Steer.BankDeg))
@@ -728,6 +742,14 @@ function KiteService.GetLines(): { Line }
 		end
 	end
 	return lines
+end
+
+-- E15-3: make a flying kite wobble for a while.
+function KiteService.Spook(player: Player, seconds: number)
+	local state = kites[player]
+	if state and not state.crashed then
+		state.spookUntil = os.clock() + seconds
+	end
 end
 
 function KiteService.IsFlying(player: Player): boolean

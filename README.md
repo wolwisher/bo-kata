@@ -99,6 +99,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E14-6** Patang Pass (🎫 on the HUD): a 4-week season. All XP you earn also fills 20 tiers that pay at once (coins, capsules on tiers 5/10/15) and tier 20 gives the Megh Malhar kite, which isn't in the shop, capsules or sets. Tune in `Config.Pass`.
 - **E15-1** Sky charms: glowing 🪙 / ⭐ / 🎁 pickups appear beside flying kites. Steer your kite through one first to take it (coins, XP, or rarely a capsule). The server checks kite positions. New achievement: Charm Chaser (50 charms). Tune in `Config.Charms`.
 - **E15-2** Kite loops: tap 🌀 LOOP while flying (R on PC) and your kite does a full loop. A loop that ends safely pays coins, and loops within 6 s of each other build a combo (x2, x3, ...) for more. A loop costs lift, so looping too low can crash you. Coins are capped per minute, and long combos are called out to the server. Three new achievements: Loop the Loop, Acrobat and Showboat.
+- **E15-3** Pigeon flocks: every 35–55 s while someone is flying, a V of pigeons crosses the sky at kite height (🕊 warning in the feed). A kite the flock flies through wobbles for 2.5 s, which is dangerous mid-pech. Steer clear, or lure the flock into a rival's kite. Checked on the server.
 - Pass and product IDs go in `Config.Monetization` (all 0 for now, so hidden). See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).
 - A cut kite is lost by its owner and kept by whoever loots it; unlooted kites go back to the owner. The starter kite is unlimited.
 

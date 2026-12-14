@@ -84,6 +84,7 @@ Thirteen epics, 38 stories. Build every MVP story before launch. v1.1 stories sh
 | E14-6 | Retention | As a player, I want a season track with a kite I can't get anywhere else | 20 tiers over 4 weeks from XP; exclusive kite at tier 20 | v1.1 |
 | E15-1 | Flying | As a flyer, I want things to steer for while I wait for a fight | Charms spawn near kites; first kite through takes it; server-checked | v1.1 |
 | E15-2 | Flying | As a flyer, I want tricks that show skill and reward risk | LOOP spins the kite with less lift; combos pay more; per-minute coin cap; server-timed | v1.1 |
+| E15-3 | Flying | As a flyer, I want the sky to feel alive and a little unpredictable | Pigeon flocks cross at kite height; a kite they pass through wobbles; server-checked | v1.1 |
 
 ## Building it in Roblox Studio
 

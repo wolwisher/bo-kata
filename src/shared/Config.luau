@@ -466,6 +466,21 @@ Config.Charms = {
 	} :: { [string]: { Icon: string, Color: Color3, Coins: number, XP: number, Capsules: number } },
 }
 
+-- E15-3 pigeon flocks: every Every (+ up to EveryJitter) seconds while someone flies, Birds pigeons cross the
+-- sky through a flying kite's height at Speed. A kite within Radius of the flock wobbles for WobbleSeconds.
+Config.Flocks = {
+	Every = 35,
+	EveryJitter = 20,
+	Birds = 7,
+	Speed = 28,
+	Distance = 140, -- the flock starts this far from its target kite and flies twice as far
+	HeightJitter = 6,
+	MinY = 30,
+	Radius = 9,
+	WobbleSeconds = 2.5,
+	WobbleAccel = 70,
+}
+
 -- E14-6 Patang Pass: a 4-week season (starts Monday 00:00 UTC). All XP you earn also fills 20 tiers that pay
 -- at once. The last tier is a kite you can't get anywhere else (coins instead if you already have one).
 Config.Pass = {

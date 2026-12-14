@@ -205,6 +205,12 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 			end
 			showFeed(def.Icon .. " Sky charm!  " .. table.concat(parts, "  "))
 		end
+	elseif kind == "Flock" then -- E15-3
+		if player:GetAttribute("KiteState") == "Flying" then
+			showFeed("🕊 Pigeons incoming! Keep your kite clear.")
+		end
+	elseif kind == "Spooked" then
+		showBanner("🕊 Pigeons!", Color3.fromRGB(200, 205, 220))
 	elseif kind == "Liked" then -- E6-3 (message, ok)
 		showFeed(tostring(a))
 	elseif kind == "GotLike" then -- E6-3 (likerUserId, coins)
