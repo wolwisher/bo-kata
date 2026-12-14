@@ -139,6 +139,28 @@ local function refreshShop()
 			end)
 		end
 	end
+	-- E4-5 kite tails
+	local ownedTails = decode("TailsOwned")
+	local equippedTail = player:GetAttribute("Tail")
+	for _, id in Config.Tails.Order do
+		local tail = Config.Tails.List[id]
+		order += 1
+		local swatch = tail.Colors[1] or Color3.fromRGB(220, 220, 220)
+		local detail = "Kite tail" .. (if tail.Glow then " · glows" else "") .. (if #tail.Colors >= 2 then " · " .. #tail.Colors .. " colours" else "")
+		if id == equippedTail or (equippedTail == nil and id == Config.Tails.Default) then
+			addShopRow(order, swatch, tail.DisplayName, detail, "EQUIPPED", false, function() end)
+		elseif ownedTails[id] or id == Config.Tails.Default then
+			addShopRow(order, swatch, tail.DisplayName, detail, "EQUIP", true, function()
+				request("Equip", "Tail", id, shopMessage)
+			end)
+		elseif (tonumber(player:GetAttribute("Level")) or 1) < tail.Level then
+			addShopRow(order, swatch, tail.DisplayName, detail, "Lv " .. tail.Level, false, function() end)
+		else
+			addShopRow(order, swatch, tail.DisplayName, detail, tail.Price .. " coins", coins() >= tail.Price, function()
+				request("Buy", "Tail", id, shopMessage)
+			end)
+		end
+	end
 	-- Robux items (E10): only those with a real Id in Config.Monetization are shown.
 	local robuxColor = Color3.fromRGB(0, 176, 111)
 	for _, name in Config.Monetization.PassOrder do
@@ -415,7 +437,7 @@ local function refreshCoins()
 	coinsLabel.Text = "Coins " .. coins()
 end
 
-for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId", "Level", "Pass_DoubleCoins", "Pass_VIPRooftop" } do
+for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId", "Level", "Pass_DoubleCoins", "Pass_VIPRooftop", "TailsOwned", "Tail" } do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		refreshCoins()
 		refreshShop()

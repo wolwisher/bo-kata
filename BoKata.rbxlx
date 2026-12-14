@@ -258,6 +258,23 @@ Config.Strings = {
 	Order = { "PlainDor", "MangoDor", "ThunderDor" },
 }
 
+-- E4-5 kite tails (dum): a cosmetic ribbon behind every kite you fly. Colors run from the kite to the tip;
+-- "Default" uses the kite's own accent colour. Glow makes the tail shine. Bought and equipped in the shop.
+Config.Tails = {
+	Default = "Default",
+	Order = { "Default", "Saffron", "Tricolour", "Peacock", "Firefly" },
+	List = {
+		Default = { DisplayName = "Kite Colour Tail", Price = 0, Level = 1, Colors = {} },
+		Saffron = { DisplayName = "Saffron Tail", Price = 250, Level = 2, Colors = { Color3.fromRGB(255, 140, 30), Color3.fromRGB(255, 215, 90) } },
+		Tricolour = { DisplayName = "Tricolour Tail", Price = 600, Level = 5,
+			Colors = { Color3.fromRGB(255, 153, 51), Color3.fromRGB(255, 255, 255), Color3.fromRGB(19, 136, 8) } },
+		Peacock = { DisplayName = "Peacock Tail", Price = 1000, Level = 8,
+			Colors = { Color3.fromRGB(20, 90, 160), Color3.fromRGB(20, 160, 150), Color3.fromRGB(120, 200, 70) } },
+		Firefly = { DisplayName = "Firefly Tail", Price = 1800, Level = 12, Glow = true,
+			Colors = { Color3.fromRGB(230, 255, 120), Color3.fromRGB(255, 240, 160) } },
+	} :: { [string]: { DisplayName: string, Price: number, Level: number, Colors: { Color3 }, Glow: boolean? } },
+}
+
 -- Rarity tiers, E5-1. Each tier adds its own look to kites of that tier (see KiteService.applyRarity).
 Config.Rarities = {
 	Order = { "Common", "Rare", "Epic", "Legendary", "Mythic" },
@@ -1353,6 +1370,8 @@ export type Data = {
 	Gifts: { Day: number, Count: number }, -- E7-3 gifts sent today
 	Pass: { Id: number, XP: number, Paid: number }, -- E14-6 Patang Pass this season
 	Likes: { Day: number, Given: { [string]: boolean }, GivenCount: number, PaidCoins: number }, -- E6-3 today
+	TailsOwned: { [string]: boolean }, -- E4-5
+	Tail: string, -- E4-5 equipped tail
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -1388,6 +1407,8 @@ local TEMPLATE: Data = {
 	Gifts = { Day = -1, Count = 0 },
 	Pass = { Id = -1, XP = 0, Paid = 0 },
 	Likes = { Day = -1, Given = {}, GivenCount = 0, PaidCoins = 0 },
+	TailsOwned = {},
+	Tail = Config.Tails.Default,
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -1434,6 +1455,8 @@ local function publish(player: Player)
 	player:SetAttribute("Coins", data.Coins)
 	player:SetAttribute("KiteCounts", HttpService:JSONEncode(data.KiteCounts))
 	player:SetAttribute("StringsOwned", HttpService:JSONEncode(data.StringsOwned))
+	player:SetAttribute("TailsOwned", HttpService:JSONEncode(data.TailsOwned)) -- E4-5
+	player:SetAttribute("Tail", data.Tail)
 	player:SetAttribute("EquippedKite", data.EquippedKite)
 	player:SetAttribute("StringId", data.EquippedString)
 	player:SetAttribute("Level", data.Level)
@@ -1487,6 +1510,19 @@ local function sanitize(data: Data)
 	end
 	if not data.StringsOwned[data.EquippedString] then
 		data.EquippedString = Config.Strings.Default
+	end
+	-- E4-5 tails
+	if typeof(data.TailsOwned) ~= "table" then
+		data.TailsOwned = {}
+	end
+	for id in data.TailsOwned do
+		if not Config.Tails.List[id] then
+			data.TailsOwned[id] = nil
+		end
+	end
+	data.TailsOwned[Config.Tails.Default] = true
+	if typeof(data.Tail) ~= "string" or not data.TailsOwned[data.Tail] then
+		data.Tail = Config.Tails.Default
 	end
 	if typeof(data.Level) ~= "number" or data.Level < 1 then
 		data.Level = 1
@@ -1789,6 +1825,30 @@ function DataService.EquipKite(player: Player, kiteId: string): boolean
 		return false
 	end
 	data.EquippedKite = kiteId
+	publish(player)
+	return true
+end
+
+-- E4-5 tails
+function DataService.OwnsTail(player: Player, tailId: string): boolean
+	local data = dataOf(player)
+	return data ~= nil and data.TailsOwned[tailId] == true
+end
+
+function DataService.AddTail(player: Player, tailId: string)
+	local data = dataOf(player)
+	if data and Config.Tails.List[tailId] then
+		data.TailsOwned[tailId] = true
+		publish(player)
+	end
+end
+
+function DataService.EquipTail(player: Player, tailId: string): boolean
+	local data = dataOf(player)
+	if not data or not data.TailsOwned[tailId] then
+		return false
+	end
+	data.Tail = tailId
 	publish(player)
 	return true
 end
@@ -3596,6 +3656,21 @@ local function buildKite(player: Player, kiteId: string, spawnCFrame: CFrame): (
 		tail.Transparency = NumberSequence.new(0, 1)
 	end
 	applyRarity(kite, kiteType, tail)
+	-- E4-5 the player's equipped tail colours (after rarity, so a bought tail wins over the default look)
+	local tailId = player:GetAttribute("Tail")
+	local tailDef = if typeof(tailId) == "string" then Config.Tails.List[tailId] else nil
+	if tail and tailDef and #tailDef.Colors > 0 then
+		local keys = {}
+		local n = #tailDef.Colors
+		for i, c in tailDef.Colors do
+			table.insert(keys, ColorSequenceKeypoint.new(if n == 1 then 0 else (i - 1) / (n - 1), c))
+		end
+		if n == 1 then
+			table.insert(keys, ColorSequenceKeypoint.new(1, tailDef.Colors[1]))
+		end
+		tail.Color = ColorSequence.new(keys)
+		tail.LightEmission = if tailDef.Glow then 1 else tail.LightEmission
+	end
 
 	return kite, bridle :: Attachment
 end
@@ -5559,6 +5634,26 @@ local function buyString(player: Player, id: string): Result
 	return { ok = true, message = "Bought and equipped " .. dor.DisplayName .. "!" }
 end
 
+-- E4-5 kite tails
+local function buyTail(player: Player, id: string): Result
+	local tail = Config.Tails.List[id]
+	if not tail or tail.Price <= 0 then
+		return fail("This tail isn't sold in the shop")
+	end
+	if DataService.OwnsTail(player, id) then
+		return fail("You already own this tail")
+	end
+	if DataService.GetLevel(player) < tail.Level then
+		return fail("Unlocks at level " .. tail.Level)
+	end
+	if not DataService.TrySpend(player, tail.Price, "Tail:" .. id) then
+		return fail("Not enough coins")
+	end
+	DataService.AddTail(player, id)
+	DataService.EquipTail(player, id)
+	return { ok = true, message = "Bought and equipped " .. tail.DisplayName .. "!" }
+end
+
 -- E5-3: open a capsule. The roll happens here on the server, using the odds the client shows.
 local function openCapsule(player: Player): Result
 	if not DataService.TakeCapsule(player) then
@@ -5601,6 +5696,8 @@ local function onRequest(player: Player, action: unknown, kind: unknown, id: unk
 			return buyKite(player, id)
 		elseif kind == "String" then
 			return buyString(player, id)
+		elseif kind == "Tail" then
+			return buyTail(player, id)
 		end
 	elseif action == "Equip" then
 		if kind == "Kite" then
@@ -5609,6 +5706,9 @@ local function onRequest(player: Player, action: unknown, kind: unknown, id: unk
 		elseif kind == "String" then
 			local ok = DataService.EquipString(player, id)
 			return if ok then { ok = true, message = "String equipped! It's used on your next launch." } else fail("You don't own that string")
+		elseif kind == "Tail" then
+			local ok = DataService.EquipTail(player, id)
+			return if ok then { ok = true, message = "Tail equipped! You'll see it on your next launch." } else fail("You don't own that tail")
 		end
 	end
 	return fail("Bad request")
@@ -19204,6 +19304,28 @@ local function refreshShop()
 			end)
 		end
 	end
+	-- E4-5 kite tails
+	local ownedTails = decode("TailsOwned")
+	local equippedTail = player:GetAttribute("Tail")
+	for _, id in Config.Tails.Order do
+		local tail = Config.Tails.List[id]
+		order += 1
+		local swatch = tail.Colors[1] or Color3.fromRGB(220, 220, 220)
+		local detail = "Kite tail" .. (if tail.Glow then " · glows" else "") .. (if #tail.Colors >= 2 then " · " .. #tail.Colors .. " colours" else "")
+		if id == equippedTail or (equippedTail == nil and id == Config.Tails.Default) then
+			addShopRow(order, swatch, tail.DisplayName, detail, "EQUIPPED", false, function() end)
+		elseif ownedTails[id] or id == Config.Tails.Default then
+			addShopRow(order, swatch, tail.DisplayName, detail, "EQUIP", true, function()
+				request("Equip", "Tail", id, shopMessage)
+			end)
+		elseif (tonumber(player:GetAttribute("Level")) or 1) < tail.Level then
+			addShopRow(order, swatch, tail.DisplayName, detail, "Lv " .. tail.Level, false, function() end)
+		else
+			addShopRow(order, swatch, tail.DisplayName, detail, tail.Price .. " coins", coins() >= tail.Price, function()
+				request("Buy", "Tail", id, shopMessage)
+			end)
+		end
+	end
 	-- Robux items (E10): only those with a real Id in Config.Monetization are shown.
 	local robuxColor = Color3.fromRGB(0, 176, 111)
 	for _, name in Config.Monetization.PassOrder do
@@ -19480,7 +19602,7 @@ local function refreshCoins()
 	coinsLabel.Text = "Coins " .. coins()
 end
 
-for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId", "Level", "Pass_DoubleCoins", "Pass_VIPRooftop" } do
+for _, attribute in { "Coins", "KiteCounts", "StringsOwned", "EquippedKite", "StringId", "Level", "Pass_DoubleCoins", "Pass_VIPRooftop", "TailsOwned", "Tail" } do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		refreshCoins()
 		refreshShop()

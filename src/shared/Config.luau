@@ -141,6 +141,23 @@ Config.Strings = {
 	Order = { "PlainDor", "MangoDor", "ThunderDor" },
 }
 
+-- E4-5 kite tails (dum): a cosmetic ribbon behind every kite you fly. Colors run from the kite to the tip;
+-- "Default" uses the kite's own accent colour. Glow makes the tail shine. Bought and equipped in the shop.
+Config.Tails = {
+	Default = "Default",
+	Order = { "Default", "Saffron", "Tricolour", "Peacock", "Firefly" },
+	List = {
+		Default = { DisplayName = "Kite Colour Tail", Price = 0, Level = 1, Colors = {} },
+		Saffron = { DisplayName = "Saffron Tail", Price = 250, Level = 2, Colors = { Color3.fromRGB(255, 140, 30), Color3.fromRGB(255, 215, 90) } },
+		Tricolour = { DisplayName = "Tricolour Tail", Price = 600, Level = 5,
+			Colors = { Color3.fromRGB(255, 153, 51), Color3.fromRGB(255, 255, 255), Color3.fromRGB(19, 136, 8) } },
+		Peacock = { DisplayName = "Peacock Tail", Price = 1000, Level = 8,
+			Colors = { Color3.fromRGB(20, 90, 160), Color3.fromRGB(20, 160, 150), Color3.fromRGB(120, 200, 70) } },
+		Firefly = { DisplayName = "Firefly Tail", Price = 1800, Level = 12, Glow = true,
+			Colors = { Color3.fromRGB(230, 255, 120), Color3.fromRGB(255, 240, 160) } },
+	} :: { [string]: { DisplayName: string, Price: number, Level: number, Colors: { Color3 }, Glow: boolean? } },
+}
+
 -- Rarity tiers, E5-1. Each tier adds its own look to kites of that tier (see KiteService.applyRarity).
 Config.Rarities = {
 	Order = { "Common", "Rare", "Epic", "Legendary", "Mythic" },

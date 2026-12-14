@@ -89,6 +89,26 @@ local function buyString(player: Player, id: string): Result
 	return { ok = true, message = "Bought and equipped " .. dor.DisplayName .. "!" }
 end
 
+-- E4-5 kite tails
+local function buyTail(player: Player, id: string): Result
+	local tail = Config.Tails.List[id]
+	if not tail or tail.Price <= 0 then
+		return fail("This tail isn't sold in the shop")
+	end
+	if DataService.OwnsTail(player, id) then
+		return fail("You already own this tail")
+	end
+	if DataService.GetLevel(player) < tail.Level then
+		return fail("Unlocks at level " .. tail.Level)
+	end
+	if not DataService.TrySpend(player, tail.Price, "Tail:" .. id) then
+		return fail("Not enough coins")
+	end
+	DataService.AddTail(player, id)
+	DataService.EquipTail(player, id)
+	return { ok = true, message = "Bought and equipped " .. tail.DisplayName .. "!" }
+end
+
 -- E5-3: open a capsule. The roll happens here on the server, using the odds the client shows.
 local function openCapsule(player: Player): Result
 	if not DataService.TakeCapsule(player) then
@@ -131,6 +151,8 @@ local function onRequest(player: Player, action: unknown, kind: unknown, id: unk
 			return buyKite(player, id)
 		elseif kind == "String" then
 			return buyString(player, id)
+		elseif kind == "Tail" then
+			return buyTail(player, id)
 		end
 	elseif action == "Equip" then
 		if kind == "Kite" then
@@ -139,6 +161,9 @@ local function onRequest(player: Player, action: unknown, kind: unknown, id: unk
 		elseif kind == "String" then
 			local ok = DataService.EquipString(player, id)
 			return if ok then { ok = true, message = "String equipped! It's used on your next launch." } else fail("You don't own that string")
+		elseif kind == "Tail" then
+			local ok = DataService.EquipTail(player, id)
+			return if ok then { ok = true, message = "Tail equipped! You'll see it on your next launch." } else fail("You don't own that tail")
 		end
 	end
 	return fail("Bad request")

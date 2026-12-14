@@ -45,6 +45,8 @@ export type Data = {
 	Gifts: { Day: number, Count: number }, -- E7-3 gifts sent today
 	Pass: { Id: number, XP: number, Paid: number }, -- E14-6 Patang Pass this season
 	Likes: { Day: number, Given: { [string]: boolean }, GivenCount: number, PaidCoins: number }, -- E6-3 today
+	TailsOwned: { [string]: boolean }, -- E4-5
+	Tail: string, -- E4-5 equipped tail
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -80,6 +82,8 @@ local TEMPLATE: Data = {
 	Gifts = { Day = -1, Count = 0 },
 	Pass = { Id = -1, XP = 0, Paid = 0 },
 	Likes = { Day = -1, Given = {}, GivenCount = 0, PaidCoins = 0 },
+	TailsOwned = {},
+	Tail = Config.Tails.Default,
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -126,6 +130,8 @@ local function publish(player: Player)
 	player:SetAttribute("Coins", data.Coins)
 	player:SetAttribute("KiteCounts", HttpService:JSONEncode(data.KiteCounts))
 	player:SetAttribute("StringsOwned", HttpService:JSONEncode(data.StringsOwned))
+	player:SetAttribute("TailsOwned", HttpService:JSONEncode(data.TailsOwned)) -- E4-5
+	player:SetAttribute("Tail", data.Tail)
 	player:SetAttribute("EquippedKite", data.EquippedKite)
 	player:SetAttribute("StringId", data.EquippedString)
 	player:SetAttribute("Level", data.Level)
@@ -179,6 +185,19 @@ local function sanitize(data: Data)
 	end
 	if not data.StringsOwned[data.EquippedString] then
 		data.EquippedString = Config.Strings.Default
+	end
+	-- E4-5 tails
+	if typeof(data.TailsOwned) ~= "table" then
+		data.TailsOwned = {}
+	end
+	for id in data.TailsOwned do
+		if not Config.Tails.List[id] then
+			data.TailsOwned[id] = nil
+		end
+	end
+	data.TailsOwned[Config.Tails.Default] = true
+	if typeof(data.Tail) ~= "string" or not data.TailsOwned[data.Tail] then
+		data.Tail = Config.Tails.Default
 	end
 	if typeof(data.Level) ~= "number" or data.Level < 1 then
 		data.Level = 1
@@ -481,6 +500,30 @@ function DataService.EquipKite(player: Player, kiteId: string): boolean
 		return false
 	end
 	data.EquippedKite = kiteId
+	publish(player)
+	return true
+end
+
+-- E4-5 tails
+function DataService.OwnsTail(player: Player, tailId: string): boolean
+	local data = dataOf(player)
+	return data ~= nil and data.TailsOwned[tailId] == true
+end
+
+function DataService.AddTail(player: Player, tailId: string)
+	local data = dataOf(player)
+	if data and Config.Tails.List[tailId] then
+		data.TailsOwned[tailId] = true
+		publish(player)
+	end
+end
+
+function DataService.EquipTail(player: Player, tailId: string): boolean
+	local data = dataOf(player)
+	if not data or not data.TailsOwned[tailId] then
+		return false
+	end
+	data.Tail = tailId
 	publish(player)
 	return true
 end

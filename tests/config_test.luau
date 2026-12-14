@@ -84,6 +84,17 @@ do
 	check("flocks pace", F.Every > 5 and F.EveryJitter >= 0 and F.Birds >= 1 and F.Speed > 0 and F.Distance > F.Radius)
 	check("flock wobble", F.Radius > 0 and F.WobbleSeconds > 0 and F.WobbleAccel > 0 and F.WobbleAccel < Config.Kite.MaxAeroAccel * 2)
 end
+do -- E4-5 tails
+	local T = Config.Tails
+	check("default tail is free and listed", T.List[T.Default] ~= nil and T.List[T.Default].Price == 0 and T.Order[1] == T.Default)
+	for _, id in T.Order do
+		local def = T.List[id]
+		check("tail " .. id .. " exists", def ~= nil)
+		if def and id ~= T.Default then
+			check("tail " .. id .. " priced, levelled, coloured", def.Price > 0 and def.Level >= 1 and #def.Colors >= 1 and #def.Colors <= 8)
+		end
+	end
+end
 check("likes are limited and pay", Config.Likes.PerDay >= 1 and Config.Likes.Coins > 0 and Config.Likes.CoinsPerDay >= Config.Likes.Coins and Config.Likes.PromptDistance > 5)
 do
 	local T = Config.Tricks

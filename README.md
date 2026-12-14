@@ -67,6 +67,7 @@ This repo is a [Rojo](https://rojo.space) project. `BoKata.rbxlx` is a ready-bui
 - **E4-1** Coins for cuts (25), loots (15) and every minute of flying (5). All payouts in `Config.Economy`.
 - **E4-2** Shop for strings (Mango Dor, Thunder Dor) and kites; every purchase checked on the server. (Decor waits for E6-2 placement.)
 - **E4-4** Kite of the day: each UTC day one shop kite is ⭐ featured at the top of the shop at 25% off. It's the same kite for everyone, and the server charges the sale price.
+- **E4-5** Kite tails (dum): buy and equip a tail in the shop: Saffron, Tricolour, Peacock or a glowing Firefly tail (level-gated, 250–1800 coins). Every kite you fly trails your tail's colours, even over a rarity's rainbow. Saved like strings.
 - **E4-3** ProfileStore saves coins, kites, strings and stats on leave and every 2 minutes, and reloads on join.
 - **E5-1** 12 kites in 5 tiers. Common: plain tail; Rare: longer tail; Epic: glow; Legendary: glow + sparkles; Mythic: rainbow tail + flame.
 - **E5-2** Kite Book shows every kite: owned ones in colour (tap to equip), missing ones as dark "???" silhouettes.

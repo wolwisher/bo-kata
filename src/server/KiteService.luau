@@ -269,6 +269,21 @@ local function buildKite(player: Player, kiteId: string, spawnCFrame: CFrame): (
 		tail.Transparency = NumberSequence.new(0, 1)
 	end
 	applyRarity(kite, kiteType, tail)
+	-- E4-5 the player's equipped tail colours (after rarity, so a bought tail wins over the default look)
+	local tailId = player:GetAttribute("Tail")
+	local tailDef = if typeof(tailId) == "string" then Config.Tails.List[tailId] else nil
+	if tail and tailDef and #tailDef.Colors > 0 then
+		local keys = {}
+		local n = #tailDef.Colors
+		for i, c in tailDef.Colors do
+			table.insert(keys, ColorSequenceKeypoint.new(if n == 1 then 0 else (i - 1) / (n - 1), c))
+		end
+		if n == 1 then
+			table.insert(keys, ColorSequenceKeypoint.new(1, tailDef.Colors[1]))
+		end
+		tail.Color = ColorSequence.new(keys)
+		tail.LightEmission = if tailDef.Glow then 1 else tail.LightEmission
+	end
 
 	return kite, bridle :: Attachment
 end
