@@ -9,7 +9,7 @@
     "Size": [
      586.0,
      1,
-     344.0
+     424.0
     ],
     "Position": [
      0,
@@ -168,6 +168,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -332,6 +333,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -123.0,
+         36,
+         -73.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -123.0,
+           39.5,
+           -73.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -100.0,
+         38.5,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -100.0,
+         41,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -422,6 +553,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -586,6 +718,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -67.0,
+         30,
+         -73.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -67.0,
+           33.5,
+           -73.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -44.0,
+         32.5,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -44.0,
+         35,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -676,6 +938,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -840,6 +1103,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -11.0,
+         38,
+         -73.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -11.0,
+           41.5,
+           -73.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         12.0,
+         40.5,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         12.0,
+         43,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -930,6 +1323,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -1094,6 +1488,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         45.0,
+         46,
+         -73.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           45.0,
+           49.5,
+           -73.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         68.0,
+         48.5,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         68.0,
+         51,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -1184,6 +1708,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -1348,6 +1873,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         101.0,
+         26,
+         -73.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           101.0,
+           29.5,
+           -73.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         124.0,
+         28.5,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         124.0,
+         31,
+         -96.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -1438,6 +2093,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -1602,6 +2258,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -123.0,
+         28,
+         -17.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -123.0,
+           31.5,
+           -17.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -100.0,
+         30.5,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -100.0,
+         33,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -1692,6 +2478,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -1856,6 +2643,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -67.0,
+         42,
+         -17.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -67.0,
+           45.5,
+           -17.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -44.0,
+         44.5,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -44.0,
+         47,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -1946,6 +2863,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -2110,6 +3028,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -11.0,
+         28,
+         -17.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -11.0,
+           31.5,
+           -17.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         12.0,
+         30.5,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         12.0,
+         33,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -2200,6 +3248,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -2364,6 +3413,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         45.0,
+         36,
+         -17.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           45.0,
+           39.5,
+           -17.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         68.0,
+         38.5,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         68.0,
+         41,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -2454,6 +3633,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -2618,6 +3798,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         101.0,
+         44,
+         -17.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           101.0,
+           47.5,
+           -17.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         124.0,
+         46.5,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         124.0,
+         49,
+         -40.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -2708,6 +4018,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -2872,6 +4183,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -123.0,
+         26,
+         39.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -123.0,
+           29.5,
+           39.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -100.0,
+         28.5,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -100.0,
+         31,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -2962,6 +4403,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -3126,6 +4568,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -67.0,
+         42,
+         39.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -67.0,
+           45.5,
+           39.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -44.0,
+         44.5,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -44.0,
+         47,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -3216,6 +4788,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -3380,6 +4953,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -11.0,
+         32,
+         39.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -11.0,
+           35.5,
+           39.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         12.0,
+         34.5,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         12.0,
+         37,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -3470,6 +5173,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -3634,6 +5338,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         45.0,
+         26,
+         39.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           45.0,
+           29.5,
+           39.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         68.0,
+         28.5,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         68.0,
+         31,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -3724,6 +5558,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -3888,6 +5723,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         101.0,
+         28,
+         39.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           101.0,
+           31.5,
+           39.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         124.0,
+         30.5,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         124.0,
+         33,
+         16.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -3978,6 +5943,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -4142,6 +6108,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -123.0,
+         38,
+         95.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -123.0,
+           41.5,
+           95.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -100.0,
+         40.5,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -100.0,
+         43,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -4232,6 +6328,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -4396,6 +6493,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -67.0,
+         38,
+         95.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -67.0,
+           41.5,
+           95.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         -44.0,
+         40.5,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         -44.0,
+         43,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -4486,6 +6713,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -4650,6 +6878,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         -11.0,
+         28,
+         95.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -11.0,
+           31.5,
+           95.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         12.0,
+         30.5,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         12.0,
+         33,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -4740,6 +7098,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -4904,6 +7263,136 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         45.0,
+         32,
+         95.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           45.0,
+           35.5,
+           95.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         68.0,
+         34.5,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         68.0,
+         37,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
       }
      ]
     },
@@ -4994,6 +7483,7 @@
         "CanQuery": false,
         "CanTouch": false,
         "Transparency": 0.6,
+        "CastShadow": false,
         "Tags": [
          "LaunchZone"
         ]
@@ -5157,6 +7647,136 @@
         "Material": "Metal",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "TankStand",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         2,
+         4
+        ],
+        "Position": [
+         101.0,
+         28,
+         95.0
+        ],
+        "Color": [
+         0.45,
+         0.45,
+         0.48
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "WaterTank",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         5,
+         4.4,
+         4.4
+        ],
+        "Color": [
+         0.12,
+         0.12,
+         0.14
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Shape": "Cylinder",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           101.0,
+           31.5,
+           95.0
+          ],
+          "orientation": [
+           [
+            0,
+            -1,
+            0
+           ],
+           [
+            1,
+            0,
+            0
+           ],
+           [
+            0,
+            0,
+            1
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "AntennaPole",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.3,
+         7,
+         0.3
+        ],
+        "Position": [
+         124.0,
+         30.5,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "AntennaBar",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         4,
+         0.25,
+         0.25
+        ],
+        "Position": [
+         124.0,
+         33,
+         72.0
+        ],
+        "Color": [
+         0.7,
+         0.7,
+         0.72
+        ],
+        "Material": "Metal",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false
        }
       }
      ]
@@ -5371,6 +7991,6594 @@
      },
      "attributes": {
       "DuelPad": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "FestivalLights",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Lights01",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         26.683,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -84.0,
+           37.0,
+           -90.0
+          ],
+          "orientation": [
+           [
+            0.97439,
+            0.22486,
+            -0.0
+           ],
+           [
+            -0.22486,
+            0.97439,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -93.75,
+         38.594,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -90.5,
+         37.375,
+         -90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -87.25,
+         36.344,
+         -90.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -84.0,
+         35.5,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -80.75,
+         34.844,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -77.5,
+         34.375,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -74.25,
+         34.094,
+         -90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights02",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         29.53,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -84.0,
+           39.0,
+           -22.0
+          ],
+          "orientation": [
+           [
+            0.88047,
+            -0.4741,
+            0.0
+           ],
+           [
+            0.4741,
+            0.88047,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -94.111,
+         32.963,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -91.222,
+         34.074,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -88.333,
+         35.333,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -85.444,
+         36.741,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -82.556,
+         38.296,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -79.667,
+         40.0,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -76.778,
+         41.852,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -73.889,
+         43.852,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights03",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         30.529,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -84.0,
+           38.0,
+           22.0
+          ],
+          "orientation": [
+           [
+            0.85166,
+            -0.5241,
+            0.0
+           ],
+           [
+            0.5241,
+            0.85166,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -94.4,
+         31.06,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -91.8,
+         32.24,
+         22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -89.2,
+         33.54,
+         22.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -86.6,
+         34.96,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -84.0,
+         36.5,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -81.4,
+         38.16,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -78.8,
+         39.94,
+         22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -76.2,
+         41.84,
+         22.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb09",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -73.6,
+         43.86,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights04",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         26.0,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -84.0,
+           42.0,
+           90.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -93.75,
+         41.344,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -90.5,
+         40.875,
+         90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -87.25,
+         40.594,
+         90.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -84.0,
+         40.5,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -80.75,
+         40.594,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -77.5,
+         40.875,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -74.25,
+         41.344,
+         90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights05",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         27.203,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -28.0,
+           38.0,
+           -78.0
+          ],
+          "orientation": [
+           [
+            0.95578,
+            -0.29409,
+            0.0
+           ],
+           [
+            0.29409,
+            0.95578,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -38.111,
+         34.296,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -35.222,
+         34.741,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -32.333,
+         35.333,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -29.444,
+         36.074,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -26.556,
+         36.963,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -23.667,
+         38.0,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -20.778,
+         39.185,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -17.889,
+         40.519,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights06",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         29.53,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -28.0,
+           39.0,
+           -34.0
+          ],
+          "orientation": [
+           [
+            0.88047,
+            0.4741,
+            -0.0
+           ],
+           [
+            -0.4741,
+            0.88047,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -38.111,
+         43.852,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -35.222,
+         41.852,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -32.333,
+         40.0,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -29.444,
+         38.296,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -26.556,
+         36.741,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -23.667,
+         35.333,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -20.778,
+         34.074,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -17.889,
+         32.963,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights07",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         27.857,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -28.0,
+           41.0,
+           34.0
+          ],
+          "orientation": [
+           [
+            0.93335,
+            0.35898,
+            -0.0
+           ],
+           [
+            -0.35898,
+            0.93335,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -38.111,
+         44.296,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -35.222,
+         42.741,
+         34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -32.333,
+         41.333,
+         34.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -29.444,
+         40.074,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -26.556,
+         38.963,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -23.667,
+         38.0,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -20.778,
+         37.185,
+         34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -17.889,
+         36.519,
+         34.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights08",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         27.857,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -28.0,
+           37.0,
+           78.0
+          ],
+          "orientation": [
+           [
+            0.93335,
+            0.35898,
+            -0.0
+           ],
+           [
+            -0.35898,
+            0.93335,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -38.111,
+         40.296,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -35.222,
+         38.741,
+         78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -32.333,
+         37.333,
+         78.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -29.444,
+         36.074,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -26.556,
+         34.963,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -23.667,
+         34.0,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -20.778,
+         33.185,
+         78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         -17.889,
+         32.519,
+         78.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights09",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         27.203,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           28.0,
+           46.0,
+           -90.0
+          ],
+          "orientation": [
+           [
+            0.95578,
+            -0.29409,
+            0.0
+           ],
+           [
+            0.29409,
+            0.95578,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         17.889,
+         42.296,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         20.778,
+         42.741,
+         -90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         23.667,
+         43.333,
+         -90.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         26.556,
+         44.074,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         29.444,
+         44.963,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         32.333,
+         46.0,
+         -90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         35.222,
+         47.185,
+         -90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         38.111,
+         48.519,
+         -90.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights10",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         27.203,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           28.0,
+           36.0,
+           -22.0
+          ],
+          "orientation": [
+           [
+            0.95578,
+            -0.29409,
+            0.0
+           ],
+           [
+            0.29409,
+            0.95578,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         17.889,
+         32.296,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         20.778,
+         32.741,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         23.667,
+         33.333,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         26.556,
+         34.074,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         29.444,
+         34.963,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         32.333,
+         36.0,
+         -22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         35.222,
+         37.185,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         38.111,
+         38.519,
+         -22.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights11",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         26.683,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           28.0,
+           33.0,
+           22.0
+          ],
+          "orientation": [
+           [
+            0.97439,
+            0.22486,
+            -0.0
+           ],
+           [
+            -0.22486,
+            0.97439,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         18.25,
+         34.594,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         21.5,
+         33.375,
+         22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         24.75,
+         32.344,
+         22.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         28.0,
+         31.5,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         31.25,
+         30.844,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         34.5,
+         30.375,
+         22.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         37.75,
+         30.094,
+         22.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights12",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         26.306,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           28.0,
+           34.0,
+           90.0
+          ],
+          "orientation": [
+           [
+            0.98837,
+            -0.15206,
+            0.0
+           ],
+           [
+            0.15206,
+            0.98837,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         18.25,
+         31.844,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         21.5,
+         31.875,
+         90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         24.75,
+         32.094,
+         90.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         28.0,
+         32.5,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         31.25,
+         33.094,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         34.5,
+         33.875,
+         90.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         37.75,
+         34.844,
+         90.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights13",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         32.802,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           84.0,
+           40.0,
+           -78.0
+          ],
+          "orientation": [
+           [
+            0.79262,
+            0.60971,
+            -0.0
+           ],
+           [
+            -0.60971,
+            0.79262,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         73.6,
+         47.46,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         76.2,
+         45.04,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         78.8,
+         42.74,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         81.4,
+         40.56,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         84.0,
+         38.5,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         86.6,
+         36.56,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         89.2,
+         34.74,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         91.8,
+         33.04,
+         -78.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb09",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         94.4,
+         31.46,
+         -78.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights14",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         27.203,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           84.0,
+           44.0,
+           -34.0
+          ],
+          "orientation": [
+           [
+            0.95578,
+            -0.29409,
+            0.0
+           ],
+           [
+            0.29409,
+            0.95578,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         73.889,
+         40.296,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         76.778,
+         40.741,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         79.667,
+         41.333,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         82.556,
+         42.074,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         85.444,
+         42.963,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         88.333,
+         44.0,
+         -34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         91.222,
+         45.185,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb08",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         94.111,
+         46.519,
+         -34.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights15",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         26.077,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           84.0,
+           31.0,
+           34.0
+          ],
+          "orientation": [
+           [
+            0.99705,
+            -0.0767,
+            0.0
+           ],
+           [
+            0.0767,
+            0.99705,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         74.25,
+         29.594,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         77.5,
+         29.375,
+         34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         80.75,
+         29.344,
+         34.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         84.0,
+         29.5,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         87.25,
+         29.844,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         90.5,
+         30.375,
+         34.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         93.75,
+         31.094,
+         34.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lights16",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Wire",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+         26.306,
+         0.12,
+         0.12
+        ],
+        "Color": [
+         0.15,
+         0.15,
+         0.15
+        ],
+        "Material": "SmoothPlastic",
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           84.0,
+           34.0,
+           78.0
+          ],
+          "orientation": [
+           [
+            0.98837,
+            0.15206,
+            -0.0
+           ],
+           [
+            -0.15206,
+            0.98837,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "Bulb01",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         74.25,
+         34.844,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb02",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         77.5,
+         33.875,
+         78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb03",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         80.75,
+         33.094,
+         78.0
+        ],
+        "Color": [
+         0.3,
+         0.7,
+         1
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb04",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         84.0,
+         32.5,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.45,
+         0.85
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb05",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         87.25,
+         32.094,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.3,
+         0.3
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb06",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         90.5,
+         31.875,
+         78.0
+        ],
+        "Color": [
+         1,
+         0.85,
+         0.2
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      },
+      {
+       "name": "Bulb07",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         0.7,
+         0.7,
+         0.7
+        ],
+        "Position": [
+         93.75,
+         31.844,
+         78.0
+        ],
+        "Color": [
+         0.3,
+         0.9,
+         0.4
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Trees",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Tree01",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -145,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -145,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree02",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -115,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -115,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree03",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -85,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -85,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree04",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -55,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -55,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree05",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -25,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -25,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree07",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         35,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         35,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree08",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         65,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         65,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree09",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         95,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         95,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree10",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         125,
+         5,
+         -137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         125,
+         13,
+         -137.0
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree11",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -145,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -145,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree12",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -115,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -115,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree13",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -85,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -85,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree14",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -55,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -55,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree15",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -25,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -25,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree16",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         5,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         5,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree17",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         35,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         35,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree18",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         65,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         65,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree19",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         95,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         95,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree20",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         125,
+         5,
+         137.0
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         125,
+         13,
+         137.0
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree21",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         -117
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         -117
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree22",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         -87
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         -87
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree23",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         -57
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         -57
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree24",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         -27
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         -27
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree25",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         3
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         3
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree26",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         33
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         33
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree27",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         63
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         63
+        ],
+        "Color": [
+         0.2,
+         0.55,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree28",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         93
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         93
+        ],
+        "Color": [
+         0.2,
+         0.6000000000000001,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    },
+    {
+     "name": "Tree29",
+     "className": "Model",
+     "children": [
+      {
+       "name": "Trunk",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         2,
+         10,
+         2
+        ],
+        "Position": [
+         -165.0,
+         5,
+         123
+        ],
+        "Color": [
+         0.42,
+         0.28,
+         0.18
+        ],
+        "Material": "Wood",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "Leaves",
+       "className": "Part",
+       "properties": {
+        "Anchored": true,
+        "Size": [
+         11,
+         11,
+         11
+        ],
+        "Position": [
+         -165.0,
+         13,
+         123
+        ],
+        "Color": [
+         0.2,
+         0.65,
+         0.22
+        ],
+        "Material": "Grass",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "Shape": "Ball",
+        "CastShadow": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Landmark",
+   "className": "Model",
+   "children": [
+    {
+     "name": "Base",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       34,
+       16,
+       34
+      ],
+      "Position": [
+       0,
+       8,
+       177.0
+      ],
+      "Color": [
+       0.93,
+       0.88,
+       0.8
+      ],
+      "Material": "Marble",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "Dome",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       26,
+       26,
+       26
+      ],
+      "Position": [
+       0,
+       18,
+       177.0
+      ],
+      "Color": [
+       0.96,
+       0.95,
+       0.92
+      ],
+      "Material": "Marble",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "Spire",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       1,
+       8,
+       1
+      ],
+      "Position": [
+       0,
+       34,
+       177.0
+      ],
+      "Color": [
+       1,
+       0.82,
+       0.3
+      ],
+      "Material": "Metal",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "CanCollide": false,
+      "CastShadow": false
+     }
+    },
+    {
+     "name": "Minaret1",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       4,
+       44,
+       4
+      ],
+      "Position": [
+       -17,
+       22,
+       160.0
+      ],
+      "Color": [
+       0.9,
+       0.82,
+       0.7
+      ],
+      "Material": "Marble",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "MinaretTop1",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       5,
+       3,
+       5
+      ],
+      "Position": [
+       -17,
+       45.5,
+       160.0
+      ],
+      "Color": [
+       1,
+       0.82,
+       0.3
+      ],
+      "Material": "Metal",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "Minaret2",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       4,
+       44,
+       4
+      ],
+      "Position": [
+       17,
+       22,
+       160.0
+      ],
+      "Color": [
+       0.9,
+       0.82,
+       0.7
+      ],
+      "Material": "Marble",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "MinaretTop2",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       5,
+       3,
+       5
+      ],
+      "Position": [
+       17,
+       45.5,
+       160.0
+      ],
+      "Color": [
+       1,
+       0.82,
+       0.3
+      ],
+      "Material": "Metal",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "Minaret3",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       4,
+       44,
+       4
+      ],
+      "Position": [
+       -17,
+       22,
+       194.0
+      ],
+      "Color": [
+       0.9,
+       0.82,
+       0.7
+      ],
+      "Material": "Marble",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "MinaretTop3",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       5,
+       3,
+       5
+      ],
+      "Position": [
+       -17,
+       45.5,
+       194.0
+      ],
+      "Color": [
+       1,
+       0.82,
+       0.3
+      ],
+      "Material": "Metal",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "Minaret4",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       4,
+       44,
+       4
+      ],
+      "Position": [
+       17,
+       22,
+       194.0
+      ],
+      "Color": [
+       0.9,
+       0.82,
+       0.7
+      ],
+      "Material": "Marble",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "MinaretTop4",
+     "className": "Part",
+     "properties": {
+      "Anchored": true,
+      "Size": [
+       5,
+       3,
+       5
+      ],
+      "Position": [
+       17,
+       45.5,
+       194.0
+      ],
+      "Color": [
+       1,
+       0.82,
+       0.3
+      ],
+      "Material": "Metal",
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
      }
     }
    ]

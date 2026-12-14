@@ -181,6 +181,7 @@ Config.Kites = {
 		"GoldenBasant", "ThunderBaaz",
 		"AandhiDragon", "PhoenixBasant",
 		"MeghMalhar",
+		"NeonChakri", "MehndiPatang", "GalaxyGuddi", "ShahiTaj",
 	},
 	List = {
 		PlainPatang = { DisplayName = "Plain Patang", Rarity = "Common", Color = Color3.fromRGB(235, 64, 52), Accent = Color3.fromRGB(255, 255, 255), Price = 0 },
@@ -197,6 +198,11 @@ Config.Kites = {
 		PhoenixBasant = { DisplayName = "Phoenix Basant", Rarity = "Mythic", Color = Color3.fromRGB(255, 80, 20), Accent = Color3.fromRGB(255, 220, 60), Price = nil },
 		-- E14-6 Patang Pass reward: not in the shop, capsules or collection sets
 		MeghMalhar = { DisplayName = "Megh Malhar", Rarity = "Epic", Color = Color3.fromRGB(70, 90, 140), Accent = Color3.fromRGB(170, 220, 255), Price = nil, PassOnly = true },
+		-- New designs (December update)
+		NeonChakri = { DisplayName = "Neon Chakri", Rarity = "Rare", Color = Color3.fromRGB(20, 240, 200), Accent = Color3.fromRGB(255, 40, 160), Price = 600 },
+		MehndiPatang = { DisplayName = "Mehndi Patang", Rarity = "Epic", Color = Color3.fromRGB(150, 70, 30), Accent = Color3.fromRGB(255, 170, 60), Price = 1800 },
+		GalaxyGuddi = { DisplayName = "Galaxy Guddi", Rarity = "Epic", Color = Color3.fromRGB(60, 20, 120), Accent = Color3.fromRGB(120, 220, 255), Price = nil },
+		ShahiTaj = { DisplayName = "Shahi Taj", Rarity = "Legendary", Color = Color3.fromRGB(250, 245, 235), Accent = Color3.fromRGB(230, 170, 30), Price = 6000 },
 	} :: { [string]: { DisplayName: string, Rarity: string, Color: Color3, Accent: Color3, Price: number?, PassOnly: boolean? } },
 }
 
@@ -633,6 +639,19 @@ Config.Debug = {
 	StudioWindIntervalOverride = nil :: number?,
 	-- Print wind changes to the output.
 	LogWindChanges = true,
+}
+
+-- Playtime gifts (PlaytimeService): coins after this many minutes in one visit, plus one favourite reminder.
+Config.PlaytimeGifts = {
+	Steps = {
+		{ Minutes = 5, Coins = 25 },
+		{ Minutes = 10, Coins = 40 },
+		{ Minutes = 20, Coins = 60 },
+		{ Minutes = 30, Coins = 90 },
+		{ Minutes = 45, Coins = 120 },
+		{ Minutes = 60, Coins = 200 },
+	},
+	FavouriteReminderMinutes = 8,
 }
 
 return Config

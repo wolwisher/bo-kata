@@ -1,5 +1,5 @@
 --!strict
--- Bo Kata! server entry point. Starts the services in order.
+-- Kite Wars: Rooftop Battles (Bo Kata) server entry point. Starts the services in order.
 
 local Server = script.Parent
 local DataService = require(Server:WaitForChild("DataService"))
@@ -19,9 +19,11 @@ local GiftService = require(Server:WaitForChild("GiftService"))
 local LikeService = require(Server:WaitForChild("LikeService"))
 local CharmService = require(Server:WaitForChild("CharmService"))
 local FlockService = require(Server:WaitForChild("FlockService"))
+local PlaytimeService = require(Server:WaitForChild("PlaytimeService"))
 local SelfTest = require(Server:WaitForChild("SelfTest"))
 
 DataService.Start()
+PlaytimeService.Start()
 TeamService.Start()
 RooftopService.Start()
 WindService.Start()
