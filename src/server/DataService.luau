@@ -44,6 +44,7 @@ export type Data = {
 	Sets: { [string]: boolean }, -- E14-5 rarities whose set reward was paid
 	Gifts: { Day: number, Count: number }, -- E7-3 gifts sent today
 	Pass: { Id: number, XP: number, Paid: number }, -- E14-6 Patang Pass this season
+	Likes: { Day: number, Given: { [string]: boolean }, GivenCount: number, PaidCoins: number }, -- E6-3 today
 }
 
 export type Placement = { Item: string, X: number, Z: number, R: number, Kite: string? }
@@ -78,6 +79,7 @@ local TEMPLATE: Data = {
 	Sets = {},
 	Gifts = { Day = -1, Count = 0 },
 	Pass = { Id = -1, XP = 0, Paid = 0 },
+	Likes = { Day = -1, Given = {}, GivenCount = 0, PaidCoins = 0 },
 }
 
 local questById: { [string]: { Id: string, Text: string, Stat: string, Goal: number, Coins: number, XP: number } } = {}
@@ -134,6 +136,7 @@ local function publish(player: Player)
 	player:SetAttribute("Cuts", data.Stats.Cuts or 0) -- E8-3 leaderstats
 	player:SetAttribute("AdsLeft", DataService.AdsLeft(player))
 	player:SetAttribute("GiftsLeft", DataService.GiftsLeft(player)) -- E7-3
+	player:SetAttribute("Likes", data.Stats.Likes or 0) -- E6-3
 	local pass = passState(data) -- E14-6
 	player:SetAttribute("Pass", HttpService:JSONEncode({ XP = pass.XP, Paid = pass.Paid, Ends = Progression.SeasonEnds(os.time(), Config.Pass.Weeks) }))
 	player:SetAttribute("DecorOwned", HttpService:JSONEncode(data.DecorOwned))
@@ -206,6 +209,12 @@ local function sanitize(data: Data)
 		if not Config.Achievements.List[id] or v ~= true then
 			data.Achievements[id] = nil
 		end
+	end
+	-- E6-3
+	local likes = data.Likes :: any
+	if typeof(likes) ~= "table" or typeof(likes.Day) ~= "number" or typeof(likes.Given) ~= "table"
+		or typeof(likes.GivenCount) ~= "number" or typeof(likes.PaidCoins) ~= "number" then
+		data.Likes = { Day = -1, Given = {}, GivenCount = 0, PaidCoins = 0 }
 	end
 	-- E7-3
 	if typeof(data.Gifts) ~= "table" or typeof(data.Gifts.Day) ~= "number" or typeof(data.Gifts.Count) ~= "number" then
@@ -693,6 +702,43 @@ function DataService.GiftsLeft(player: Player): number
 		return Config.Gifts.PerDay
 	end
 	return math.max(0, Config.Gifts.PerDay - data.Gifts.Count)
+end
+
+-- E6-3 roof likes: liker likes owner's rooftop. Once per owner per UTC day, Config.Likes.PerDay a day; the owner
+-- gets Config.Likes.Coins per like up to CoinsPerDay. Returns ok, a message for the liker, and the coins paid.
+local function freshLikes(data: Data, today: number)
+	if data.Likes.Day ~= today then
+		data.Likes = { Day = today, Given = {}, GivenCount = 0, PaidCoins = 0 }
+	end
+end
+
+function DataService.Like(liker: Player, owner: Player): (boolean, string, number)
+	local a, b = dataOf(liker), dataOf(owner)
+	if not a or not b or liker == owner then
+		return false, "You can't like this rooftop", 0
+	end
+	local L = Config.Likes
+	local today = Progression.UtcDay(os.time())
+	freshLikes(a, today)
+	freshLikes(b, today)
+	local key = tostring(owner.UserId)
+	if a.Likes.Given[key] then
+		return false, "You already liked this rooftop today", 0
+	end
+	if a.Likes.GivenCount >= L.PerDay then
+		return false, "No likes left today. Back tomorrow!", 0
+	end
+	a.Likes.Given[key] = true
+	a.Likes.GivenCount += 1
+	b.Stats.Likes = (b.Stats.Likes or 0) + 1
+	local pay = math.max(0, math.min(L.Coins, L.CoinsPerDay - b.Likes.PaidCoins))
+	b.Likes.PaidCoins += pay
+	if pay > 0 then
+		DataService.AddCoins(owner, pay, "Like")
+	end
+	publish(owner)
+	checkAchievements(owner, b)
+	return true, "You liked " .. owner.DisplayName .. "'s rooftop ❤", pay
 end
 
 -- Move one copy of a kite from giver to receiver. Checks ownership and today's limit; true if moved.

@@ -488,6 +488,17 @@ Config.Gifts = {
 	Cooldown = 3, -- seconds between gifts
 }
 
+-- E6-3 roof likes: a ❤ prompt on every owned rooftop. Each player can like a rooftop once per UTC day and
+-- PerDay rooftops a day; the owner gets Coins per like (up to CoinsPerDay) and the count shows on their sign.
+Config.Likes = {
+	PerDay = 10,
+	Coins = 5,
+	CoinsPerDay = 50,
+	PromptDistance = 22,
+	KeyboardKey = Enum.KeyCode.H,
+	HoldSeconds = 0.3,
+}
+
 -- E14-5 collection sets: own every kite of a rarity (all at the same time) for a one-time reward.
 -- Losing a kite later doesn't take the reward back.
 Config.Collections = {
@@ -527,7 +538,7 @@ Config.Tricks = {
 }
 
 -- E14-2 achievements: one-time rewards for lifetime milestones. Stat is a key of the saved Stats
--- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak, Charms, Tricks, BestCombo) or LoginStreak (the daily streak, E14-1).
+-- (Cuts, Loots, Launches, Pechs, FlightSeconds, BestCutStreak, Charms, Tricks, BestCombo, Likes) or LoginStreak (the daily streak, E14-1).
 Config.Achievements = {
 	Order = {
 		"FirstCut", "SkySniper", "Ustaad",
@@ -537,6 +548,7 @@ Config.Achievements = {
 		"Breezy", "CloudWalker", "SkyLegend",
 		"Regular", "OnFire", "CharmChaser",
 		"LoopTheLoop", "Acrobat", "Showboat",
+		"CrowdPleaser",
 	},
 	List = {
 		FirstCut = { Name = "Bo Kata!", Text = "Cut your first kite", Stat = "Cuts", Goal = 1, Coins = 50, Capsules = 0 },
@@ -556,6 +568,7 @@ Config.Achievements = {
 		CharmChaser = { Name = "Charm Chaser", Text = "Catch 50 sky charms", Stat = "Charms", Goal = 50, Coins = 300, Capsules = 1 },
 		LoopTheLoop = { Name = "Loop the Loop", Text = "Land your first kite loop", Stat = "Tricks", Goal = 1, Coins = 50, Capsules = 0 },
 		Acrobat = { Name = "Acrobat", Text = "Land 250 kite loops", Stat = "Tricks", Goal = 250, Coins = 400, Capsules = 0 },
+		CrowdPleaser = { Name = "Crowd Pleaser", Text = "Get 25 likes on your rooftop", Stat = "Likes", Goal = 25, Coins = 300, Capsules = 1 },
 		Showboat = { Name = "Showboat", Text = "Reach a x10 loop combo", Stat = "BestCombo", Goal = 10, Coins = 300, Capsules = 1 },
 	},
 }

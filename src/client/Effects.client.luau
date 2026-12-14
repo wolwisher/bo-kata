@@ -205,6 +205,10 @@ kiteEvents.OnClientEvent:Connect(function(kind: string, a: any, b: any, position
 			end
 			showFeed(def.Icon .. " Sky charm!  " .. table.concat(parts, "  "))
 		end
+	elseif kind == "Liked" then -- E6-3 (message, ok)
+		showFeed(tostring(a))
+	elseif kind == "GotLike" then -- E6-3 (likerUserId, coins)
+		showFeed("❤ " .. nameOf(a) .. " liked your rooftop!" .. (if (tonumber(b) or 0) > 0 then "  +" .. tostring(b) .. " coins" else ""))
 	elseif kind == "Trick" then -- E15-2 (combo, coins)
 		local combo, coins = tonumber(a) or 1, tonumber(b) or 0
 		showFeed("🌀 Loop!" .. (if combo >= 2 then "  x" .. combo .. " combo" else "") .. (if coins > 0 then "  +" .. coins .. " coins" else ""))
@@ -274,3 +278,23 @@ ReplicatedStorage:GetAttributeChangedSignal("Storm"):Connect(function()
 	applyStorm(true)
 end)
 applyStorm(false)
+
+-- E6-3: hide the ❤ Like prompt on your own rooftop (only on this client; the server refuses it anyway).
+local function hideOwnLikePrompt()
+	for _, roof in game:GetService("CollectionService"):GetTagged(Config.Rooftop.Tag) do
+		local prompt = roof:FindFirstChild("LikePrompt")
+		if prompt and prompt:IsA("ProximityPrompt") then
+			local mine = roof:GetAttribute("OwnerUserId") == player.UserId
+			if mine then
+				prompt.Enabled = false
+			elseif typeof(roof:GetAttribute("OwnerUserId")) == "number" then
+				prompt.Enabled = true
+			end
+		end
+	end
+end
+player:GetAttributeChangedSignal("RooftopId"):Connect(function()
+	task.wait(0.5) -- let the roof's owner attribute and prompt replicate
+	hideOwnLikePrompt()
+end)
+task.delay(3, hideOwnLikePrompt)

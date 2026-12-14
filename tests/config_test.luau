@@ -79,6 +79,7 @@ check("daily rewards are positive", Config.Daily.BaseCoins > 0 and Config.Daily.
 check("daily week fits the 7 calendar tiles", Config.Daily.WeekDays == 7)
 check("daily capsule day is in the week", Config.Daily.CapsuleDay >= 1 and Config.Daily.CapsuleDay <= Config.Daily.WeekDays)
 check("daily popup closes itself", Config.Daily.ShowSeconds > 0)
+check("likes are limited and pay", Config.Likes.PerDay >= 1 and Config.Likes.Coins > 0 and Config.Likes.CoinsPerDay >= Config.Likes.Coins and Config.Likes.PromptDistance > 5)
 do
 	local T = Config.Tricks
 	check("trick timing", T.Seconds > 0.3 and T.Cooldown >= T.Seconds and T.ComboWindow > T.Cooldown)
@@ -87,7 +88,7 @@ do
 end
 do
 	local A = Config.Achievements
-	local stats = { Cuts = true, Loots = true, Launches = true, Pechs = true, FlightSeconds = true, LoginStreak = true, BestCutStreak = true, Charms = true, Tricks = true, BestCombo = true }
+	local stats = { Cuts = true, Loots = true, Launches = true, Pechs = true, FlightSeconds = true, LoginStreak = true, BestCutStreak = true, Charms = true, Tricks = true, BestCombo = true, Likes = true }
 	local seen = {}
 	for _, id in A.Order do
 		local def = A.List[id]

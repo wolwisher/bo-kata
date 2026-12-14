@@ -64,7 +64,8 @@ local function setSign(roof: BasePart, player: Player?)
 	if label and label:IsA("TextLabel") then
 		local streak = tonumber(player:GetAttribute("CutStreak")) or 0 -- E14-4
 		local fire = if streak >= Config.CutStreak.AnnounceFrom then "🔥" .. streak .. " " else ""
-		local text = fire .. player.DisplayName .. "'s rooftop" .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
+		local likes = tonumber(player:GetAttribute("Likes")) or 0 -- E6-3
+		local text = fire .. player.DisplayName .. "'s rooftop" .. (if likes > 0 then " ❤" .. likes else "") .. (if player:GetAttribute("Pass_Festival") == true then " - Festival" else "")
 		local title = player:GetAttribute("Title") -- E14-3: achievement title on a second line
 		local hasTitle = typeof(title) == "string" and title ~= ""
 		if hasTitle then
@@ -207,7 +208,7 @@ end
 function RooftopService.Start()
 	local function onPlayerAdded(player: Player)
 		-- E10-4: the sign shows Festival Pass holders; E14-3: and the title the player wears.
-		for _, attribute in { "Pass_Festival", "Title", "CutStreak" } do
+		for _, attribute in { "Pass_Festival", "Title", "CutStreak", "Likes" } do
 			player:GetAttributeChangedSignal(attribute):Connect(function()
 				local roof = RooftopService.GetRoof(player)
 				if roof then
