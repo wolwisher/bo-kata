@@ -35,6 +35,24 @@ local function fail(message: string): Result
 	return { ok = false, message = message }
 end
 
+-- E4-4: the shop kites, and today's sale price for one of them.
+local function shopKites(): { string }
+	local ids = {}
+	for _, id in Config.Kites.Order do
+		if Config.Kites.List[id].Price ~= nil and id ~= Config.Kites.Starter then
+			table.insert(ids, id)
+		end
+	end
+	return ids
+end
+
+local function priceOf(id: string, price: number): number
+	if Progression.FeaturedKite(Progression.UtcDay(os.time()), shopKites()) == id then
+		return Progression.SalePrice(price, Config.Shop.FeaturedDiscount)
+	end
+	return price
+end
+
 local function buyKite(player: Player, id: string): Result
 	local kite = Config.Kites.List[id]
 	if not kite then
@@ -44,6 +62,7 @@ local function buyKite(player: Player, id: string): Result
 	if price == nil or id == Config.Kites.Starter then
 		return fail("This kite isn't sold in the shop")
 	end
+	price = priceOf(id, price)
 	if not DataService.TrySpend(player, price, "Kite:" .. id) then
 		return fail("Not enough coins")
 	end

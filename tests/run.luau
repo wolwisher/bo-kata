@@ -216,6 +216,9 @@ end
 do
 	local Progression = require("../src/shared/Progression")
 	local R = { From = 2, PerCut = 10, MaxBonus = 60 }
+	check("featured kite rotates", Progression.FeaturedKite(0, { "A", "B", "C" }) == "A" and Progression.FeaturedKite(1, { "A", "B", "C" }) == "B"
+		and Progression.FeaturedKite(5, { "A" }) == "A" and Progression.FeaturedKite(3, {}) == nil)
+	check("sale price", Progression.SalePrice(1000, 0.25) == 750 and Progression.SalePrice(333, 0.25) == 250 and Progression.SalePrice(4, 0.5) == 5)
 	check("trick coins", Progression.TrickCoins(1, 2, 1, 8, 0, 40) == 2 and Progression.TrickCoins(4, 2, 1, 8, 0, 40) == 5
 		and Progression.TrickCoins(30, 2, 1, 8, 0, 40) == 8)
 	check("trick coins capped per minute", Progression.TrickCoins(5, 2, 1, 8, 38, 40) == 2 and Progression.TrickCoins(5, 2, 1, 8, 45, 40) == 0)

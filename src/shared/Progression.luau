@@ -35,6 +35,20 @@ function Progression.UtcDay(unixTime: number): number
 	return math.floor(unixTime / 86400)
 end
 
+-- E4-4 kite of the day: one of the shop kites (ids, in shop order) is featured each UTC day. Steps by 7 a
+-- day so neighbouring days differ when there are several kites.
+function Progression.FeaturedKite(day: number, ids: { string }): string?
+	if #ids == 0 then
+		return nil
+	end
+	return ids[(day * 7) % #ids + 1]
+end
+
+-- The sale price: Discount off, rounded to the nearest 5 coins, never below 5.
+function Progression.SalePrice(price: number, discount: number): number
+	return math.max(5, math.floor(price * (1 - discount) / 5 + 0.5) * 5)
+end
+
 -- Weeks start Monday 00:00 UTC. 1970-01-05 (345600 s) was the first Monday after the epoch.
 local WEEK, FIRST_MONDAY = 7 * 86400, 4 * 86400
 

@@ -171,14 +171,32 @@ local function refreshShop()
 		end
 	end
 
+	-- E4-4 kite of the day (first among the kites, on sale)
+	local shopIds = {}
 	for _, id in Config.Kites.Order do
+		if Config.Kites.List[id].Price ~= nil and id ~= Config.Kites.Starter then
+			table.insert(shopIds, id)
+		end
+	end
+	local featured = Progression.FeaturedKite(Progression.UtcDay(workspace:GetServerTimeNow()), shopIds)
+	local kiteOrder = order
+	order += #shopIds + 1
+	for _, id in shopIds do
 		local kite = Config.Kites.List[id]
 		local price = kite.Price
-		if price and id ~= Config.Kites.Starter then
-			order += 1
+		if price then
+			local isFeatured = id == featured
+			local rowOrder = if isFeatured then kiteOrder + 1 else order + 1
+			if not isFeatured then
+				order += 1
+			end
 			local owned = kiteCount(id)
-			local detail = kite.Rarity .. " kite" .. (if owned > 0 then " · you have " .. owned else "")
-			addShopRow(order, kite.Color, kite.DisplayName, detail, price .. " coins", coins() >= price, function()
+			local detail = (if isFeatured then "⭐ Kite of the day! Was " .. price .. " · " else "")
+				.. kite.Rarity .. " kite" .. (if owned > 0 then " · you have " .. owned else "")
+			if isFeatured then
+				price = Progression.SalePrice(price, Config.Shop.FeaturedDiscount)
+			end
+			addShopRow(rowOrder, kite.Color, kite.DisplayName, detail, price .. " coins", coins() >= price, function()
 				request("Buy", "Kite", id, shopMessage)
 			end)
 		end

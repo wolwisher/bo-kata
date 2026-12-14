@@ -49,6 +49,7 @@ Thirteen epics, 38 stories. Build every MVP story before launch. v1.1 stories sh
 | E4-1 | Economy | As a player, I want coins for cuts, loots and flight time so I earn while playing | Payouts set in one config file | MVP |
 | E4-2 | Economy | As a player, I want a shop for kites, strings and decor so I have goals | Shop UI buys items, checked on the server | MVP |
 | E4-3 | Economy | As a player, I want my progress saved so I never lose kites or coins | Data saves on leave and every 2 min, and reloads on join | MVP |
+| E4-4 | Economy | As a player, I want a daily deal so the shop feels fresh | One shop kite per UTC day at 25% off, the same for everyone, priced on the server | v1.1 |
 | E5-1 | Collection | As a collector, I want rarity tiers with trails and glow so rare kites stand out | 5 tiers, each with its own effect | MVP |
 | E5-2 | Collection | As a collector, I want a Kite Book showing what I own and what's missing so I want to finish it | Book UI with locked silhouettes | MVP |
 | E5-3 | Collection | As a player, I want free capsules from quests with odds shown so random rewards feel fair | Capsule shows its drop odds before opening | v1.1 |

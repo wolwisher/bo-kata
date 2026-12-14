@@ -356,6 +356,7 @@ Config.Decor = {
 
 Config.Shop = {
 	RequestCooldown = 0.25, -- seconds between requests per player
+	FeaturedDiscount = 0.25, -- E4-4 kite of the day: this much off one shop kite each UTC day
 }
 
 -- Pech (string fight), E2-1 and E2-2.
