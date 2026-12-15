@@ -47,6 +47,9 @@ type KiteState = {
 	connections: { RBXScriptConnection },
 	trickStart: number?, -- E15-2 a loop in progress
 	spookUntil: number?, -- E15-3 pigeons: wobble until
+	pullStartedAt: number?, -- pull combo: when the current pull began
+	lastTugAt: number?, -- pull combo: when the last short tug ended
+	pullCombo: number, -- pull combo: 0, or 1..MaxCombo short tugs in a row
 }
 
 type LooseKite = {
@@ -480,8 +483,10 @@ local function launch(player: Player)
 		crashed = false,
 		lastLength = -1,
 		connections = {},
+		pullCombo = 0,
 	}
 	kites[player] = state
+	player:SetAttribute("PullCombo", 0)
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -621,6 +626,16 @@ local function stepKite(player: Player, state: KiteState)
 			local lift = K.LiftCoefficient * q * windowFactor(elevation, state.pulling)
 			if state.pulling then
 				lift *= K.PullLiftBonus
+			end
+			-- Pull combo: quick tugs in a row give extra lift while the combo is alive
+			local PC = Config.PullCombo
+			if state.pullCombo > 0 then
+				if state.lastTugAt and os.clock() - state.lastTugAt > PC.Window then
+					state.pullCombo = 0
+					player:SetAttribute("PullCombo", 0)
+				else
+					lift *= 1 + PC.LiftPerStep * state.pullCombo
+				end
 			end
 			if os.clock() - state.launchedAt < LA.BoostTime then
 				lift *= LA.BoostLiftMultiplier
@@ -907,8 +922,25 @@ local function onInput(player: Player, action: unknown, value: unknown)
 			return
 		end
 		local state = kites[player]
-		if state then
+		if state and state.pulling ~= value then
 			state.pulling = value
+			-- Pull combo: a short tug (press and release quickly) soon after the last one adds a step
+			local PC = Config.PullCombo
+			local now = os.clock()
+			if value then
+				state.pullStartedAt = now
+			elseif state.pullStartedAt then
+				local held = now - state.pullStartedAt
+				state.pullStartedAt = nil
+				if held >= PC.MinTug and held <= PC.MaxTug then
+					local chained = state.lastTugAt ~= nil and now - state.lastTugAt <= PC.Window
+					state.pullCombo = if chained then math.min(PC.MaxCombo, state.pullCombo + 1) else 1
+					state.lastTugAt = now
+				else
+					state.pullCombo = 0
+				end
+				player:SetAttribute("PullCombo", state.pullCombo)
+			end
 		end
 	elseif action == "Steer" then
 		if typeof(value) ~= "number" or value ~= value then -- reject NaN

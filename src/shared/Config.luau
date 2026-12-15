@@ -8,8 +8,8 @@ local Config = {}
 
 Config.Wind = {
 	-- How often the wind picks a new direction and speed (E1-3: every 2–4 minutes).
-	MinChangeInterval = 120,
-	MaxChangeInterval = 240,
+	MinChangeInterval = 60, -- shifts every 1-2 minutes (was 2-4) so steering matters more
+	MaxChangeInterval = 120,
 
 	-- Base wind speed range at rooftop height.
 	MinSpeed = 18,
@@ -20,7 +20,7 @@ Config.Wind = {
 	MaxDirectionChangeDeg = 135,
 
 	-- Seconds to blend from the old wind to the new one.
-	TransitionTime = 12,
+	TransitionTime = 8,
 
 	-- Small gusts on top of the base wind: ±fraction of speed, and how fast they wobble (Hz).
 	GustAmplitude = 0.12,
@@ -562,6 +562,17 @@ Config.CutStreak = {
 -- E15-2 kite tricks: LOOP spins the kite for Seconds and cuts its lift to LiftFactor, so a loop too
 -- low can crash it. A loop that ends safely pays coins; loops within ComboWindow of the last one build a
 -- combo. Coins per minute are capped so loops can't out-earn fighting.
+-- Pull combo (khech combo): quick tugs on PULL in a row. A tug is a press held MinTug..MaxTug seconds;
+-- the next tug must come within Window seconds. Each step adds LiftPerStep extra lift, up to MaxCombo.
+-- No coins, so it cannot be farmed; it just makes the kite climb and dive faster in fights.
+Config.PullCombo = {
+	MinTug = 0.08,
+	MaxTug = 0.6,
+	Window = 1.0,
+	MaxCombo = 5,
+	LiftPerStep = 0.12,
+}
+
 Config.Tricks = {
 	Seconds = 1.1,
 	Cooldown = 2.5,

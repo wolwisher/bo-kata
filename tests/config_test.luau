@@ -60,7 +60,8 @@ for _, id in Config.Monetization.PassOrder do
 	check("pass order " .. id .. " exists", Config.Monetization.Passes[id] ~= nil)
 end
 
-check("wind interval is 2-4 minutes", Config.Wind.MinChangeInterval == 120 and Config.Wind.MaxChangeInterval == 240)
+check("wind interval is 1-2 minutes", Config.Wind.MinChangeInterval == 60 and Config.Wind.MaxChangeInterval == 120)
+check("pull combo: tugs chain within the window", Config.PullCombo.MaxTug < Config.PullCombo.Window and Config.PullCombo.MaxCombo >= 2)
 check("line min < max", Config.Line.MinLength < Config.Line.MaxLength)
 check("basant fits in a week", Config.Basant.WeekDay >= 0 and Config.Basant.WeekDay <= 6
 	and Config.Basant.StartHourUtc * 60 + Config.Basant.DurationMinutes <= 24 * 60)
